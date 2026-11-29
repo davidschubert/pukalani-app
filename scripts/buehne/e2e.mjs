@@ -22,6 +22,11 @@
  *     Server). Ohne den Port sagt eine Zeile, dass sie nicht liefen; die
  *     übrigen Dateien brauchen ihn nicht.
  *
+ * WANN: nachts immer; am Pull Request nur, wenn der Zweig eine dieser Dateien
+ * oder etwas berührt, wovon sie abhängen (BT1 f, `scripts/buehne/pr-e2e.mjs`) —
+ * dort stehen nur Platform-Server und Betreiber-App, die übrigen Dateien
+ * meldet der Lauf als Warnung mit dem Befehl für den Nacht-Lauf von Hand.
+ *
  * Die Variablen kommen aus dem Stand der Bühne (`.buehne/state.json`) und der
  * Env-Datei der Platform-App — dieselbe Herleitung lokal und in der CI. Die
  * Server laufen schon (die Bühne braucht sie); Playwright startet KEINEN

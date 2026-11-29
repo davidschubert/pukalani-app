@@ -30,6 +30,41 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BT1 (f) Browser-Tests am Pull Request — eine neue Bühnen-Datei ist vor `main` sichtbar ✅ 2026-11-29
+
+Die Browser-Tests der Bühne (`E2E_AUF_DER_BUEHNE` in `scripts/buehne/e2e.mjs`)
+liefen nur nachts; so kam am 2026-11-21 `narrow-screens-pool.spec.ts`
+ungeprüft nach `main` und war in ihrer ersten Nacht rot (COMPLETE „N21").
+Gewählt: Weg (1) aus dem Plan — der Lauf am Pull Request fährt sie mit, wenn
+der Zweig sie berührt.
+
+- **Entscheidung:** `scripts/buehne/pr-e2e.mjs` (nur bei `pull_request`)
+  vergleicht die geänderten Pfade mit der Spitze des Ziel-Zweigs und setzt
+  `E2E_AM_PR=1`, wenn eine E2E-Datei gegen Platform-Server oder Betreiber-App,
+  eine `playwright.config.ts` davon, `apps/comments/e2e/support/`, der
+  Bühnen-Befehl (`e2e.mjs`, `baseline.mjs`, `buehne.mjs`), `buehne.yml` oder
+  das Community- bzw. Dashboard-Layout (`packages/blueprint/app/layouts/`,
+  `packages/admin/app/layouts/`) dabei ist. Dann laufen in `buehne.yml` die
+  Schritte „Playwright" und „Browser-Tests auf der Bühne" mit (Chromium und
+  rund zwei Minuten). `scripts/buehne/beweise.mjs` löst bewusst nicht aus.
+- **Nur nachts bleibt nur nachts, aber sichtbar:** eine Datei der Studio-Site
+  oder von branding.supply (deren Server stehen am Pull Request nicht) wird
+  als Warnung am Lauf gezeigt, mit dem Befehl
+  `gh workflow run buehne.yml --ref <zweig> -f lauf=nacht`.
+- **Rot heißt weiter nur Hinweis:** `buehne.yml` ist kein Pflicht-Lauf (Frage
+  (c) im Dezember); ein roter Browser-Test macht den Lauf am Pull Request rot,
+  öffnet aber kein Alarm-Issue.
+- **Beweis:** `packages/core/tests/buehneE2e.test.ts` prüft die Entscheidung
+  je Datei und die Bedingungen im Workflow (Gegenprobe: Bedingung zurück auf
+  „nur nachts" ⇒ rot). Dieser Pull Request berührt selbst `e2e.mjs` und
+  `buehne.yml` und fuhr die Browser-Tests deshalb am eigenen Lauf mit.
+
+**Gelernt:** Der Vergleich am Pull Request braucht keine Historie: der Checkout
+ist der Merge-Stand, ein `git fetch --depth=1` des Ziel-Zweigs genügt für
+`git diff --name-only FETCH_HEAD HEAD`. Ist `main` inzwischen weiter, zählt
+der Vergleich dessen neue Dateien mit — dann laufen die Tests einmal zu oft,
+nie zu selten.
+
 ### CW1 (c)(e) — Jeder Deploy liefert den neuesten grünen Commit, „Überholt" nie gesehen ✅ 2026-11-28
 
 - **(e) nur hingesehen.** Vom 2026-11-21 bis zum 2026-11-28 liefen 303
