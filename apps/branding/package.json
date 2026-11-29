@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "nuxi preview",
     "test": "nuxi prepare && vitest run",
-    "typecheck": "nuxi typecheck"
+    "typecheck": "nuxi typecheck",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@iconify-json/circle-flags": "catalog:",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@nuxt/eslint-config": "catalog:",
+    "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "@types/nodemailer": "catalog:",
     "eslint": "catalog:",
