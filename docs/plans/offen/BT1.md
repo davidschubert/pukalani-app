@@ -20,6 +20,8 @@ Nacht-Alarm schließt nur noch ein grüner Nacht-Lauf.
 Erledigt am 2026-11-28 (COMPLETE „BT1 (a) Studio-Site, (d)"): die Studio-Site
 als fünfter Server im Nacht-Lauf (sechs E2E-Dateien, `verify-business-confirmation`),
 die Erwähnungs-Beweise warten am Element statt auf `networkidle`.
+Erledigt am 2026-11-29 (COMPLETE „BT1 (g)"): Seitenlauf gegen Abweichungen
+für die Dashboards der Betreiber-App und von branding.supply.
 Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request"):
 die Browser-Tests der Bühne laufen am Pull Request mit, wenn er sie berührt.
 
@@ -114,22 +116,7 @@ die Browser-Tests der Bühne laufen am Pull Request mit, wenn er sie berührt.
     Browser-Tests 3 von 3). Zu tun ist nur etwas, wenn er rot ist — dann
     öffnet er das Alarm-Issue von selbst; „Bühne verändert: …" in der
     Tabelle nennt das Skript.
-- **(g) Seitenlauf gegen Abweichungen: zwei Dashboards fehlen.** Seit dem
-  2026-11-21 (COMPLETE „Q15") lädt ein Browser-Test jede Seite der
-  Dashboard-Seitenleiste frisch vom Server und wird rot, wenn die Konsole eine
-  Abweichung zwischen Server- und Browser-Fassung meldet — für die
-  Einzel-Instanz im Pflicht-Lauf (`apps/comments/e2e/dashboard-landmarks.spec.ts`)
-  und für den Pool nachts auf der Bühne (`dashboard-hydration-pool.spec.ts`).
-  Nicht dabei: die Dashboards der Betreiber-App (`packages/control`) und von
-  branding.supply (`packages/brand`, `packages/insights`). Dort haben sieben
-  Seiten dasselbe Muster gehabt (Abruf nur im Browser, die Vorlage verzweigt
-  auf „lädt") und am 2026-11-21 dieselbe Korrektur bekommen
-  (`isFetchLoading`), ABER OHNE MESSUNG im Browser: `requests`, `abuse`,
-  `market-signal` (control), `intro-calls`, `waitlist`, `brand-unlocks`
-  (brand), `insights/radar` (insights). Zu tun: denselben Lauf
-  (`apps/comments/e2e/support/hydration.ts`) in die E2E-Datei der Betreiber-App
-  aufnehmen (braucht dort ein Betreiber-Konto) und für branding.supply
-  ergänzen (der Server steht nachts schon auf der Bühne, die Browser-Tests
-  laufen dort; es fehlt nur der Lauf in einer E2E-Datei für branding.supply).
-  Außerdem läuft der Test nur gegen den Dev-Server; der Production-Build ist
-  einmal von Hand gemessen.
+- **(g) erledigt am 2026-11-29** (COMPLETE „BT1 (g)"): der Seitenlauf gegen
+  Abweichungen läuft nachts auch über die Betreiber-Dashboards der
+  Betreiber-App und von branding.supply; er fand dabei vier weitere Seiten mit
+  dem Fehler.

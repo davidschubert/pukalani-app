@@ -498,9 +498,11 @@ jobs:
       # da; ohne sie überspränge sich die Hälfte der Smoke-Datei, und ein
       # übersprungener Test macht diesen Schritt ROT — deshalb erst die
       # Platzhalter-Seiten anlegen (Wegwerf-Datenbank). Dazu die sechs Dateien
-      # der Studio-Site (seit 2026-11-28) gegen den fünften Server. Am Pull
-      # Request (BT1 f, `E2E_AM_PR`) nur die Dateien gegen Platform-Server und
-      # Betreiber-App; die übrigen Server stehen dort nicht.
+      # der Studio-Site (seit 2026-11-28) gegen den fünften Server und seit
+      # BT1 g der Seitenlauf der Betreiber-Dashboards (Betreiber-App und
+      # branding.supply, gegen den vierten Server). Am Pull Request (BT1 f,
+      # `E2E_AM_PR`) nur die Dateien gegen Platform-Server und Betreiber-App;
+      # die übrigen Server stehen dort nicht.
       # Läuft auch nach einem ROTEN Beweise-Schritt (die Server stehen dann
       # noch): sonst verschluckte ein einziges rotes Skript alle Browser-Tests
       # der Nacht — so am 2026-11-28 auf dem Zweig von BT1 a.
@@ -508,7 +510,7 @@ jobs:
         if: (env.LAUF == 'nacht' || env.E2E_AM_PR == '1') && (success() || steps.beweise.outcome == 'failure')
         run: |
           node --env-file=apps/control/.env packages/pages/scripts/seed-demo.mjs --single-tenant
-          node scripts/buehne/buehne.mjs e2e --control-port "$CONTROL_PORT" ${PORTFOLIO_READY:+--portfolio-port "$PORTFOLIO_PORT"}
+          node scripts/buehne/buehne.mjs e2e --control-port "$CONTROL_PORT" ${PORTFOLIO_READY:+--portfolio-port "$PORTFOLIO_PORT"} ${BRANDING_READY:+--branding-port "$BRANDING_PORT"}
 
       # Abbau mit Nachzählen: bleibt eine Zeile oder ein Konto der Bühne
       # übrig, endet der Schritt rot. Läuft auch nach einem roten Beweis.

@@ -52,6 +52,30 @@ describe('Variablen aus dem Stand der Bühne', () => {
     expect(env.portfolio).toEqual({ PW_EXTERNAL_SERVER: '1', PW_BASE_URL: 'http://localhost:3005' })
   })
 
+  it('Seitenlauf der Betreiber-Dashboards (BT1 g): Laufzeit-Schlüssel aus der Env-Datei der jeweiligen App', () => {
+    const controlEnv = { NUXT_PUBLIC_APPWRITE_ENDPOINT: 'http://localhost/v1', NUXT_PUBLIC_APPWRITE_PROJECT_ID: 'admin', NUXT_APPWRITE_KEY: 'control-runtime-value', NUXT_APPWRITE_MIGRATIONS_KEY: 'control-migrations-value' }
+    const brandingEnv = { NUXT_PUBLIC_APPWRITE_ENDPOINT: 'http://localhost/v1', NUXT_PUBLIC_APPWRITE_PROJECT_ID: 'branding', NUXT_APPWRITE_KEY: 'branding-runtime-value' }
+    const env = e2eEnv({ state, platformEnv, controlPort: 3004, controlEnv, brandingPort: 3016, brandingEnv })
+    expect(env.control).toEqual({
+      PW_EXTERNAL_SERVER: '1',
+      PW_BASE_URL: 'http://localhost:3004',
+      PW_APPWRITE_ENDPOINT: 'http://localhost/v1',
+      PW_APPWRITE_PROJECT: 'admin',
+      PW_APPWRITE_KEY: 'control-runtime-value',
+    })
+    expect(env.branding).toEqual({
+      PW_EXTERNAL_SERVER: '1',
+      PW_BASE_URL: 'http://localhost:3016',
+      PW_APPWRITE_ENDPOINT: 'http://localhost/v1',
+      PW_APPWRITE_PROJECT: 'branding',
+      PW_APPWRITE_KEY: 'branding-runtime-value',
+    })
+    // Ohne Port steht branding.supply nicht: keine Variablen, seine Datei läuft nicht.
+    expect(e2eEnv({ state, platformEnv, controlPort: 3004, controlEnv, brandingEnv })).not.toHaveProperty('branding')
+    // Ohne Laufzeit-Schlüssel kein halber Satz Variablen.
+    expect(() => e2eEnv({ state, platformEnv, controlPort: 3004, controlEnv: { ...controlEnv, NUXT_APPWRITE_KEY: '' } })).toThrow(/Laufzeit-Schlüssel/)
+  })
+
   it('eine Aufrufer-Adresse geht nur an die Pool-Spec, und nur wenn es eine gibt', () => {
     const env = e2eEnv({ state, platformEnv, controlPort: 3004, clientAddress: '10.28.1.2' })
     expect(env.comments.PW_CLIENT_ADDRESS).toBe('10.28.1.2')
@@ -130,6 +154,22 @@ describe('Die Dateien passen zum Repo', () => {
     expect(portfolio.every(entry => entry.server === 'portfolio')).toBe(true)
     const inRepo = readdirSync(join(REPO, 'apps/portfolio/e2e')).filter(name => name.endsWith('.spec.ts')).map(name => `e2e/${name}`).sort()
     expect(portfolio.map(entry => entry.datei).sort()).toEqual(inRepo)
+  })
+
+  it('jede E2E-Datei von branding.supply steht drin, gegen ihren eigenen Server (BT1 g)', () => {
+    const branding = E2E_AUF_DER_BUEHNE.filter(entry => entry.app === 'branding')
+    expect(branding.every(entry => entry.server === 'branding')).toBe(true)
+    const inRepo = readdirSync(join(REPO, 'apps/branding/e2e')).filter(name => name.endsWith('.spec.ts')).map(name => `e2e/${name}`).sort()
+    expect(branding.map(entry => entry.datei).sort()).toEqual(inRepo)
+  })
+
+  it('der Seitenlauf der Betreiber-Dashboards liest genau die Variablen, die der Befehl setzt', () => {
+    const source = readFileSync(join(REPO, 'apps/comments/e2e/support/operatorDashboardHydration.ts'), 'utf8')
+    const read = [...new Set([...source.matchAll(/process\.env\.(PW_[A-Z_]+)/g)].map(match => match[1]!))].sort()
+    expect(read).toEqual(['PW_APPWRITE_ENDPOINT', 'PW_APPWRITE_KEY', 'PW_APPWRITE_PROJECT'])
+    for (const app of ['control', 'branding']) {
+      expect(readFileSync(join(REPO, 'apps', app, 'e2e/dashboard-hydration.spec.ts'), 'utf8'), app).toContain('describeOperatorDashboardHydration(')
+    }
   })
 
   it('jede Playwright-Konfiguration startet mit PW_EXTERNAL_SERVER keinen eigenen Server', () => {

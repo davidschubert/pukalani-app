@@ -2,7 +2,7 @@
  * Browser-Tests auf der Bühne (OPS-009, BT1 a): E2E-Dateien, die den Pool oder
  * die Betreiber-App brauchen, gegen die stehende Bühne.
  *
- *   pnpm buehne e2e [--control-port 3004] [--platform-port N] [--portfolio-port 3005]
+ *   pnpm buehne e2e [--control-port 3004] [--platform-port N] [--portfolio-port 3005] [--branding-port 3016]
  *
  * WELCHE DATEIEN, steht in `E2E_AUF_DER_BUEHNE` unten:
  *   - `apps/comments/e2e/community-removed.spec.ts` — die entfernte Person der
@@ -16,7 +16,15 @@
  *   - `apps/comments/e2e/list-states-pool.spec.ts` — Mitglieder und
  *     Vertrauensstufen zeigen bei gestörtem Abruf „Fehler" mit funktionierendem
  *     „Noch einmal versuchen" und bei leerer Antwort „leer" (Q14, Community B);
- *   - `apps/control/e2e/smoke.spec.ts` — die eine E2E-Datei der Betreiber-App;
+ *   - `apps/control/e2e/smoke.spec.ts` — Rauchtest der Betreiber-App ohne Anmeldung;
+ *   - `apps/control/e2e/dashboard-hydration.spec.ts` und
+ *     `apps/branding/e2e/dashboard-hydration.spec.ts` — jede Seite des
+ *     Betreiber-Dashboards, frisch geladen, ohne Abweichung zwischen Server-
+ *     und Browser-Fassung (Q15, BT1 g). Ein Wegwerf-Konto mit Label `admin` im
+ *     Projekt der App, angelegt mit dem Laufzeit-Schlüssel aus ihrer Env-Datei
+ *     (`apps/control/.env`, `apps/branding/.env`) und am Ende gelöscht.
+ *     branding.supply nur mit `--branding-port` (in der CI nachts der vierte
+ *     Server); ohne den Port sagt eine Zeile, dass die Datei nicht lief;
  *   - die sechs E2E-Dateien der Studio-Site (`apps/portfolio/e2e/`, seit
  *     2026-11-28) — nur mit `--portfolio-port` (in der CI nachts der fünfte
  *     Server). Ohne den Port sagt eine Zeile, dass sie nicht liefen; die
@@ -61,7 +69,7 @@ import { assertTarget } from '../lib/target.mjs'
 import { checkStageBaseline, RESOLVER_SETTLE_MS } from './baseline.mjs'
 
 /**
- * @typedef {{ app: 'comments' | 'control' | 'portfolio', datei: string, server: 'platform' | 'control' | 'portfolio' }} E2eDatei
+ * @typedef {{ app: 'comments' | 'control' | 'portfolio' | 'branding', datei: string, server: 'platform' | 'control' | 'portfolio' | 'branding' }} E2eDatei
  */
 
 /** @type {E2eDatei[]} */
@@ -71,6 +79,9 @@ export const E2E_AUF_DER_BUEHNE = [
   { app: 'comments', datei: 'e2e/dashboard-hydration-pool.spec.ts', server: 'platform' },
   { app: 'comments', datei: 'e2e/list-states-pool.spec.ts', server: 'platform' },
   { app: 'control', datei: 'e2e/smoke.spec.ts', server: 'control' },
+  // Seitenlauf gegen Abweichungen (Q15, BT1 g): Betreiber-Dashboards.
+  { app: 'control', datei: 'e2e/dashboard-hydration.spec.ts', server: 'control' },
+  { app: 'branding', datei: 'e2e/dashboard-hydration.spec.ts', server: 'branding' },
   // Die Studio-Site (BT1 a): öffentliche Seiten ohne Anmeldung, ihr eigenes Projekt.
   { app: 'portfolio', datei: 'e2e/smoke.spec.ts', server: 'portfolio' },
   { app: 'portfolio', datei: 'e2e/pages.spec.ts', server: 'portfolio' },
@@ -84,6 +95,22 @@ export const E2E_AUF_DER_BUEHNE = [
 const GUARD_S = 900
 
 /**
+ * Endpunkt, Projekt und Laufzeit-Schlüssel einer App für den Seitenlauf ihres
+ * Betreiber-Dashboards (`PW_APPWRITE_*`). Der LAUFZEIT-Schlüssel, weil die Spec
+ * ein Konto anlegt (der Migrations-Schlüssel darf das lokal nicht).
+ *
+ * @param {Record<string, string>} env
+ * @param {string} name
+ */
+function operatorVars(env, name) {
+  const endpoint = env.NUXT_PUBLIC_APPWRITE_ENDPOINT
+  const project = env.NUXT_PUBLIC_APPWRITE_PROJECT_ID
+  const key = env.NUXT_APPWRITE_KEY
+  if (!endpoint || !project || !key) throw new Error(`Die Env-Datei ${name} nennt Endpunkt, Projekt oder Laufzeit-Schlüssel nicht.`)
+  return { PW_APPWRITE_ENDPOINT: endpoint, PW_APPWRITE_PROJECT: project, PW_APPWRITE_KEY: key }
+}
+
+/**
  * Die Umgebung je Datei aus dem Stand der Bühne. Rein, für den Selbsttest.
  *
  * @param {{
@@ -93,10 +120,13 @@ const GUARD_S = 900
  *   controlPort: number | string,
  *   portfolioPort?: number | string | null,
  *   clientAddress?: string,
+ *   controlEnv?: Record<string, string> | null,
+ *   brandingPort?: number | string | null,
+ *   brandingEnv?: Record<string, string> | null,
  * }} input
- * @returns {{ comments: Record<string, string>, control: Record<string, string>, portfolio?: Record<string, string> }}
+ * @returns {{ comments: Record<string, string>, control: Record<string, string>, portfolio?: Record<string, string>, branding?: Record<string, string> }}
  */
-export function e2eEnv({ state, platformEnv, platformPort, controlPort, portfolioPort, clientAddress }) {
+export function e2eEnv({ state, platformEnv, platformPort, controlPort, portfolioPort, clientAddress, controlEnv, brandingPort, brandingEnv }) {
   const a = state.communities?.a
   const removed = a?.accounts?.removed?.userId
   if (!a?.host || !removed) throw new Error('Der Stand der Bühne hat keine Community A mit dem entfernten Konto.')
@@ -131,10 +161,22 @@ export function e2eEnv({ state, platformEnv, platformPort, controlPort, portfoli
     control: {
       PW_EXTERNAL_SERVER: '1',
       PW_BASE_URL: `http://localhost:${controlPort}`,
+      // Ohne Env-Datei fehlen die Variablen — der Seitenlauf überspringt sich, und das ist rot.
+      ...(controlEnv ? operatorVars(controlEnv, 'der Betreiber-App') : {}),
     },
     // Ohne Port steht die Studio-Site nicht — ihre Dateien laufen dann nicht.
     ...(portfolioPort
       ? { portfolio: { PW_EXTERNAL_SERVER: '1', PW_BASE_URL: `http://localhost:${portfolioPort}` } }
+      : {}),
+    // Ohne Port steht branding.supply nicht — seine Datei läuft dann nicht.
+    ...(brandingPort
+      ? {
+          branding: {
+            PW_EXTERNAL_SERVER: '1',
+            PW_BASE_URL: `http://localhost:${brandingPort}`,
+            ...(brandingEnv ? operatorVars(brandingEnv, 'von branding.supply') : {}),
+          },
+        }
       : {}),
   }
 }
@@ -235,10 +277,19 @@ export async function e2eCommand({ root, opts, state }) {
   const controlPort = Number(opts['control-port'] ?? 3004)
   const platformPort = Number(opts['platform-port'] ?? state.platformPort)
   const portfolioPort = opts['portfolio-port'] ? Number(opts['portfolio-port']) : null
+  const brandingPort = opts['branding-port'] ? Number(opts['branding-port']) : null
+  // Die Seitenläufe der Betreiber-Dashboards legen mit diesen Schlüsseln ein
+  // Konto an — vorher das Ziel prüfen (OPS-002), wie beim Pool-Schlüssel.
+  const controlPath = resolve(root, String(opts['env-control'] ?? 'apps/control/.env'))
+  const controlEnv = existsSync(controlPath) ? readEnvFile(controlPath) : null
+  if (controlEnv) assertTarget({ script: 'buehne e2e', endpoint: controlEnv.NUXT_PUBLIC_APPWRITE_ENDPOINT, projectId: controlEnv.NUXT_PUBLIC_APPWRITE_PROJECT_ID })
+  const brandingPath = resolve(root, String(opts['env-branding'] ?? 'apps/branding/.env'))
+  const brandingEnv = brandingPort && existsSync(brandingPath) ? readEnvFile(brandingPath) : null
+  if (brandingEnv) assertTarget({ script: 'buehne e2e', endpoint: brandingEnv.NUXT_PUBLIC_APPWRITE_ENDPOINT, projectId: brandingEnv.NUXT_PUBLIC_APPWRITE_PROJECT_ID })
   /** @type {Record<string, Record<string, string>>} */
   let envs
   try {
-    envs = e2eEnv({ state, platformEnv, platformPort, controlPort, portfolioPort, clientAddress: randomClientAddress() })
+    envs = e2eEnv({ state, platformEnv, platformPort, controlPort, portfolioPort, clientAddress: randomClientAddress(), controlEnv, brandingPort, brandingEnv })
   }
   catch (error) {
     console.error(`✗ ${error instanceof Error ? error.message : String(error)}`)
@@ -250,6 +301,7 @@ export async function e2eCommand({ root, opts, state }) {
     'Platform-Server': `http://localhost:${platformPort}/api/health`,
     'Betreiber-App': `http://localhost:${controlPort}/api/health`,
     ...(portfolioPort ? { 'Studio-Site': `http://localhost:${portfolioPort}/api/health` } : {}),
+    ...(brandingPort ? { 'branding.supply': `http://localhost:${brandingPort}/api/health` } : {}),
   }
   for (const [name, url] of Object.entries(health)) {
     if (!(await answers(url))) {
@@ -257,17 +309,16 @@ export async function e2eCommand({ root, opts, state }) {
       return 1
     }
   }
-  const files = E2E_AUF_DER_BUEHNE.filter(entry => entry.server !== 'portfolio' || portfolioPort)
-  const notRun = E2E_AUF_DER_BUEHNE.length - files.length
-  if (notRun) console.log(`… ${notRun} Datei(en) der Studio-Site laufen nicht: ohne \`--portfolio-port\` steht ihr Server nicht.`)
+  const files = E2E_AUF_DER_BUEHNE.filter(entry => (entry.server !== 'portfolio' || portfolioPort) && (entry.server !== 'branding' || brandingPort))
+  const notRunPortfolio = E2E_AUF_DER_BUEHNE.filter(entry => entry.server === 'portfolio').length - files.filter(entry => entry.server === 'portfolio').length
+  if (notRunPortfolio) console.log(`… ${notRunPortfolio} Datei(en) der Studio-Site laufen nicht: ohne \`--portfolio-port\` steht ihr Server nicht.`)
+  if (!brandingPort) console.log('… die Datei von branding.supply läuft nicht: ohne `--branding-port` steht ihr Server nicht.')
 
   // Der Soll-Stand der Bühne (s. Kopf): zurückstellen, bevor ein Test misst.
-  const controlPath = resolve(root, String(opts['env-control'] ?? 'apps/control/.env'))
-  if (!existsSync(controlPath) || !state.controlDatabaseId) {
+  if (!controlEnv || !state.controlDatabaseId) {
     console.log('… Soll-Stand der Bühne nicht geprüft: die Env-Datei der Betreiber-App fehlt.')
   }
   else {
-    const controlEnv = readEnvFile(controlPath)
     const stage = await checkStageBaseline({
       control: appwriteRest({
         endpoint: controlEnv.NUXT_PUBLIC_APPWRITE_ENDPOINT,
