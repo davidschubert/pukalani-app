@@ -22,6 +22,8 @@ als fünfter Server im Nacht-Lauf (sechs E2E-Dateien, `verify-business-confirmat
 die Erwähnungs-Beweise warten am Element statt auf `networkidle`.
 Erledigt am 2026-11-29 (COMPLETE „BT1 (g)"): Seitenlauf gegen Abweichungen
 für die Dashboards der Betreiber-App und von branding.supply.
+Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request"):
+die Browser-Tests der Bühne laufen am Pull Request mit, wenn er sie berührt.
 
 - **(a) Skripte, die noch von Hand laufen (7 von 87).** Seit dem 2026-11-28
   laufen 80 von 87 von selbst (`docs/referenz/LIVE-BEWEISE.md`). Offen:
@@ -88,18 +90,9 @@ für die Dashboards der Betreiber-App und von branding.supply.
 - **(f) Reste aus dem roten Nacht-Lauf vom 2026-11-21** (COMPLETE „N21": ein
   Beweis-Skript ließ beide Probe-Communities ohne Plan zurück; behoben, und
   der Läufer prüft seitdem nach jedem Skript den Soll-Stand der Bühne).
-  Offen geblieben:
-  - **Die Browser-Tests der Bühne laufen nur nachts.** Eine neue oder
-    geänderte Datei dort (`E2E_AUF_DER_BUEHNE` in `scripts/buehne/e2e.mjs`)
-    zeigt sich am Pull Request nicht — so kam `narrow-screens-pool.spec.ts`
-    ungeprüft nach `main` und war in ihrer ersten Nacht rot. Zwei Wege:
-    (1) der Lauf am Pull Request fährt die Browser-Tests mit, wenn der Zweig
-    eine dieser Dateien, `apps/comments/e2e/support/`, `scripts/buehne/` oder
-    das Community-Layout berührt (kostet dort Chromium und rund zwei Minuten);
-    (2) nur eine Regel: wer dort etwas ändert, startet den Nacht-Lauf einmal
-    von Hand auf dem Zweig (`gh workflow run buehne.yml --ref <zweig> -f
-    lauf=nacht`, rund 30 Minuten, öffnet kein Alarm-Issue). Empfehlung: (1),
-    zusammen mit der Entscheidung in (c).
+  Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request"):
+  die Browser-Tests der Bühne laufen am Pull Request mit, wenn der Zweig sie
+  berührt. Offen geblieben:
   - **Der Soll-Stand umfasst fünf Felder** (Status, Plan, Publikum,
     Registrierung, Sperre — `scripts/buehne/baseline.mjs`). Testphase
     (`trialEndsAt`), Zahlungsstand (`billingStatus`, `pastDueSince`) und die
