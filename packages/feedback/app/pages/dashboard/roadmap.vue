@@ -87,7 +87,7 @@ watch(detailOpen, (open) => { if (!open) void refresh() })
             variant="ghost"
             icon="i-ph-arrow-clockwise"
             :aria-label="t('feedback.list.refresh')"
-            :loading="fetchStatus === 'pending'"
+            :loading="isFetchLoading(fetchStatus)"
             @click="refresh()"
           />
         </template>

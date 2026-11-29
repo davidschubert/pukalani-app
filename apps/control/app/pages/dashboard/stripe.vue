@@ -303,7 +303,7 @@ async function ensureWebhook(recreate = false) {
             icon="i-ph-arrows-clockwise"
             variant="ghost"
             color="neutral"
-            :loading="fetchStatus === 'pending'"
+            :loading="isFetchLoading(fetchStatus)"
             :aria-label="t('control.stripe.refresh')"
             @click="refresh()"
           />
