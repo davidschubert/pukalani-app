@@ -30,6 +30,49 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BT1 (g) — Seitenlauf gegen Abweichungen auch für die Betreiber-Dashboards ✅ 2026-11-29
+
+Der Browser-Test, der jede Dashboard-Seite frisch vom Server lädt und rot
+wird, wenn die Konsole eine Abweichung zwischen Server- und Browser-Fassung
+meldet (Q15), lief bisher für die Einzel-Instanz und den Pool. Jetzt auch
+nachts auf der Bühne für die Betreiber-App und für branding.supply.
+
+- **Eine Hilfe für beide:** `apps/comments/e2e/support/operatorDashboardHydration.ts`
+  legt im Projekt der App ein Wegwerf-Konto mit Label `admin` an (Laufzeit-
+  Schlüssel, Sitzung server-seitig), sammelt die Links der Seitenleiste, lädt
+  jede Seite frisch und löscht das Konto am Ende. Die Regel, was als
+  Abweichung zählt, bleibt in `support/hydration.ts`.
+- **Zwei Dateien:** `apps/control/e2e/dashboard-hydration.spec.ts` und
+  `apps/branding/e2e/dashboard-hydration.spec.ts` (neu: `playwright.config.ts`
+  und `@playwright/test` aus dem Katalog in `apps/branding`). Fest erwartet
+  sind die sieben Seiten aus dem Plan (Anfragen, Missbrauch, Markt-Signal;
+  Erstgespräche, Warteliste, Freischaltungen, Radar).
+- **Bühne:** `pnpm buehne e2e` kennt `--branding-port` und gibt beiden Dateien
+  `PW_APPWRITE_*` aus der Env-Datei der App (Ziel-Prüfung vorher);
+  `buehne.yml` reicht den Port weiter, sobald branding.supply nachts steht.
+  `packages/core/tests/buehneE2e.test.ts` verlangt jede Datei aus
+  `apps/branding/e2e/` in `E2E_AUF_DER_BUEHNE`.
+- **Gefunden:** vier Seiten hatten denselben Fehler wie die Seiten aus Q15
+  (der Neu-laden-Knopf zeigte auf dem Server „fertig", im Browser „lädt"):
+  Communities und Stripe (Betreiber-App), Rückmeldungen und Roadmap
+  (Layer `feedback`). Korrektur wie dort: `isFetchLoading()`.
+- **Gegenprobe:** in der Betreiber-App rot mit den vier Seiten oben, nach der
+  Korrektur grün; in branding.supply rot, sobald Erstgespräche wieder auf
+  `status === 'pending'` stehen. Der Radar-Knopf ist lokal ohne
+  YouTube-Schlüssel ohnehin gesperrt; dort sieht der Lauf den alten Fehler
+  nicht.
+- **Grenzen:** wie in Q15 — nur Dev-Server, fast leere Daten, nichts hinter
+  einem Klick. Seiten unter einem Punkt mit Unterpunkten (Themes, Feedback,
+  Insights) stehen eingeklappt nicht als Link in der Seitenleiste; sie stehen
+  deshalb fest in den beiden Dateien und müssen dort nachgetragen werden, wenn
+  ein neuer Unterpunkt dazukommt.
+
+**Gelernt:** Ein Seitenlauf, der „alle Links der Seitenleiste" nimmt, sieht
+eingeklappte Unterpunkte nicht — der erste Versuch übersah so ausgerechnet
+den Radar und die Roadmap, und die Roadmap hatte den Fehler. Wer so einen
+Lauf baut, vergleicht die gesammelten Adressen einmal mit der Modul-Liste in
+den `app.config.ts`.
+
 ### CW1 (c)(e) — Jeder Deploy liefert den neuesten grünen Commit, „Überholt" nie gesehen ✅ 2026-11-28
 
 - **(e) nur hingesehen.** Vom 2026-11-21 bis zum 2026-11-28 liefen 303

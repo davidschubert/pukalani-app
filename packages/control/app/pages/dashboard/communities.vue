@@ -661,7 +661,7 @@ function rowActions(tenant: TenantDto): DropdownMenuItem[][] {
             size="sm"
             variant="soft"
             icon="i-ph-arrow-clockwise"
-            :loading="sweepStatus === 'pending'"
+            :loading="isFetchLoading(sweepStatus)"
             :label="t('control.domainSweep.recount')"
             data-domain-sweep-recount
             @click="() => refreshSweep()"

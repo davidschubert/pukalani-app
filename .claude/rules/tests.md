@@ -53,8 +53,8 @@ paths:
 
 ### Unit und E2E
 - Unit: `pnpm -r test`. Playwright-E2E in `apps/comments` (CI `e2e.yml`),
-  `apps/control` und `apps/portfolio` (beide nachts auf der Bühne);
-  Base-URL je App per `PW_BASE_URL` überschreibbar (parallele Sitzungen).
+  `apps/control`, `apps/portfolio` und `apps/branding` (nachts auf der Bühne);
+  Base-URL je App über `PW_BASE_URL` (parallele Sitzungen).
 - RENDER-TESTS (Q21): eine Seite aufbauen nur im EIGENEN Vitest-Projekt
   `render` (`@nuxt/test-utils`, `happy-dom`; Vorbild
   `packages/brand/vitest.config.ts`), nie in `unit`. Abrufe über
