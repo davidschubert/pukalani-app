@@ -2,6 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { E2E_AUF_DER_BUEHNE, e2eEnv, summarizeReport } from '../../../scripts/buehne/e2e.mjs'
+import { E2E_AUSLOESER, e2eAmPr } from '../../../scripts/buehne/pr-e2e.mjs'
 
 /**
  * BT1 a: E2E-Dateien laufen nachts auf der Bühne (`pnpm buehne e2e`,
@@ -138,12 +139,59 @@ describe('Die Dateien passen zum Repo', () => {
     }
   })
 
-  it('in buehne.yml läuft `buehne.mjs e2e` nur nachts', () => {
+  it('in buehne.yml läuft `buehne.mjs e2e` nachts und am Pull Request nur mit E2E_AM_PR (BT1 f)', () => {
     // Ohne Kommentarzeilen — die nennen den Befehl auch.
     const yaml = readFileSync(join(REPO, '.github/workflows/buehne.yml'), 'utf8').split('\n').filter(line => !/^\s*#/.test(line)).join('\n')
     const steps = yaml.split(/\n(?=\s+- name: )/)
+    const gate = /if: \(?env\.LAUF == 'nacht' \|\| env\.E2E_AM_PR == '1'\)?/
     const e2eSteps = steps.filter(step => /buehne\.mjs e2e\b/.test(step))
     expect(e2eSteps).toHaveLength(1)
-    expect(e2eSteps[0]).toMatch(/if: env\.LAUF == 'nacht'/)
+    expect(e2eSteps[0]).toMatch(gate)
+    // Ohne Chromium liefe der Schritt am Pull Request ins Leere.
+    const install = steps.filter(step => /playwright install chromium/.test(step))
+    expect(install).toHaveLength(1)
+    expect(install[0]).toMatch(gate)
+    // Die Entscheidung fällt nur am Pull Request; nur sie setzt E2E_AM_PR.
+    const decide = steps.filter(step => /pr-e2e\.mjs/.test(step))
+    expect(decide).toHaveLength(1)
+    expect(decide[0]).toMatch(/if: github\.event_name == 'pull_request'/)
+  })
+})
+
+describe('Browser-Tests am Pull Request (BT1 f): wann sie mitlaufen', () => {
+  const amPr = E2E_AUF_DER_BUEHNE.filter(entry => entry.server === 'platform' || entry.server === 'control')
+  const nurNachts = E2E_AUF_DER_BUEHNE.filter(entry => entry.server !== 'platform' && entry.server !== 'control')
+
+  it('nichts Einschlägiges geändert ⇒ laufen nicht', () => {
+    expect(e2eAmPr(['packages/posts/app/pages/index.vue', 'docs/OPEN-ITEMS.md', 'scripts/buehne/beweise.mjs', ''])).toEqual({ laufen: false, gruende: [], nurNachts: [] })
+  })
+
+  it('jede E2E-Datei gegen Platform-Server oder Betreiber-App löst aus', () => {
+    expect(amPr.length).toBeGreaterThan(0)
+    for (const entry of amPr) {
+      const path = `apps/${entry.app}/${entry.datei}`
+      expect(e2eAmPr([path]), path).toEqual({ laufen: true, gruende: [path], nurNachts: [] })
+    }
+  })
+
+  it('eine Datei, deren Server nur nachts steht, löst nichts aus, wird aber gemeldet', () => {
+    expect(nurNachts.length).toBeGreaterThan(0)
+    for (const entry of nurNachts) {
+      const path = `apps/${entry.app}/${entry.datei}`
+      expect(e2eAmPr([path]), path).toEqual({ laufen: false, gruende: [], nurNachts: [path] })
+    }
+    expect(e2eAmPr(['apps/portfolio/playwright.config.ts'])).toEqual({ laufen: false, gruende: [], nurNachts: ['apps/portfolio/playwright.config.ts'] })
+  })
+
+  it('Hilfen, Bühnen-Befehl, Workflow und die beiden Layouts lösen aus; Ordner als Präfix, Dateien genau', () => {
+    for (const path of ['apps/comments/e2e/support/hydration.ts', 'scripts/buehne/e2e.mjs', '.github/workflows/buehne.yml', 'packages/blueprint/app/layouts/default.vue', 'packages/admin/app/layouts/dashboard.vue', 'apps/control/playwright.config.ts']) {
+      expect(e2eAmPr([path]).laufen, path).toBe(true)
+    }
+    expect(e2eAmPr(['scripts/buehne/e2e.mjs.bak']).laufen).toBe(false)
+    expect(e2eAmPr(['packages/blueprint/app/layouts-alt/x.vue']).laufen).toBe(false)
+  })
+
+  it('jeder Auslöser zeigt auf etwas, das es gibt', () => {
+    for (const trigger of E2E_AUSLOESER) expect(existsSync(join(REPO, trigger)), trigger).toBe(true)
   })
 })
