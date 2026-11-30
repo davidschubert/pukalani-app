@@ -4,15 +4,6 @@ export default defineAppConfig({
   // deshalb auch kein Consent-Banner nötig), kein Auth.
   pukalani: {
     /**
-     * SKRIPT-REGEL BLEIBT BEOBACHTEND (SE1 a, 2026-11-30): pukalani.app hat
-     * an fast jedem Tag seit dem 2026-11-19 Berichte gezählt (1 bis 9 je Tag,
-     * zuletzt 1 am 2026-11-29). Woher sie kommen, steht nur im Fehler-Log der
-     * App (`csp.report`) — ungeklärt. Dazu liegt die Site hinter Cloudflare,
-     * das eigene Skripte einfügen kann. Scharf erst, wenn die Quelle geklärt
-     * ist (`docs/plans/offen/SE1.md`).
-     */
-    csp: { scripts: 'report-only' },
-    /**
      * DIESE APP IST pukalani.app — der Chrome-Layer (packages/marketing) löst
      * seine internen Ziele deshalb INTERN auf, über die Route-Namen dieser App
      * (`faq`, `produkte-slug`, `vs-slug`, …), inklusive der lokalisierten

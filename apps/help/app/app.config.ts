@@ -3,14 +3,15 @@ export default defineAppConfig({
   // öffentlich, kontenlos und datensparsam — keine Analytics, kein Consent.
   pukalani: {
     /**
-     * SKRIPT-REGEL BLEIBT BEOBACHTEND (SE1 a, 2026-11-30): die Hilfe zählte
-     * vom 2026-11-19 bis 2026-11-22 bis zu 11 Berichte je Tag, danach eine
-     * Woche 0. Die Quelle steht nur im Fehler-Log der App (`csp.report`) und
-     * ist ungeklärt — eine selten genutzte Funktion, die die scharfe Regel
-     * bräche, sähe genau so aus. Scharf erst nach Klärung
-     * (`docs/plans/offen/SE1.md`).
+     * SKRIPT-REGEL SCHARF, MIT WEBASSEMBLY (SE1 a, 2026-11-30): Nuxt Content
+     * fragt Navigation, Seiten und Suche im Browser aus einer
+     * SQLite-Datenbank ab (`@sqlite.org/sqlite-wasm`). Ohne diesen Schalter
+     * sperrt die Regel das Übersetzen des WebAssembly-Moduls — lokal
+     * gemessen: die Suche meldet „konnte nicht geladen werden". Das waren
+     * die Berichte `eval`/`wasm-eval` auf Production. `wasm` setzt nur
+     * `'wasm-unsafe-eval'`, kein `'unsafe-eval'`.
      */
-    csp: { scripts: 'report-only' },
+    csp: { wasm: true },
     /**
      * SEITEN 60 s FERTIG HALTEN (Q22, Davids Entscheidung R3 vom 2026-11-21,
      * DECISION-LOG): die Hilfe hat keine Konten. Regeln und Grenzen: `packages/core/shared/pageCache.ts`.
