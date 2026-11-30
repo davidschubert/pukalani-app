@@ -22,12 +22,9 @@ function vueFiles(dir: string): string[] {
     entry.isDirectory() ? vueFiles(join(dir, entry.name)) : entry.name.endsWith('.vue') ? [join(dir, entry.name)] : [])
 }
 
-/** `dashboard/admin/index.vue` → `/dashboard/admin`, `users/[id].vue` → `/dashboard/users`. */
+/** `dashboard/admin/index.vue` → `/dashboard/admin`, `users/[id].vue` → `/dashboard/users/[id]`. */
 function pagePath(file: string): string {
-  const path = `/${relative(PAGES_DIR, file).replace(/\.vue$/, '')}`
-    .replace(/\/index$/, '')
-    .replace(/\/\[[^\]]+\]$/, '')
-  return path
+  return `/${relative(PAGES_DIR, file).replace(/\.vue$/, '')}`.replace(/\/index$/, '')
 }
 
 describe('Instanz-Seiten auf dem Kontroll-Host (KH1)', () => {
@@ -35,7 +32,7 @@ describe('Instanz-Seiten auf dem Kontroll-Host (KH1)', () => {
     expect(LIVE_PREFIXES.length).toBeGreaterThan(10)
   })
 
-  it('zeigt dort genau Konfiguration, Integrationen, Produkte und System', () => {
+  it('zeigt dort genau Konfiguration, Integrationen, Produkte, System und Personen (KH2)', () => {
     const served = Object.keys(INSTANCE_PAGE_DATA_API)
       .filter(page => instanceDataServedAt(INSTANCE_PAGE_DATA_API[page]!, 'control', LIVE_PREFIXES))
     expect(served.sort()).toEqual([
@@ -43,7 +40,17 @@ describe('Instanz-Seiten auf dem Kontroll-Host (KH1)', () => {
       '/dashboard/admin/integrations',
       '/dashboard/admin/products',
       '/dashboard/system',
+      '/dashboard/users',
     ])
+  })
+
+  it('Personen nur über die Route mit Community-Wahl, nie die Gesamtliste (KH2)', () => {
+    expect(INSTANCE_PAGE_DATA_API['/dashboard/users']).toBe('/api/admin/pool/users')
+    // Die Detailseite wirkt auf das Konto in allen Communities — sie bleibt zu.
+    expect(instanceDataServedAt(INSTANCE_PAGE_DATA_API['/dashboard/users/[id]']!, 'control', LIVE_PREFIXES)).toBe(false)
+    for (const api of ['/api/admin/users', '/api/admin/audit', '/api/admin/gdpr-exports', '/api/admin/storage']) {
+      expect(instanceDataServedAt(api, 'control', LIVE_PREFIXES), api).toBe(false)
+    }
   })
 
   it('lässt Silo, Einzelbetrieb und Mandanten-Host unberührt', () => {

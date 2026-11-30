@@ -686,8 +686,16 @@ export default defineAppConfig({
        * Suche, Statistik und Moderation: sie lesen Konten, Dateien oder
        * Inhalte ALLER Communities. Die Seiten folgen dieser Liste von selbst
        * (packages/admin/shared/instancePages.ts).
+       *
+       * `/api/admin/pool` (KH2, 2026-11-30, Davids Entscheidung „je
+       * Community"): Betreiber-Routen, die NUR mit einer gewählten Community
+       * antworten (`?community=`, geprüft in `requireControlCommunity`,
+       * core/server/utils/controlCommunityScope.ts) und nur deren Daten
+       * lesen. Heute: die Personen und die Auswahl der Communities. Eine
+       * neue Route unter diesem Präfix ruft `requireControlCommunity` —
+       * sonst gehört sie nicht hierher.
        */
-      controlApiPrefixes: ['/api/admin/config', '/api/admin/integrations', '/api/admin/products', '/api/admin/system', '/api/auth/', '/api/mail/resend-webhook', '/api/storage/', '/api/onboarding/', '/api/health', '/api/telemetry/', '/api/notifications', '/api/feedback', '/api/abuse', '/api/account/activity', '/api/account/handle', '/api/geo/cities', '/api/geo/countries', '/api/analytics/config', '/api/stats-script.js', '/api/stats-event', '/api/_nuxt_icon/'] as string[],
+      controlApiPrefixes: ['/api/admin/config', '/api/admin/pool', '/api/admin/integrations', '/api/admin/products', '/api/admin/system', '/api/auth/', '/api/mail/resend-webhook', '/api/storage/', '/api/onboarding/', '/api/health', '/api/telemetry/', '/api/notifications', '/api/feedback', '/api/abuse', '/api/account/activity', '/api/account/handle', '/api/geo/cities', '/api/geo/countries', '/api/analytics/config', '/api/stats-script.js', '/api/stats-event', '/api/_nuxt_icon/'] as string[],
     },
     /**
      * Realtime-Gate (F14, 2026-08-01) — der EINE Schalter, mit dem eine App

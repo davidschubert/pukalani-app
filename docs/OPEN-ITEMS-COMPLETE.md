@@ -30,6 +30,77 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### KH2 Personen je Community auf dem Kontroll-Host — Protokoll, DSGVO-Exporte und Speicher bleiben gesperrt ✅ 2026-11-30
+
+**Entscheidung:** David am 2026-11-30 auf die Frage aus KH1, ob der
+Pool-Betreiber Personen, Protokoll, DSGVO-Exporte und Speicher auf dem
+Kontroll-Host braucht: „Ja, je Community". Mandanten-Isolation geht vor
+Vollständigkeit: freigeschaltet wird nur, was sich eindeutig EINER Community
+zuordnen lässt.
+
+**Zuordnung je Seite geprüft:**
+- **Personen — freigeschaltet.** Ein Konto gehört zu einer Community, wenn
+  es in `community_members` (Control Plane) eine Zeile MIT Zugang hat
+  (`status: 'active'`, derselbe Maßstab wie das Site-Label A5).
+- **Protokoll — gesperrt.** `audit_logs` hat keine Community-Spalte. Die
+  Einträge gehören dem Konto oder der Instanz (Anmeldungen, Betreiber-
+  Handgriffe); ein Konto in zwei Communities ließe sich nur raten.
+- **DSGVO-Exporte — gesperrt.** Eine Kopie gehört einem KONTO und enthält
+  dessen Daten aus allen Communities; sie einer Community zu zeigen, gäbe
+  die Daten der anderen mit heraus.
+- **Speicher — gesperrt.** Dateien tragen keine Community. Zuordnen ließen
+  sie sich nur über die Zeilen, die auf sie zeigen (Medien, Termin-Bilder,
+  Favicons), je Ablage anders; Profilbilder hängen am Konto, verwaiste
+  Dateien an gar nichts — und genau die zeigt die Seite.
+- **Personen-Detailseite und alle Handgriffe — gesperrt.** Sperren, Löschen,
+  Sitzungen beenden und Export wirken auf das Konto in ALLEN Communities.
+
+**Gebaut:**
+- Vertrag im Core `core/server/utils/controlCommunityScope.ts`:
+  `requireControlCommunity(event)` liest `?community=`, nur auf dem
+  Kontroll-Host (sonst 404), nur mit registriertem Leser (sonst 503
+  `community_scope_unavailable`), ohne gültige Kennung 400
+  `community_required`, fremde oder erfundene Community 404
+  `unknown_community`. Ein Lesefehler im Control Plane ist 503, nie „alle".
+- Leser im control-Layer `control/server/utils/poolCommunityRoster.ts`
+  (Communities dieses Pool-Projekts, Mitglieder mit Zugang, ohne Cache,
+  Obergrenze gemeldet statt still gekappt), verdrahtet in
+  `apps/platform/server/plugins/tenant-resolver.ts`.
+- Zwei Routen unter dem neuen Präfix `/api/admin/pool`
+  (`controlApiPrefixes`): `communities.get.ts` (Auswahl) und `users.get.ts`
+  (nur Konten aus der Mitgliederliste, Rolle und Beitritt in DIESER
+  Community, KEINE Labels — sie nennen die übrigen Communities eines
+  Kontos). Die Grenze steht in `admin/shared/poolPeople.ts`
+  (`joinMembersWithAccounts`), nicht in Appwrites Filter.
+- Seite `/dashboard/users`: auf dem Kontroll-Host `AdminPoolPeople`
+  (USelectMenu, UTable, CoreListState, ohne Wahl nur die Aufforderung),
+  sonst wie bisher `AdminPeopleDirectory`. `instancePages.ts` zählt die
+  Route am Kontroll-Host; die Detailseite nennt `/api/admin/users` und
+  bleibt dort 404.
+
+**Beweis:** `packages/admin/tests/poolPeopleRoutes.test.ts` (zwei
+Communities, echte Handler und Wachen, die Konten-Liste absichtlich undicht:
+Anker sieht nichts von Bienen und umgekehrt, ein Konto in beiden trägt je
+Community seine Rolle, ohne Wahl 400, fremd 404, Mandanten-Host 404, ohne
+Leser 503, nur der Betreiber; Gegenprobe ohne Filter in der Route: 5 rot),
+`packages/control/tests/poolCommunityRoster.test.ts` (Projekt, `pool`,
+`active`, Blättern, Obergrenze), `controlCenter.test.ts` und
+`instancePages.test.ts` gegen die echte Präfix-Liste. Auf der Bühne:
+Abschnitt 6 von `packages/onboarding/scripts/verify-dashboard-access.mjs`
+(kunde-a gegen kunde-b über den echten Kundenpfad).
+
+**Offen geblieben:** nichts als Punkt. Wer Protokoll, Exporte oder Speicher
+je Community will, braucht zuerst eine Community an den Daten (Spalte im
+Protokoll, Zuordnung je Ablage) — das wäre ein eigenes Vorhaben.
+
+**Gelernt:** „Je Community filtern" ist für jede Seite eine eigene Frage:
+nur wo die Zuordnung als Spalte oder Zeile DASTEHT, ist sie eine Grenze.
+Ein Pool-Konto gehört mehreren Communities, darum verraten schon seine
+Labels die anderen — die Antwort zeigt die Rolle der gewählten Community
+statt der Labels.
+
+---
+
 ### WA1 und SE1 (c), (e) — Server-Termin: alte Dateien gelöscht, Wächter-Tor und zwei nginx-Dateien eingespielt ✅ 2026-11-30
 
 Der Leitstand hat den Server-Termin auf Production erledigt, jeder Schritt mit
@@ -147,8 +218,10 @@ VOR dem Merge, das Tor direkt NACH dem Merge.
   nach einem Abbruch des Runners, ohne einen Lauf auf `main` neu zu starten.
   Tests: `packages/core/tests/deployGate.test.ts` (neu, 8 Fälle: der echte
   Schritt, `gh` und `sleep` als Attrappe), `deployPick.test.ts` (+3 Fälle).
-- **Offen:** `buehne` ins Ruleset „main: Pruefungen gruen vor dem
-  Zusammenfuehren" eintragen (Leitstand; OPEN-ITEMS BT1).
+- **Ruleset:** seit 2026-11-30 steht `buehne` im Ruleset 27274082
+  („main: Pruefungen gruen vor dem Zusammenfuehren", Leitstand) — ein Pull
+  Request lässt sich ohne grüne Bühne nicht zusammenführen. Damit ist (c)
+  ganz erledigt.
 
 **Gelernt:** Der Auftrag ging davon aus, dass die Bühne nur an Pull Requests
 läuft, die sie berühren — gemeint war der Schritt `E2E_AM_PR`, nicht der

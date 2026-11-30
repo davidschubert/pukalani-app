@@ -18,13 +18,20 @@ import { isAllowedControlPath } from '../../core/shared/controlCenter'
  * mit, wer sie nicht freigibt, bekommt keine tote Seite. Kein zweites
  * Verzeichnis, das man neben der Präfix-Liste pflegen müsste.
  *
- * Freigegeben sind (core/app/app.config.ts) nur Instanz-EINSTELLUNGEN ohne
- * Mieter-Daten: Konfiguration, Integrationen, Produkte, System. Zu bleiben
- * Protokoll, Changelog, DSGVO-Exporte, Personen und Speicher — sie lesen
- * Konten, Dateien oder Einträge ALLER Communities des Pools.
+ * Freigegeben sind (core/app/app.config.ts) die Instanz-EINSTELLUNGEN ohne
+ * Mieter-Daten: Konfiguration, Integrationen, Produkte, System. Dazu seit
+ * KH2 (2026-11-30) die PERSONEN — aber nur über eine eigene Route, die eine
+ * gewählte Community verlangt (`/api/admin/pool/users`, `requireControlCommunity`).
+ * Zu bleiben Protokoll, Changelog, DSGVO-Exporte, Speicher und die
+ * Personen-Detailseite: ihre Daten lassen sich keiner Community zuordnen
+ * oder wirken auf das Konto in allen Communities (OPEN-ITEMS-COMPLETE „KH2").
  */
 
-/** Daten-Route je Instanz-Seite (Pfad ohne Sprach-Präfix). */
+/**
+ * Daten-Route je Instanz-Seite (Pfad ohne Sprach-Präfix, eine Detailseite
+ * mit ihrem `[param]`). Gezählt wird die Route, die die Seite AM
+ * KONTROLL-HOST ruft — an den übrigen Orten gilt die Liste nicht.
+ */
 export const INSTANCE_PAGE_DATA_API: Readonly<Record<string, string>> = {
   '/dashboard/admin': '/api/admin/audit',
   '/dashboard/admin/changelog': '/api/admin/changelog',
@@ -32,7 +39,8 @@ export const INSTANCE_PAGE_DATA_API: Readonly<Record<string, string>> = {
   '/dashboard/admin/integrations': '/api/admin/integrations',
   '/dashboard/admin/products': '/api/admin/products',
   '/dashboard/admin/gdpr-exports': '/api/admin/gdpr-exports',
-  '/dashboard/users': '/api/admin/users',
+  '/dashboard/users': '/api/admin/pool/users',
+  '/dashboard/users/[id]': '/api/admin/users',
   '/dashboard/storage': '/api/admin/storage',
   '/dashboard/system': '/api/admin/system',
 }

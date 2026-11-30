@@ -26,6 +26,46 @@ export interface AdminUserListResponse {
   users: AdminUserRow[]
 }
 
+/**
+ * KH2: Personen EINER Community auf dem Kontroll-Host
+ * (`GET /api/admin/pool/users?community=…`). Bewusst OHNE `labels`: die
+ * Labels eines Pool-Kontos nennen seine übrigen Communities. Statt dessen
+ * die Rolle in DIESER Community und der Beitritt.
+ */
+export interface PoolCommunityOption {
+  id: string
+  name: string
+  host: string
+  status: string
+}
+
+export interface PoolCommunityListResponse {
+  communities: PoolCommunityOption[]
+}
+
+export interface PoolPersonRow {
+  $id: string
+  name: string
+  email: string
+  avatarUrl: string
+  /** Community-Rolle (owner, admin, moderator, editor, viewer). */
+  role: string
+  /** Beitritt zu dieser Community. */
+  joinedAt: string
+  $createdAt: string
+  accessedAt: string
+  emailVerification: boolean
+  status: boolean
+}
+
+export interface PoolPeopleResponse {
+  community: PoolCommunityOption
+  total: number
+  /** Die Mitgliederliste war länger als die Obergrenze des Lesers. */
+  truncated: boolean
+  users: PoolPersonRow[]
+}
+
 /** Eine Session eines Users (Admin-Sicht), ohne Secrets/Tokens — strukturell
  *  identisch mit core UserSession/SessionRow (geteilte SessionsTable). */
 export interface AdminUserSession {

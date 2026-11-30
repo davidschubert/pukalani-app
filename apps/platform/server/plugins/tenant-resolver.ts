@@ -3,6 +3,7 @@ import { createFormerCommunityMembersResolver, createFormerMembersByTenantResolv
 import { createCommunityHostResolver } from '../../../../packages/control/server/utils/communityHostResolver'
 import { createCommunityJoinDatesResolver } from '../../../../packages/control/server/utils/communityJoinDatesResolver'
 import { createUnreachableCommunitiesResolver } from '../../../../packages/control/server/utils/unreachableCommunitiesResolver'
+import { createPoolCommunityRoster } from '../../../../packages/control/server/utils/poolCommunityRoster'
 
 /**
  * A14-Komposition: die APP verdrahtet die core-Resolver-Verträge mit den
@@ -33,6 +34,10 @@ import { createUnreachableCommunitiesResolver } from '../../../../packages/contr
  *    `event-reminders`. Gebündelt, ohne H3Event, OHNE Cache (der Lauf fragt
  *    stündlich, ein Cache hielte eine aufgehobene Sperre fest); ein Lesefehler
  *    heißt im core-Vertrag „keine Antwort" — dann wird erinnert.
+ *  - COMMUNITY-LISTE (KH2): Communities dieses Pool-Projekts und ihre
+ *    Mitglieder mit Zugang, für Betreiber-Seiten auf dem Kontroll-Host
+ *    (`requireControlCommunity`). Ohne Cache, FAIL-CLOSED: ohne Leser
+ *    antworten diese Seiten 503, nie mit Daten aller Communities.
  *
  * OHNE VOLLSTÄNDIGE NUXT_PLATFORM_CONTROL_*-Env wird KEIN Resolver
  * registriert — und seit SEC-025 (2026-11-13, Davids Entscheidung: „Eine
@@ -72,4 +77,5 @@ export default defineNitroPlugin(() => {
   registerCommunityHostResolver(createCommunityHostResolver({ endpoint, projectId, apiKey, databaseId }))
   registerCommunityJoinDatesResolver(createCommunityJoinDatesResolver({ endpoint, projectId, apiKey, databaseId }))
   registerUnreachableCommunitiesResolver(createUnreachableCommunitiesResolver({ endpoint, projectId, apiKey, databaseId }))
+  registerPoolCommunityRoster(createPoolCommunityRoster({ endpoint, projectId, apiKey, databaseId }))
 })

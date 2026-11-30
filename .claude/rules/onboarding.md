@@ -15,7 +15,9 @@ paths:
   im Kundenbereich ⇒ Präfix bewusst eintragen. Betreiber-Seite (`dashboardScope:
   'operator'`) ⇒ `controlApi` in `definePageMeta`; dort erscheint sie nur, wenn
   die Route freigegeben ist (`admin/shared/instancePages.ts`, KH1). `/api/admin/`
-  nie im Ganzen.
+  nie im Ganzen. Daten EINER Community dort nur unter `/api/admin/pool` und
+  nur über `requireControlCommunity` (`?community=`, fail-closed, KH2);
+  was keine Community an den Daten trägt, bleibt zu.
 - EINLADUNGS-LINK `<onboardingStartUrl>?code=…` (Vorgabe
   `https://account.pukalani.app`, gebaut in
   `control/server/utils/inviteMail.ts`) → die Startseite leitet mit Query auf

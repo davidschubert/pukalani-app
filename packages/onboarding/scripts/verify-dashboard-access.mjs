@@ -13,7 +13,8 @@
  *   - Operator mit admin-Label: ZUGANG über die API unverändert, MENÜ und
  *     SEITE nach Ort — auf dem Mandanten-Host keine Operator-Module und die
  *     Seite 404 (Orts-Wächter), auf dem Kontroll-Host beides, soweit die
- *     Daten-Route dort freigegeben ist (E9, KH1, Abschnitt 6)
+ *     Daten-Route dort freigegeben ist (E9, KH1, Abschnitt 6); People dort
+ *     nur je gewählter Community, kunde-a sieht nichts von kunde-b (KH2)
  *   - der S1-Registrierungs-Schalter ist für den Owner erreichbar
  *     (/dashboard/community SSR 200) und PATCH /api/community/registration
  *     funktioniert end-to-end (Control Plane schreibt, Wert kommt zurück)
@@ -178,17 +179,48 @@ try {
   const dashControl = await page(CONTROL_HOST, '/dashboard', operatorControlCookie)
   check('Kontroll-Host: /dashboard → 200', dashControl.status === 200, `Status ${dashControl.status}`)
   check('Kontroll-Host: Menü MIT System (/dashboard/system)', hasNav(dashControl.text, '/dashboard/system'))
-  // KH1 (2026-11-30): eine Instanz-Seite steht auf dem Kontroll-Host nur, wenn
-  // ihre DATEN-Route dort freigegeben ist (`controlApiPrefixes`,
-  // packages/admin/shared/instancePages.ts). People liest `/api/admin/users`
-  // — Konten ALLER Communities, dort nie freigegeben: die Seite antwortete
-  // früher 200 und zeigte nur „Konnte nicht geladen werden". Ein Status-200
-  // der SEITE beweist darum nichts; die Gegenprobe prüft Seite UND Route.
-  check('Kontroll-Host: Menü OHNE People (/dashboard/users) — Daten-Route dort zu', !hasNav(dashControl.text, '/dashboard/users'))
+  // KH1/KH2 (2026-11-30): eine Instanz-Seite steht auf dem Kontroll-Host nur,
+  // wenn ihre DATEN-Route dort freigegeben ist (`controlApiPrefixes`,
+  // packages/admin/shared/instancePages.ts). Die Gesamtliste
+  // `/api/admin/users` liest Konten ALLER Communities und bleibt dort zu;
+  // People liest seit KH2 `/api/admin/pool/users?community=…` und zeigt NUR
+  // die Mitglieder der gewählten Community (Davids Entscheidung „je
+  // Community"). Ein Status-200 der SEITE beweist darum nichts — geprüft
+  // werden Seite, Route und die Trennung der zwei Communities.
+  check('Kontroll-Host: Menü MIT People (/dashboard/users) — je Community (KH2)', hasNav(dashControl.text, '/dashboard/users'))
   const controlUsersPage = await page(CONTROL_HOST, '/dashboard/users', operatorControlCookie)
-  check('Kontroll-Host: /dashboard/users direkt → 404', controlUsersPage.status === 404, `Status ${controlUsersPage.status}`)
+  check('Kontroll-Host: /dashboard/users direkt → 200', controlUsersPage.status === 200, `Status ${controlUsersPage.status}`)
   const controlUsersApi = await call(CONTROL_HOST, '/api/admin/users', { cookie: operatorControlCookie })
-  check('Kontroll-Host: /api/admin/users → 404 (keine Mieter-Daten)', controlUsersApi.status === 404, `Status ${controlUsersApi.status}`)
+  check('Kontroll-Host: /api/admin/users → 404 (Gesamtliste bleibt zu)', controlUsersApi.status === 404, `Status ${controlUsersApi.status}`)
+  const controlUserDetail = await page(CONTROL_HOST, `/dashboard/users/${owner.userId}`, operatorControlCookie)
+  check('Kontroll-Host: Personen-Detailseite → 404 (wirkt auf das Konto in allen Communities)', controlUserDetail.status === 404, `Status ${controlUserDetail.status}`)
+
+  const poolUsers = (community, cookie = operatorControlCookie, host = CONTROL_HOST) =>
+    call(host, `/api/admin/pool/users${community === null ? '' : `?community=${encodeURIComponent(community)}`}`, { cookie })
+  const idsOf = response => (response.json?.users ?? []).map(user => user.$id)
+
+  const choices = await call(CONTROL_HOST, '/api/admin/pool/communities', { cookie: operatorControlCookie })
+  const choiceIds = (choices.json?.communities ?? []).map(entry => entry.id)
+  check('Kontroll-Host: Auswahl nennt kunde-a und kunde-b', choices.status === 200 && choiceIds.includes(siteA.communityId) && choiceIds.includes(siteB.communityId), `Status ${choices.status}`)
+
+  const noChoice = await poolUsers(null)
+  check('ohne gewählte Community → 400 community_required', noChoice.status === 400, `Status ${noChoice.status}`)
+  const unknown = await poolUsers(`erfunden-${stamp}`)
+  check('erfundene Community → 404', unknown.status === 404, `Status ${unknown.status}`)
+
+  const peopleA = await poolUsers(siteA.communityId)
+  check('kunde-a → 200', peopleA.status === 200, `Status ${peopleA.status}`)
+  check('kunde-a zeigt ihren Owner', idsOf(peopleA).includes(owner.userId), JSON.stringify(idsOf(peopleA)))
+  check('kunde-a zeigt NICHT den Owner von kunde-b', !idsOf(peopleA).includes(neighbor.userId), JSON.stringify(idsOf(peopleA)))
+  check('kunde-a zeigt keine Konten ohne Mitgliedschaft', !idsOf(peopleA).includes(nobody.userId) && !idsOf(peopleA).includes(operator.userId))
+  check('kunde-a: keine Labels in der Antwort', (peopleA.json?.users ?? []).every(user => !('labels' in user)))
+  const peopleB = await poolUsers(siteB.communityId)
+  check('kunde-b zeigt ihren Owner, nicht den von kunde-a', idsOf(peopleB).includes(neighbor.userId) && !idsOf(peopleB).includes(owner.userId), JSON.stringify(idsOf(peopleB)))
+
+  const onTenantHost = await poolUsers(siteA.communityId, operatorCookieA, siteA.host)
+  check('Mandanten-Host: /api/admin/pool/users → 404', onTenantHost.status === 404, `Status ${onTenantHost.status}`)
+  const asOwner = await poolUsers(siteA.communityId, ownerControlCookie)
+  check('Owner (ohne Betreiber-Label) auf dem Kontroll-Host → 403, auch für die eigene Community', asOwner.status === 403, `Status ${asOwner.status}`)
   // Gegenprobe zum Orts-Wächter: eine Instanz-Seite MIT freigegebener Route
   // steht am richtigen Ort offen und bekommt ihre Daten — sonst hieße die 404
   // auf dem Mandanten-Host nur „Seite kaputt".
