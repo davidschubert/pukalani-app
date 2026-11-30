@@ -26,52 +26,57 @@ in `.claude/rules/tests.md` beschrieben.
     nicht nachgesehen). **Grund:** UptimeRobot hat nur Davids Anmeldung
     (`docs/runbooks/PRODUKTIONS-ALARM.md`, Klickliste); ein Blick dort
     genügt, Umbenennen ändert nichts am Alarm.
-- **(e) Abhängigkeiten: was nach der Update-Runde vom 2026-11-20 offen
-  bleibt** (gemessen mit `pnpm audit`, dem Lockfile und `npm view`; die Runde
-  selbst steht in der [Erledigt-Liste](../../OPEN-ITEMS-COMPLETE.md), „N19"). Keine
-  der drei Stellen mit Hinweis ist eine direkte Abhängigkeit:
-  - `minimatch` (mittel; Issue 374 am 2026-11-21 geschlossen, der Punkt
-    wird nur noch hier geführt): die betroffene Ausgabe 10.2.6 hängt nur
-    noch an EINEM Weg — `nitropack` 2.13.6 → `archiver` 8.0.0 → `readdir-glob`
-    3.0.0. `readdir-glob` 4.0.0 verlangt `minimatch` 11, ist aber eine neue
-    Hauptversion, und `archiver` 8.0.0 (die neueste Ausgabe) erlaubt nur
-    `readdir-glob` 3. **Wartet auf:** eine neue Ausgabe von `archiver` oder
-    `nitropack`; dann genügt ein Neuauflösen des Lockfiles. Kein erzwungener
-    Sprung auf eine andere Hauptversion.
+- **(e) Abhängigkeiten: was nach den Update-Runden offen bleibt** (zuletzt
+  gemessen am 2026-11-30 gegen 15:30 UTC mit `pnpm audit`, dem Lockfile,
+  `npm view` und Docker Hub; die Runden stehen in der
+  [Erledigt-Liste](../../OPEN-ITEMS-COMPLETE.md), „N19" und „N23"). Keine
+  der vier Stellen mit Hinweis ist eine direkte Abhängigkeit, und keine lässt
+  sich ohne erzwungenen Sprung auf eine fremde Hauptversion schließen:
+  - `minimatch` (mittel; Issue 374 geschlossen, der Punkt lebt hier): 10.2.6
+    hängt an EINEM Weg — `nitropack` → `archiver` 8.0.0 → `readdir-glob`
+    3.0.0. `readdir-glob` 4.0.0 (mit `minimatch` 11) ist eine neue
+    Hauptversion, `archiver` 8.0.0 (2026-05-08, weiter die neueste) erlaubt
+    nur `readdir-glob` 3, und `nitropack` 2.14.0 (2026-11-23, die neueste)
+    verlangt weiter `archiver` ^8. **Wartet auf:** eine neue Ausgabe von
+    `archiver` oder `nitropack`; dann genügt ein Neuauflösen des Lockfiles.
   - `zod` 3 (hoch): kommt nur über `@nuxt/content`; unser eigenes `zod` ist
-    aktuell. Behoben ist es erst ab zod 4.6.6, und `@nuxt/content` verlangt
-    auch in 3.17.0 zod 3. **Empfehlung:** warten, bis `@nuxt/content`
-    umstellt; kein erzwungener Sprung (ein Override auf eine andere
-    Hauptversion wäre ein Umbau, kein Update).
-  - `esbuild` 0.27 (niedrig): kommt über `fontless` 0.2.1 in `@nuxt/fonts`
-    0.14, das `@nuxt/ui` mitbringt. `@nuxt/ui` 4.13.0 (veröffentlicht am
-    2026-11-18 16:51 UTC) verlangt `@nuxt/fonts` 1.2, und dessen `fontless`
-    1.3 braucht `esbuild` nicht mehr. Der Hinweis schließt also mit dem
-    nächsten Heben von `@nuxt/ui` (über der Frist ab dem 2026-11-21 16:51
-    UTC). **Empfehlung:** als eigene Runde — es ist ein Update der Oberfläche
-    für alle Apps, kein Nebenbei.
-  - Zwei kleine Updates, die noch nicht gehen (`vitest` 5.1.1 und
-    `@vercel/nft` 1.11.7 sind seit dem 2026-11-21 gehoben, Issues 359 und
-    356, Erledigt-Liste „N23"; `@vercel/nft` 1.11.9 bis 1.11.11 kommen ohne
-    eigenen Schritt mit dem nächsten Neuauflösen des Lockfiles, die jüngste
-    ist über der Drei-Tage-Frist ab dem 2026-11-23 20:54 UTC):
-    MariaDB 10.11.20 im CI-Verbund
-    (Issue 373 am 2026-11-21 geschlossen, der Punkt wird nur noch hier
-    geführt — das offizielle Image gibt es noch nicht, der Tag `10.11`
-    zeigt auf 10.11.19; der E2E-Lauf schreibt die laufende Version in sein
-    Protokoll, mit dem neuen Image stehen ein zurückgespieltes Test-Backup und
-    die Vote-Probe aus); `node-appwrite` 32.0.0 (neue Hauptversion, ändert
-    die Parameter-Reihenfolge von `functions.update`; kein Issue, eigener
-    Schritt).
-  - **Stand 2026-11-28 (nachgesehen mit `npm view` und Docker Hub):** noch
-    nichts, was einen Punkt schließt. `archiver` steht bei 8.0.0;
-    `nitropack` 2.14.0 (2026-11-23) verlangt weiter `archiver` ^8, der
-    minimatch-Weg bleibt. `@nuxt/content` steht bei 3.17.0 mit zod ^3. Das
-    Image `mariadb:10.11.20` gibt es noch nicht (`10.11` zuletzt am
-    2026-11-20 neu gebaut). Neu seit der Runde: `@nuxt/ui` 4.13.1
-    (2026-11-23, für die eigene esbuild-Runde), `node-appwrite` 32.4.0
-    (2026-11-26, weiter eigener Schritt), `@vercel/nft` bis 1.11.16
-    (2026-11-27, kommt mit dem nächsten Neuauflösen).
+    aktuell. Behoben ist es erst ab zod 4.6.6, und `@nuxt/content` 3.17.0
+    (2026-11-17, die neueste) verlangt zod ^3.25.76. **Wartet auf:** eine
+    Ausgabe von `@nuxt/content` mit zod 4; ein Override auf eine andere
+    Hauptversion wäre ein Umbau, kein Update.
+  - `glob` 13 (mittel, neu seit dem 2026-11-28 im Audit,
+    GHSA-3g3m-2fjr-6pw4, behoben erst ab 14.0.2): 13.0.7 hängt nur an
+    `js-beautify` 2.0.3 (verlangt `glob` ^13.0.6), und das kommt nur über
+    `@vue/test-utils` 2.6.0 in den Tests von `packages/brand` — also nur
+    Testwerkzeug, nichts davon im Build. `js-beautify` 2.0.3 (2026-06-30) ist
+    die neueste Ausgabe. **Wartet auf:** eine Ausgabe von `js-beautify` mit
+    `glob` 14.
+  - `esbuild` 0.27 (niedrig, GHSA-g7r4-m6w7-qqqr): kommt über `@nuxt/ui`
+    4.12 → `@nuxt/fonts` 0.14.0 → `fontless` 0.2.1 (esbuild ^0.27; keine
+    neuere 0.x-Ausgabe von beiden). `@nuxt/ui` 4.13.1 (2026-11-23) verlangt
+    `@nuxt/fonts` ^1.2, und JEDES `@nuxt/fonts` 1.x hängt fest an
+    `devframe`, das in JEDER Ausgabe h3 ^2 verlangt. Unser `overrides.h3`
+    (^1.15.11, die Linie von Nuxt 4/Nitro 2) zwingt `devframe` auf h3 1 —
+    am 2026-11-30 (PR 647, zurückgenommen) startete darauf kein Dev-Server
+    mehr (`The requested module 'h3' does not provide an export named
+    'H3'`), der Prod-Build lief dagegen durch. Eine Ausnahme nur für
+    `devframe` hieße eine zweite h3-Hauptversion im Baum. **Wartet auf:** ein
+    `@nuxt/fonts`, das ohne h3 2 auskommt, oder den Wechsel auf die
+    h3-2-Linie mit Nuxt selbst. Gegenprobe beim nächsten Versuch: einen
+    Dev-Server starten, nicht nur bauen.
+  - MariaDB 10.11.20 im CI-Verbund (Issue 373 geschlossen, der Punkt lebt
+    hier): das Image gibt es seit dem 2026-11-28 08:36 UTC, der bewegliche
+    Tag `mariadb:10.11` zeigt darauf (gleiche Prüfsumme), und der E2E-Lauf auf
+    `main` vom 2026-11-30 14:57 UTC schreibt `10.11.20-MariaDB` ins Protokoll
+    und ist grün. Damit ist der Patchstand erreicht, ohne eine Datei zu
+    ändern. Das Zurückspielen eines Test-Backups ist mit dem neuen Image
+    bestanden (`ops/appwrite-backup-attrappe.sh` am 2026-11-30, zieht
+    `mariadb:10.11` frisch: 102 von 102). **Offen bleibt nur:** eine
+    Schreib- und Leseprüfung mit Kommentar-Votes gegen eine Instanz mit
+    10.11.20 — der E2E-Lauf schreibt und liest Kommentare, aber keine Votes.
+  - `node-appwrite` 32 (neue Hauptversion, heute 32.5.0 vom 2026-11-28;
+    ändert die Parameter-Reihenfolge von `functions.update`): eigener
+    Schritt, kein Nebenbei. Dependabot-PR 637 schlägt 32.4.0 vor.
   - **Redis und MariaDB außerhalb der CI (braucht Davids Ja).** Der
     CI-Verbund fährt seit dem 2026-11-20 Redis 7.4.12; die
     Entwicklungs-Instanz und Production stehen laut Compose-Vorlage bei
