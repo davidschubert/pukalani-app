@@ -87,6 +87,16 @@ describe('Regel 2: das Paket ist dort eingetragen, wo der Name steht', () => {
     expect(violations).toHaveLength(1)
     expect(violations[0]).toContain('weder in packages/posts noch im Core')
   })
+
+  it('GEGENPROBE (BT1 f): die Doku braucht ihr Paket AUCH in der Betreiber-App, die sie unter /docs rendert', () => {
+    const doc = { path: 'docs/content/index.md', source: 'icon: i-lucide-mail' }
+    const withDocs = { ...installed, 'docs': new Set(['lucide']), 'apps/control': new Set(['ph']) }
+    const red = checkIconNames([doc], { collections, installed: withDocs }).violations
+    expect(red).toHaveLength(1)
+    expect(red[0]).toContain('weder in apps/control noch im Core')
+    const green = checkIconNames([doc], { collections, installed: { ...withDocs, 'apps/control': new Set(['ph', 'lucide']) } }).violations
+    expect(green).toEqual([])
+  })
 })
 
 describe('Regel 3: jedes Standard-Symbol von Nuxt UI ist überschrieben', () => {

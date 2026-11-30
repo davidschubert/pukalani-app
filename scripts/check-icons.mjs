@@ -14,6 +14,10 @@
  *  2. Das Paket ist dort installiert, wo der Name gebraucht wird: im
  *     Workspace-Paket der Datei selbst oder im Core (jede App erweitert den
  *     Core; das Symbol-Modul sucht die Pakete in der App und all ihren Layern).
+ *     Inhalte, die eine ZWEITE App rendert (`RENDERED_ALSO_BY`), brauchen das
+ *     Paket auch dort: `docs/content/**` zeigt die Betreiber-App unter
+ *     `/docs` — dort fehlten `lucide` und `simple-icons` (BT1 f, 2026-11-30:
+ *     leere Symbole und „[Icon] failed to load icon" im Bühnen-Lauf).
  *  3. Der Core überschreibt JEDES Standard-Symbol von Nuxt UI (`ui.icons`).
  *     Die Vorgaben dort kommen aus einem Symbol-Paket, das die meisten Apps
  *     nicht installiert haben.
@@ -63,9 +67,20 @@ export function findIconNames(source, prefixes) {
   return found
 }
 
+function consumersAlso(path) {
+  return Object.entries(RENDERED_ALSO_BY).filter(([start]) => path.startsWith(start)).flatMap(([, apps]) => apps)
+}
+
 function escapeRegExp(text) {
   return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
+
+/**
+ * Inhalte, die außer ihrem eigenen Paket eine weitere App rendert:
+ * Pfad-Anfang → Workspace-Pakete. `apps/control` lädt `docs/content/**` über
+ * `@nuxt/content` (`apps/control/content.config.ts`).
+ */
+export const RENDERED_ALSO_BY = { 'docs/content/': ['apps/control'] }
 
 /** Workspace-Paket einer Datei: `apps/<x>`, `packages/<x>` oder `docs`. */
 export function owningPackage(path) {
@@ -83,17 +98,18 @@ export function checkIconNames(files, { collections, installed }) {
   const violations = []
   let count = 0
   const prefixes = Object.keys(collections)
+  const core = installed[CORE_PACKAGE] ?? new Set()
   for (const { path, source } of files) {
-    const own = installed[owningPackage(path)] ?? new Set()
-    const core = installed[CORE_PACKAGE] ?? new Set()
+    const consumers = [owningPackage(path), ...consumersAlso(path)]
     for (const { prefix, name, line } of findIconNames(source, prefixes)) {
       count++
       if (!collections[prefix].has(name)) {
         violations.push(`${path}:${line} — \`i-${prefix}-${name}\` gibt es im Symbol-Paket \`${prefix}\` nicht`)
         continue
       }
-      if (!own.has(prefix) && !core.has(prefix)) {
-        violations.push(`${path}:${line} — \`i-${prefix}-${name}\`: das Symbol-Paket \`${prefix}\` ist weder in ${owningPackage(path)} noch im Core eingetragen`)
+      for (const consumer of consumers) {
+        if ((installed[consumer] ?? new Set()).has(prefix) || core.has(prefix)) continue
+        violations.push(`${path}:${line} — \`i-${prefix}-${name}\`: das Symbol-Paket \`${prefix}\` ist weder in ${consumer} noch im Core eingetragen`)
       }
     }
   }
