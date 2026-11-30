@@ -33,7 +33,8 @@ onlyBuiltDependencies:
 # Wächter: `pnpm check:single-copy`.
 overrides:
   h3: ^1.15.11
-  # EINE Tiptap-Linie im ganzen Baum — heute 3.35.0 (seit 2026-11-30,
+  # EINE Tiptap-Linie im ganzen Baum — heute 3.35.1 (seit 2026-11-30, Issue 649:
+  # Android-Fokus/Backspace, Markdown-Rundlauf; 3.35.0 seit 2026-11-30,
   # Dependabot 608; davor 3.34.0 seit 2026-11-18, Issue 354: Backspace/Undo
   # nach automatischer Formatierung; davor 3.33.0
   # seit 2026-11-09:
@@ -63,43 +64,43 @@ overrides:
   # Beweis nach jedem Wechsel: `pnpm why -r @tiptap/core` zeigt EINE
   # Version, keine Tiptap-Peer-Warnung, und eine UEditor-Seite liefert im
   # Dev-Server SSR 200 und rendert im Browser Markdown als Knoten.
-  '@tiptap/core': 3.35.0
-  '@tiptap/extension-blockquote': 3.35.0
-  '@tiptap/extension-bold': 3.35.0
-  '@tiptap/extension-bubble-menu': 3.35.0
-  '@tiptap/extension-bullet-list': 3.35.0
-  '@tiptap/extension-code': 3.35.0
-  '@tiptap/extension-code-block': 3.35.0
-  '@tiptap/extension-collaboration': 3.35.0
-  '@tiptap/extension-document': 3.35.0
-  '@tiptap/extension-drag-handle': 3.35.0
-  '@tiptap/extension-drag-handle-vue-3': 3.35.0
-  '@tiptap/extension-dropcursor': 3.35.0
-  '@tiptap/extension-floating-menu': 3.35.0
-  '@tiptap/extension-gapcursor': 3.35.0
-  '@tiptap/extension-hard-break': 3.35.0
-  '@tiptap/extension-heading': 3.35.0
-  '@tiptap/extension-horizontal-rule': 3.35.0
-  '@tiptap/extension-image': 3.35.0
-  '@tiptap/extension-italic': 3.35.0
-  '@tiptap/extension-link': 3.35.0
-  '@tiptap/extension-list': 3.35.0
-  '@tiptap/extension-list-item': 3.35.0
-  '@tiptap/extension-list-keymap': 3.35.0
-  '@tiptap/extension-mention': 3.35.0
-  '@tiptap/extension-node-range': 3.35.0
-  '@tiptap/extension-ordered-list': 3.35.0
-  '@tiptap/extension-paragraph': 3.35.0
-  '@tiptap/extension-placeholder': 3.35.0
-  '@tiptap/extension-strike': 3.35.0
-  '@tiptap/extension-text': 3.35.0
-  '@tiptap/extension-underline': 3.35.0
-  '@tiptap/extensions': 3.35.0
-  '@tiptap/markdown': 3.35.0
-  '@tiptap/pm': 3.35.0
-  '@tiptap/starter-kit': 3.35.0
-  '@tiptap/suggestion': 3.35.0
-  '@tiptap/vue-3': 3.35.0
+  '@tiptap/core': 3.35.1
+  '@tiptap/extension-blockquote': 3.35.1
+  '@tiptap/extension-bold': 3.35.1
+  '@tiptap/extension-bubble-menu': 3.35.1
+  '@tiptap/extension-bullet-list': 3.35.1
+  '@tiptap/extension-code': 3.35.1
+  '@tiptap/extension-code-block': 3.35.1
+  '@tiptap/extension-collaboration': 3.35.1
+  '@tiptap/extension-document': 3.35.1
+  '@tiptap/extension-drag-handle': 3.35.1
+  '@tiptap/extension-drag-handle-vue-3': 3.35.1
+  '@tiptap/extension-dropcursor': 3.35.1
+  '@tiptap/extension-floating-menu': 3.35.1
+  '@tiptap/extension-gapcursor': 3.35.1
+  '@tiptap/extension-hard-break': 3.35.1
+  '@tiptap/extension-heading': 3.35.1
+  '@tiptap/extension-horizontal-rule': 3.35.1
+  '@tiptap/extension-image': 3.35.1
+  '@tiptap/extension-italic': 3.35.1
+  '@tiptap/extension-link': 3.35.1
+  '@tiptap/extension-list': 3.35.1
+  '@tiptap/extension-list-item': 3.35.1
+  '@tiptap/extension-list-keymap': 3.35.1
+  '@tiptap/extension-mention': 3.35.1
+  '@tiptap/extension-node-range': 3.35.1
+  '@tiptap/extension-ordered-list': 3.35.1
+  '@tiptap/extension-paragraph': 3.35.1
+  '@tiptap/extension-placeholder': 3.35.1
+  '@tiptap/extension-strike': 3.35.1
+  '@tiptap/extension-text': 3.35.1
+  '@tiptap/extension-underline': 3.35.1
+  '@tiptap/extensions': 3.35.1
+  '@tiptap/markdown': 3.35.1
+  '@tiptap/pm': 3.35.1
+  '@tiptap/starter-kit': 3.35.1
+  '@tiptap/suggestion': 3.35.1
+  '@tiptap/vue-3': 3.35.1
 
 # `ipx` ist eine OPTIONALE Abhängigkeit von @nuxt/image und wird ausschliesslich
 # vom eingebauten `ipx`-Anbieter gebraucht — also von dem, der die Bilder AUF DEM
@@ -125,7 +126,7 @@ catalog:
   # Nuxt 4.5 auf unhead 3 + vue-router 5.2 steht. 10.6 verlangt @nuxt/kit
   # ^4.5.1, unhead ^3.2.3, vue-router ^5.2.0, h3 ^1.15.11 — dieselbe Linie.
   '@nuxtjs/i18n': ^10.6.0
-  eslint: ^10.15.0
+  eslint: ^10.16.0
   # In-Memory-Zip für das Brand-Kit-Bündel (BK1 K6, Konzept §2.17). Pur, ohne
   # Abhängigkeiten, läuft in Node und im Browser — gebraucht wird nur
   # `zipSync`/`strToU8` in `packages/brand/shared/brandKitZip.ts` (Server).
@@ -183,7 +184,7 @@ catalog:
   # dass Tiptap Extensions aus der fremden Kopie nicht mehr erkennt. Bei einem
   # @nuxt/ui-Bump gehört diese Zeile mitgezogen — `pnpm check:single-copy`
   # (Liste enthält `@tiptap/core`) ist der Wächter.
-  '@tiptap/extension-mention': 3.35.0
+  '@tiptap/extension-mention': 3.35.1
   # Bild-Naht Schritt 2 (C14). 2.2.1 (2026-11-06, GHSA-p5vf-pjf5-ggj3: Speicher-
   # fehler in der /_ipx-Route) haengt an h3 ^1.15.11 — die Linie, die
   # `overrides.h3` festhaelt — und an @nuxt/kit ^4.6.3, also EINE Kit-Linie
@@ -252,8 +253,8 @@ catalog:
   # (Advisory „<4.6.6“) — zod prüft bei uns die Request-Bodies im Server.
   zod: ^4.6.7
   jiti: ^2.7.0
-  nodemailer: ^10.6.0
-  ioredis: ^6.0.0
+  nodemailer: ^10.6.1
+  ioredis: ^6.1.0
   '@types/nodemailer': ^8.0.2
   # Das SDK PINNT die Stripe-API-Version selbst (wir setzen keine `apiVersion`):
   # 18 sprach `2025-08-27.basil`, 23 spricht `2026-10-28.endive` — ein Major-
