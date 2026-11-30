@@ -30,6 +30,55 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### WA1 und SE1 (c), (e) — Server-Termin: alte Dateien gelöscht, Wächter-Tor und zwei nginx-Dateien eingespielt ✅ 2026-11-30
+
+Der Leitstand hat den Server-Termin auf Production erledigt, jeder Schritt mit
+Davids Ja („ja, die alten dateien löschen", „ja beides"). Damit ist **WA1
+geschlossen**; von SE1 bleiben nur (a), (b), ein Rest von (d) und die Frage
+zum Log der Umleitungs-Blöcke offen (OPEN-ITEMS „SE1").
+
+**Gelöscht (WA1 e, SE1 c, d, e).**
+- App-Server: die Sicherungen `*.vorher-p23` im nginx-Log-Ordner (fünf
+  Dateien: zwei nginx-Kopien, zwei crontab-Kopien, eine logrotate-Kopie), die
+  zwei `.env`-Sicherungen `*.vorher-p23*` der portfolio-Site (ungelesen
+  gelöscht), die Datei `~/events-sweep.log` und 75 pm2-Logdateien früherer
+  Prozess-Nummern (63 MB, darunter die 57-MB-Datei der Platform-App und die
+  Datei mit den rund 263.000 Icon-Zeilen). Vorher geprüft: keine davon war von
+  einem laufenden Prozess offen. Der pm2-Log-Ordner hat jetzt 55 MB.
+- Appwrite-Server: die Sicherungen `*.vorher-p22` und `*.vorher-p23` des
+  Zertifikats-Tors, des Realtime-Wächters und der crontab.
+- Danach meldeten alle Apps `/api/health` ok.
+
+**Wächter-Tor eingespielt (WA1 e).** Sicherung der alten Fassung am Server,
+neue Fassung gleich `main` (sha256 `86c7e17d…`). `stale-keys` antwortet ok,
+`mail-breaker` endet mit „Abgelehnt" und Exit 64.
+
+**nginx eingespielt (SE1 e).** Über Ploi `update-nginx-config` mit Reload,
+genau nach dem Rezept aus SE1.md (e):
+- `admin.pukalani.app` (Site 392163): leerer favicon-Block weg,
+  `Connection $http_connection`, `proxy_cache_bypass` weg.
+- `pukalani.app` (Site 392338): `Connection` durchgereicht,
+  `proxy_cache_bypass` weg; der weiterreichende favicon-Block bleibt.
+- Die Sicherungen der alten Dateien liegen beim Leitstand, nicht im Repo (sie
+  nennen Server-Pfade).
+- `ops/nginx-check.mjs` meldet auf dem Server für alle Sites „passt".
+- `admin.pukalani.app/favicon.ico` antwortet jetzt mit **200**
+  (`image/x-icon`) aus der App, nicht mit dem erwarteten 404: der
+  Nebenbefund in SE1.md („die App `control` liefert kein Symbol") stimmte
+  nicht, der leere nginx-Block hat das Symbol der App nur verdeckt.
+
+**Beweis:** production-watch-Lauf 46466511330 grün (server, tls,
+kundendomains, alarm).
+
+**Gelernt:** Ein leerer `location = /favicon.ico`-Block aus Plois Schablone
+verdeckt, was die App selbst ausliefert — die Vorhersage „danach 404 aus der
+App" stammte aus einem Blick ins Repo, nicht aus einer Anfrage. Was hinter
+einem Webserver-Block liegt, zeigt erst die Anfrage nach dem Entfernen.
+Aufräumen geht nur mit „ist die Datei noch offen?" vorher: so ließen sich 75
+alte pm2-Dateien ohne Neustart löschen.
+
+---
+
 ### SE1 (e) und WA1 (e) — Repo-Teil: zwei neue Regeln im nginx-Prüfer, Tor-Wort `mail-breaker` entfernt ✅ 2026-11-30
 
 **SE1 (e), Webserver.** Gelesen wurden die sechs nginx-Dateien des App-Servers
@@ -48,7 +97,8 @@ anderen vier Sites und die Vorlagen reichen `$http_connection` durch; eine
 - Die drei Site-Vorlagen sagen: beide Blöcke aus Plois Schablone löschen,
   `Connection` durchreichen.
 - Das Einspiel-Rezept je Site (Ploi-Server 118713, Sites 392163 und 392338,
-  Block vorher und nachher, Rückweg) steht in `docs/plans/offen/SE1.md` (e).
+  Block vorher und nachher, Rückweg) stand in `SE1.md` (e); eingespielt am
+  selben Tag (Eintrag „Server-Termin" oben).
   Lokal geprüft: der neue Prüfer meldet für die heutigen Blöcke drei Befunde,
   für die Fassung „nachher" `passt`.
 - Umleitungs-Blöcke und allgemeines Zugriffs-Log: NICHT geändert. Die Pflicht
@@ -63,7 +113,7 @@ anderes Skript und kein Runbook-Schritt schickte es. Entfernt aus
 Probe, dass das Wort abgelehnt wird), dem Probelauf und den Tests; den roten
 Pfad von Blick 1 beweist `--from-dir` mit gestellten Antworten.
 `docs/runbooks/CI-SCHLUESSEL-TAUSCHEN.md` ohne die Zeile. Das Tor auf dem
-Server ist noch das alte — Rezept in `docs/plans/offen/WA1.md`.
+Server wurde am selben Tag getauscht (Eintrag „Server-Termin" oben).
 Die Attrappe lief danach 52/0 — nach einer Korrektur: ihre Probe „jede App hat
 geantwortet“ suchte `nicht erreichbar` und stolperte seit SE1 d über das
 Zähl-Wort „Termine nicht erreichbar 0“; sie sucht jetzt die echte Meldung
