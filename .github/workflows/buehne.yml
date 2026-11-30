@@ -116,6 +116,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      # SPEICHER IM TAKT (BT1 c): seit dem 2026-11-28 starb der Lauf viermal
+      # mitten in den Browser-Tests von außen („The runner has received a
+      # shutdown signal"), ohne dass ein Protokoll den Speicher zeigte. Die
+      # Zeilen gibt der Browser-Test-Schritt live aus, der Abbau den Stand.
+      - name: Speicher-Messung starten (BT1 c)
+        run: scripts/ci/speicher-messung.sh start "$RUNNER_TEMP/speicher.log" 15
+
       # Lokaler Briefkasten für ALLE Mails dieses Laufs (Einladung, Hinweis,
       # Zahlungswarnung der Apps; Anmelde-Code der Datenbank): nichts verlässt
       # den Runner. Über Version UND Prüfsumme festgelegt, wie die Actions
@@ -341,7 +348,10 @@ jobs:
       - name: Einzel-Instanz starten (apps/comments)
         if: env.LAUF == 'nacht'
         run: |
-          (cd apps/comments && nohup pnpm exec nuxi dev --port "$EINZEL_PORT" > "$RUNNER_TEMP/einzel.log" 2>&1 &)
+          # Eigene Prozessgruppe (setsid); ihr Anführer schreibt seine Nummer
+          # selbst ($! wäre der Elternprozess, falls setsid sich abspaltet):
+          # vor den Browser-Tests wird genau diese Gruppe beendet (BT1 c).
+          (cd apps/comments && PID_FILE="$RUNNER_TEMP/einzel.pid" setsid bash -c 'echo $$ > "$PID_FILE"; exec nohup pnpm exec nuxi dev --port "$EINZEL_PORT"' > "$RUNNER_TEMP/einzel.log" 2>&1 &)
           ready() {
             curl -s -m 5 "http://localhost:$EINZEL_PORT/api/health" | tr -d ' \n' | grep -q '"ok":true.*"state":"ok"'
           }
@@ -526,6 +536,26 @@ jobs:
       - name: Browser-Tests auf der Bühne (nachts, am Pull Request bei Bedarf)
         if: (env.LAUF == 'nacht' || env.E2E_AM_PR == '1') && (success() || steps.beweise.outcome == 'failure')
         run: |
+          # ENTLASTUNG (BT1 c): die Einzel-Instanz braucht keine der
+          # Browser-Test-Dateien (`E2E_AUF_DER_BUEHNE`), nur die Beweise davor.
+          # Ihr Speicher fehlte bisher genau in dem Moment, in dem Chromium
+          # mit zwei Workern startet. Beendet wird nur ihre Prozessgruppe.
+          if [ -f "$RUNNER_TEMP/einzel.pid" ]; then
+            einzel_pid=$(cat "$RUNNER_TEMP/einzel.pid")
+            kill -TERM -- "-$einzel_pid" 2>/dev/null || true
+            for i in $(seq 1 20); do
+              kill -0 -- "-$einzel_pid" 2>/dev/null || break
+              sleep 0.5
+            done
+            kill -KILL -- "-$einzel_pid" 2>/dev/null || true
+            echo "Einzel-Instanz beendet (Prozessgruppe $einzel_pid) — sie wird hier nicht gebraucht."
+          fi
+          # Stand vor dem ersten Test, danach jede Messzeile live ins
+          # Protokoll — auch wenn der Runner mittendrin verschwindet (BT1 c).
+          scripts/ci/speicher-messung.sh stand "$RUNNER_TEMP/speicher.log"
+          tail -n 0 -f "$RUNNER_TEMP/speicher.log" &
+          speicher_tail=$!
+          trap 'kill "$speicher_tail" 2>/dev/null || true' EXIT
           node --env-file=apps/control/.env packages/pages/scripts/seed-demo.mjs --single-tenant
           node scripts/buehne/buehne.mjs e2e --control-port "$CONTROL_PORT" ${PORTFOLIO_READY:+--portfolio-port "$PORTFOLIO_PORT"} ${BRANDING_READY:+--branding-port "$BRANDING_PORT"}
 
@@ -534,6 +564,7 @@ jobs:
       - name: Bühne abbauen und nachzählen
         if: always()
         run: |
+          scripts/ci/speicher-messung.sh stand "$RUNNER_TEMP/speicher.log" || true
           if [ -f .buehne/state.json ]; then
             node scripts/buehne/buehne.mjs down
           else
