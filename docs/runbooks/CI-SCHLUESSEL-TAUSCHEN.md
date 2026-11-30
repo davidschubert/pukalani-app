@@ -234,12 +234,14 @@ Wort liest nur:
 | `site-project <site>` | die Projekt-Id aus `<site>/.env` (öffentlich), nur in fester Form |
 | `stale-keys [strict]` | `node <site>/ops/verify-stale-keys.mjs --dir /home/ploi [--strict]` |
 | `instance-admins [strict]` | `node <site>/ops/verify-instance-admins.mjs --dir /home/ploi [--strict]` |
-| `mail-breaker <zeitpunkt>` | `grep` der Notbremsen-Zeile in `~/.pm2/logs/*-error*.log`, nur „Zeitpunkt Ereignis" — seit 2026-11-18 nur noch für den Probelauf (`verify-mail-breaker.mjs --pattern …`); der tägliche Mail-Blick fragt `app-signals` |
 | `app-signals <app> <stunden>` | `node <site der app>/ops/app-watch-counts.mjs <prozess> <stunden>` |
 | `nginx-check` | `node <site>/ops/nginx-check.mjs` |
 | `cron-check` | `bash <site>/ops/cron-check.sh app-prod` |
 | `sums` | je von Hand eingespielter Datei unter `~/ops` eine Zeile `sum <name> <sha256>` |
 | `node-version` | `/usr/bin/node --version` und `pm2 jlist`: eine Zeile `program <version>`, je pm2-Prozess einer Site der Liste `proc <prozess> <version>` (oder `fehlt`), dazu `fremd <n>` — kein Pfad, kein Name außerhalb der Liste |
+
+Das frühere Wort `mail-breaker` (ein `grep` im ganzen pm2-Log-Ordner) ist
+seit WA1 e (2026-11-30) aus dem Tor; der Mail-Blick fragt `app-signals`.
 
 App und Site kommen nur aus `~/ops/apps.conf`. `<site>` bei den Prüf-Skripten
 ist `platform.pukalani.app` (sonst die erste Site der Liste); dort legt das

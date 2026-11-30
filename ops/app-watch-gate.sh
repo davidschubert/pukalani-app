@@ -16,10 +16,6 @@
 #                              sonst `__INVALID__`
 #   stale-keys [strict]        verify-stale-keys.mjs über /home/ploi
 #   instance-admins [strict]   verify-instance-admins.mjs über /home/ploi
-#   mail-breaker <zeitpunkt> [<ereignis>]
-#                              Zeitpunkt und Ereignis der Notbremsen-Zeilen im
-#                              pm2-Fehlerlog seit <zeitpunkt> (ISO, UTC);
-#                              <ereignis> nur für den Probelauf
 #   app-signals <app> <stunden>
 #                              ops/app-watch-counts.mjs der Site dieser App
 #   nginx-check                ops/nginx-check.mjs
@@ -84,7 +80,7 @@ set -u
 ROOT="${APP_WATCH_ROOT:-/home/ploi}"
 APPS_FILE="${APP_WATCH_APPS:-$ROOT/ops/apps.conf}"
 SCRIPT_SITE_FALLBACK='platform.pukalani.app'
-WORDS='site-env, site-project, stale-keys, instance-admins, mail-breaker, app-signals, nginx-check, cron-check, sums, node-version'
+WORDS='site-env, site-project, stale-keys, instance-admins, app-signals, nginx-check, cron-check, sums, node-version'
 # Was `sums` zeigt: von Hand eingespielte Dateien unter <wurzel>/ops.
 SUM_FILES='app-release.sh app-watch-gate.sh apps.conf app-env-bundle.sh appwrite-backup.pub.asc'
 # Das Programm, mit dem pm2 die Apps startet (docs/runbooks/DEPLOYMENT.md, A4).
@@ -176,7 +172,7 @@ WORD="${1:-}"
 # Das Wort ZUERST: ein fremder Befehl (scp, rsync, eine Shell-Zeile) wird
 # abgelehnt, bevor irgendeine seiner Angaben gelesen wird.
 case "$WORD" in
-  site-env|site-project|stale-keys|instance-admins|mail-breaker|app-signals|nginx-check|cron-check|sums|node-version) ;;
+  site-env|site-project|stale-keys|instance-admins|app-signals|nginx-check|cron-check|sums|node-version) ;;
   *) reject "erlaubt sind $WORDS." ;;
 esac
 
@@ -244,25 +240,6 @@ case "$WORD" in
     # shellcheck disable=SC2086
     node "$FILE" --dir "$ROOT" $STRICT </dev/null
     exit $?
-    ;;
-
-  mail-breaker)
-    need_count 2 1
-    printf '%s' "$1" | grep -Eq '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,3})?Z$' || reject "der Zeitpunkt hat nicht die Form JJJJ-MM-TTThh:mm:ss.mmmZ."
-    EVENT='auth.mail_route_breaker'
-    if [ "$ARGC" -eq 2 ]; then
-      printf '%s' "$2" | grep -Eq '^[a-z][a-z0-9_]{0,40}(\.[a-z][a-z0-9_]{0,40}){1,3}$' || reject "ungültiger Ereignis-Name."
-      EVENT="$2"
-    fi
-    # ISO-Zeitstempel vergleichen sich als Zeichenketten korrekt; `-F` sucht
-    # die Event-Zeile wörtlich. Keine Datei (frische Instanz) ⇒ leer, kein
-    # Fehler. Hinaus geht nur, was danach wie „Zeitpunkt Ereignis" aussieht.
-    { grep -h -F "\"event\":\"$EVENT\"" "$ROOT"/.pm2/logs/*-error*.log 2>/dev/null || true; } \
-      | awk -F'"time":"' -v seit="$1" '{ split($2, t, "\""); if (t[1] >= seit) print }' \
-      | sed -E 's/.*"time":"([^"]*)".*"event":"([^"]*)".*/\1 \2/' \
-      | { grep -E '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]{8,12}Z [a-z0-9_.]{1,170}$' || true; } \
-      | sort | tail -200
-    exit 0
     ;;
 
   app-signals)

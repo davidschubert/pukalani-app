@@ -163,7 +163,7 @@ NOW_MINUS_1H="$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%S.000Z)"
 # Die Zeile in der Form der App (`time` zuerst, core/server/utils/logEvent.ts).
 printf '{"time":"%s","level":"warn","event":"auth.mail_route_breaker","route":"/api/auth/signup","ip":"%s"}\n' "$NOW_MINUS_1H" "$MARKE" > "$H/.pm2/logs/platformpukalaniapp-error-0.log"
 # Die Datei einer FRÜHEREN Prozess-Nummer mit einer Zeile mitten im Fenster:
-# das alte Tor-Wort `mail-breaker` findet sie mit, der Mail-Blick nicht mehr.
+# der Mail-Blick (Tor-Wort `app-signals`) darf sie nicht mitzählen.
 NOW_MINUS_2H="$(date -u -d '-2 hours' +%Y-%m-%dT%H:%M:%S.000Z)"
 printf '{"time":"%s","level":"warn","event":"auth.mail_route_breaker","route":"/api/auth/signup","ip":"%s"}\n' "$NOW_MINUS_2H" "$MARKE" > "$H/.pm2/logs/platformpukalaniapp-error-7.log"
 chown -R ploi:ploi "$H"
@@ -177,7 +177,6 @@ chown -R awploi:awploi "$AW"
 chown root:root /run/sshd && chmod 755 /run/sshd
 /usr/sbin/sshd
 
-SINCE="$(date -u -d '-25 hours' +%Y-%m-%dT%H:%M:%S.000Z)"
 WORDS=(
   "site-env platform.pukalani.app"
   "site-env help.pukalani.app"
@@ -186,7 +185,6 @@ WORDS=(
   "stale-keys"
   "stale-keys strict"
   "instance-admins strict"
-  "mail-breaker $SINCE"
   "app-signals platform 25"
   "app-signals branding 25"
   "nginx-check"
@@ -240,12 +238,10 @@ grep -qx '__NO_ENV_FILE__' /work/a/1.out && ok "site-env ohne .env: die feste Ma
 grep -qx 'account' /work/a/2.out && grep -qx 'admin' /work/a/3.out && ok "site-project: die Projekt-Id, ohne Anführungszeichen" || bad "site-project"
 [ "$(cat /work/a/5.code)" = 0 ] && grep -q 'Zugangs-Wächter' /work/a/5.out && ok "stale-keys: das ausgelieferte Skript lief auf dem Server" || bad "stale-keys: Exit $(cat /work/a/5.code)"
 grep -q 'Aussperr-Wächter' /work/a/6.out && ok "instance-admins: das ausgelieferte Skript lief auf dem Server" || bad "instance-admins"
-[ "$(cat /work/a/7.out)" = "$NOW_MINUS_2H auth.mail_route_breaker
-$NOW_MINUS_1H auth.mail_route_breaker" ] && ok "mail-breaker (altes Wort, nur noch Probelauf): zwei Zeilen „Zeitpunkt Ereignis“ — auch die aus der Datei der früheren Prozess-Nummer" || bad "mail-breaker: $(cat /work/a/7.out)"
-grep -q '^sum app-watch-gate.sh [0-9a-f]\{64\}$' /work/a/12.out && ok "sums: das Tor meldet sich selbst" || bad "sums: $(cat /work/a/12.out)"
-[ "$(cat /work/a/13.code)" = 0 ] && grep -qx "program $ATTRAPPE_NODE" /work/a/13.out && grep -qx "proc platformpukalaniapp $NVMRC" /work/a/13.out && grep -qx 'proc helppukalaniapp fehlt' /work/a/13.out && grep -qx 'fremd 1' /work/a/13.out \
-  && [ "$(grep -cvE '^(program|proc [a-z0-9-]+) ([0-9]+\.[0-9]+\.[0-9]+|fehlt|unlesbar)$|^fremd [0-9]+$' /work/a/13.out)" = 0 ] \
-  && ok "node-version: das Programm, je Site der Liste ein Prozess oder „fehlt“, Fremde nur als Zahl — jede Zeile in fester Form" || bad "node-version: $(cat /work/a/13.out)"
+grep -q '^sum app-watch-gate.sh [0-9a-f]\{64\}$' /work/a/11.out && ok "sums: das Tor meldet sich selbst" || bad "sums: $(cat /work/a/11.out)"
+[ "$(cat /work/a/12.code)" = 0 ] && grep -qx "program $ATTRAPPE_NODE" /work/a/12.out && grep -qx "proc platformpukalaniapp $NVMRC" /work/a/12.out && grep -qx 'proc helppukalaniapp fehlt' /work/a/12.out && grep -qx 'fremd 1' /work/a/12.out \
+  && [ "$(grep -cvE '^(program|proc [a-z0-9-]+) ([0-9]+\.[0-9]+\.[0-9]+|fehlt|unlesbar)$|^fremd [0-9]+$' /work/a/12.out)" = 0 ] \
+  && ok "node-version: das Programm, je Site der Liste ein Prozess oder „fehlt“, Fremde nur als Zahl — jede Zeile in fester Form" || bad "node-version: $(cat /work/a/12.out)"
 
 echo "B — fester Befehl"
 authorize "command=\"$GATE\",restrict"
@@ -266,6 +262,7 @@ grep -q "$MARKE" /tmp/last.out && bad "… und hat die .env ausgegeben" || ok "�
 expect_exit "eine Anmeldung ohne Befehl wird abgelehnt" 64 ssh prod
 expect_exit "ein angehängter zweiter Befehl wird abgelehnt" 64 ssh prod "$GATE sums; id"
 expect_exit "eine Site außerhalb der Liste wird abgelehnt" 64 ssh prod "$GATE site-env fremd.example.org"
+expect_exit "das alte Wort mail-breaker (bis WA1 e) wird abgelehnt" 64 ssh prod "$GATE mail-breaker 2026-11-18T00:00:00.000Z"
 if scp -q /repo/scripts/ops/verify-stale-keys.mjs prod:/tmp/pukalani-stale-keys.mjs >/dev/null 2>&1; then bad "scp kam durch"; else ok "scp (der alte Weg der beiden Prüf-Skripte) wird abgelehnt"; fi
 check "… und hat nichts angelegt" test ! -e /tmp/pukalani-stale-keys.mjs
 mkdir -p /work/rs && echo x > /work/rs/x
@@ -285,7 +282,7 @@ done
 grep -q '✔ platform .*Pflicht-Variablen gesetzt\|FEHLT\|LEER' /work/cb/0.out && ! grep -q 'ssh/Lesen fehlgeschlagen' /work/cb/0.out && ok "verify-site-env liest jede Site über das Tor" || bad "verify-site-env: $(grep -m3 'fehlgeschlagen' /work/cb/0.out)"
 [ "$(cat /work/cb/1.code)" = 0 ] && grep -q 'Zugangs-Wächter' /work/cb/1.out && ok "verify-stale-keys --ssh: Bericht vom Server, Exit 0 (nur „unklar“)" || bad "verify-stale-keys: Exit $(cat /work/cb/1.code)"
 [ "$(cat /work/cb/3.code)" = 1 ] && grep -q '✗ 1 Mal ausgelöst' /work/cb/3.out && grep -q 'platform.pukalani.app: 1 Mal, zuletzt vor' /work/cb/3.out && ok "verify-mail-breaker --ssh --strict: die Notbremse wird gesehen (Exit 1) — genau die eine Zeile des laufenden Prozesses, nicht die der früheren Prozess-Nummer" || bad "verify-mail-breaker: Exit $(cat /work/cb/3.code)"
-! grep -q 'nicht erreichbar' /work/cb/4.out && ok "verify-app-signals: jede App hat geantwortet" || bad "verify-app-signals: $(grep -m2 'nicht erreichbar' /work/cb/4.out)"
+! grep -q 'über ssh nicht erreichbar' /work/cb/4.out && ok "verify-app-signals: jede App hat geantwortet" || bad "verify-app-signals: $(grep -m2 'über ssh nicht erreichbar' /work/cb/4.out)"
 grep -q 'Webserver (app-prod): ' /work/cb/5.out && ! grep -q '(app-prod): keine lesbare Antwort' /work/cb/5.out && ok "verify-server-config: Antwort von nginx-check und cron-check über das Tor" || bad "verify-server-config: $(head -c 400 /work/cb/5.out)"
 rm -f "$H/platform.pukalani.app/ops/verify-stale-keys.mjs"
 expect_exit "fehlt das Prüf-Skript auf dem Server: „nicht geprüft“, Exit 2 (nie grün)" 2 bash -c "cd /repo && PUKALANI_OPS_SSH=prod node scripts/ops/verify-stale-keys.mjs --ssh --strict"

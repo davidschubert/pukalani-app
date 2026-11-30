@@ -12,12 +12,17 @@
 # security-headers.ts). Ploi schreibt bei einer neuen Site drei solche Zeilen
 # hinein — löschen, sonst kommen sie doppelt.
 #
-# KEIN BLOCK FÜR /robots.txt UND KEINE ZEILE ZUR KOMPRESSION (2026-11-20):
-# die robots.txt liefert die App (ein eigener Block hier beantwortet die
-# Anfrage mit „nicht gefunden" — Regel `eigene-robots` in ops/nginx-check.mjs),
+# KEIN BLOCK FÜR /robots.txt ODER /favicon.ico UND KEINE ZEILE ZUR KOMPRESSION
+# (2026-11-20, /favicon.ico seit SE1 e):
+# robots.txt und Symbol liefert die App (ein eigener Block hier beantwortet die
+# Anfrage mit „nicht gefunden" — Regeln `eigene-robots` und `eigene-favicon` in
+# ops/nginx-check.mjs),
 # und ihre Dateien packt die App beim Bauen selbst; der Webserver reicht eine
 # gepackte Antwort unverändert durch. Plois Schablone legt für /robots.txt
-# und /favicon.ico zwei eigene Blöcke an — den für /robots.txt löschen.
+# und /favicon.ico zwei eigene Blöcke an — beide löschen. Ebenso setzt sie
+# `Connection 'upgrade'` fest: durch `$http_connection` ersetzen wie unten
+# (Regel `feste-verbindung`; eine `map` auf `$connection_upgrade` gibt es auf
+# dem Server nicht).
 
 # Ploi Webserver Configuration, do not remove!
 include /etc/nginx/ploi/{{SITE}}/before/*;
