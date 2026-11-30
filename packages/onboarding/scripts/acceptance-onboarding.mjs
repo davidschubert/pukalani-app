@@ -302,25 +302,27 @@ try {
     homeBody.includes(last.site.host.split('.')[0]) || /Willkommen bei/.test(homeBody),
     homeBody.slice(0, 120))
 
-  // Audit-Befund S7: Impressum + Datenschutz entstehen als VORLAGEN-ENTWÜRFE.
+  // Audit-Befund S7: die Rechtsseiten (Impressum, Datenschutz,
+  // Nutzungsbedingungen, Widerruf) entstehen als VORLAGEN-ENTWÜRFE.
   // Geprüft werden beide Seiten der Sache — im Datenbestand vorhanden UND
   // öffentlich unsichtbar. Nur zusammen ist das die Zusage: der Betreiber hat
-  // etwas zum Ausfüllen, aber niemand sieht einen leeren Rechtstext.
+  // etwas zum Ausfüllen, aber niemand sieht einen unfertigen Rechtstext.
+  const LEGAL_SLUGS = ['imprint', 'privacy', 'terms', 'withdrawal']
   const legalRows = await pool.listRows({
     databaseId: poolDatabaseId, tableId: 'pages',
-    queries: [Query.equal('communityId', last.site.tenantId), Query.equal('slug', ['imprint', 'privacy']), Query.limit(25)],
+    queries: [Query.equal('communityId', last.site.tenantId), Query.equal('slug', LEGAL_SLUGS), Query.limit(25)],
   })
-  check('Impressum + Datenschutz als Vorlage angelegt', legalRows.rows.length === 2, `${legalRows.rows.length} Rows`)
-  check('beide sind ENTWURF (nicht veröffentlicht)', legalRows.rows.every(row => row.status === 'draft'))
-  check('beide tragen den Mandanten-Scope', legalRows.rows.every(row => row.communityId === last.site.tenantId))
-  check('beide tragen Platzhalter-Marker', legalRows.rows.every(row => row.body.includes('[AUSFÜLLEN:')))
+  check('Rechtsseiten als Vorlage angelegt', legalRows.rows.length === LEGAL_SLUGS.length, `${legalRows.rows.length} Rows`)
+  check('alle sind ENTWURF (nicht veröffentlicht)', legalRows.rows.every(row => row.status === 'draft'))
+  check('alle tragen den Mandanten-Scope', legalRows.rows.every(row => row.communityId === last.site.tenantId))
+  check('alle tragen den Entwurfs-Hinweis', legalRows.rows.every(row => /^> \*\*(Entwurf zur anwaltlichen Prüfung|Draft for legal review)/.test(row.body)))
   const imprintPublic = await call(last.site.host, '/api/pages/public/imprint?locale=de')
   check('Impressum ist öffentlich NICHT abrufbar → 404', imprintPublic.status === 404, `Status ${imprintPublic.status}`)
   const imprintPage = await call(last.site.host, '/de/imprint')
   check('Seite /de/imprint antwortet 404 (Entwurf)', imprintPage.status === 404, `Status ${imprintPage.status}`)
   const nav = await call(last.site.host, '/api/pages/public?locale=de')
   check('Entwürfe stehen nicht in der öffentlichen Navigation',
-    Array.isArray(nav.json) && !nav.json.some(item => item.slug === 'imprint' || item.slug === 'privacy'),
+    Array.isArray(nav.json) && !nav.json.some(item => LEGAL_SLUGS.includes(item.slug)),
     JSON.stringify(nav.json))
 
   console.log(`\n  Tenants vor dem Lauf: ${tenantsBefore} · danach: ${after}`)
