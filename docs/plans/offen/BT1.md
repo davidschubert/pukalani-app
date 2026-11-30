@@ -94,8 +94,9 @@ Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
   „Complete job" und GitHub verwarf das Protokoll. Betroffen: `main`
   2026-11-28 (46094635620, Beweise grün) und zwei Läufe auf dem Zweig von
   BT1 a (46332596982, 46339151159). Kein Abbruch im Workflow, keine zweite
-  Ausführung derselben Ref, niemand hat abgebrochen. Ursache offen — für die
-  Entscheidung in (c) zählen solche Nächte weder für noch gegen das Programm.
+  Ausführung derselben Ref, niemand hat abgebrochen. Für die Entscheidung in
+  (c) zählen solche Nächte weder für noch gegen das Programm. Ursache: der
+  Absatz „Abbrüche untersucht" unten.
   Im dritten Lauf auf dem Zweig (46343334127: alle 76 Beweise grün) war
   `apps/comments/e2e/community-removed.spec.ts:74` rot: `page.goto` auf
   `/discussions` endete mit `net::ERR_ABORTED`, weil die Umleitung auf
@@ -103,6 +104,55 @@ Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
   Produkt (Pool, von BT1 a nicht berührt; auf `main` in derselben Nacht grün).
   Behoben mit BT1 (a) Silo-Domains: der Test lädt dort nur bis `commit` und
   wartet am Element und an der Ziel-Adresse.
+  **Abbrüche untersucht am 2026-11-30 (BT1 c):** vier Läufe, alle im Modus
+  `nacht` mit fünf Servern, alle im Schritt „Browser-Tests". Der Schritt
+  starb nach 22 s (46332596982, 46339151159), 1 min 43 s (46094635620) und
+  2 min (46276734497, Zweig BT1 g, 2026-11-29). Das einzige Protokoll mit
+  der Meldung (46276734497) sagt um 15:45:27 „The runner has received a
+  shutdown signal" — die virtuelle Maschine des Runners wurde von außen
+  beendet. Deshalb laufen auch keine `always()`-Schritte mehr, und die
+  60-min-Meldung („exceeded the maximum execution time") ist nur die Folge:
+  der tote Runner meldet „Complete job" nie zurück. Ausgeschlossen mit
+  Zeitstempeln: `timeout-minutes` des Jobs (Tod nach 35–38 min, nicht 60),
+  die eigene Grenze je Datei (`GUARD_S` 900 s, Tod nach 22 s), Playwrights
+  Test-Grenze (der Test lief, kein Fehler davor), die concurrency (auf
+  `main` kein `cancel-in-progress`; die zwei Push-Läufe der Nacht des 28.11.
+  — 46095329332, 46095500148 — warteten und bekamen nie einen Job). Der
+  Zusammenhang: das Kopf-Protokoll nennt die Cloud des Runners. Von zehn
+  Läufen im Modus `nacht` seit dem 28.11. liefen sechs auf Azure (keiner
+  starb), zwei auf AWS (beide starben), bei zweien verwarf GitHub das
+  Protokoll (beide starben). Kurze Läufe auf AWS (zwei Server, ohne
+  Browser-Tests) liefen durch, zwölf von zwölf. Zweimal starb der Runner
+  genau beim Start von Chromium mit zwei Workern. Der Speicher wurde nie
+  gemessen, also ist OOM nicht belegt (Exit 143 ist SIGTERM, kein 137).
+  **Geändert:** `scripts/ci/speicher-messung.sh` schreibt ab dem Checkout
+  alle 15 s Speicher, Swap und Last; der Browser-Test-Schritt gibt die
+  Zeilen live aus (sie bleiben auch bei einem Abbruch stehen), dazu die
+  größten Prozesse und OOM-Zeilen aus `dmesg`. Und die Einzel-Instanz, die
+  keine Browser-Test-Datei braucht, wird vor den Browser-Tests beendet.
+  Liegt der nächste Abbruch wieder auf AWS, zeigen die Zeilen, ob der
+  Speicher knapp war; dann die Browser-Tests nachts mit einem Worker fahren.
+  **Zwischenstand für die Entscheidung (gezählt am 2026-11-30, BT1 c),
+  seit dem 2026-11-17:**
+  - Nacht-Läufe (13, 18.–30.11.): 4 grün (18., 19., 20., 30.11.), 8 rot,
+    1 Abbruch. Alle 8 roten lagen am Skript bzw. Test, keiner am Programm:
+    21.11. 44851888617 (neue Browser-Test-Datei ungeprüft, N21), 22.11.
+    44972847675 (Zeitüberschreitung beim Laden), 23.11. 45096322578 und
+    24.11. 45307316343 (Isolations-Skripte nach PK1 E1c), 25.11. 45528014134
+    (`networkidle`), 26.11. 45737824052 und 27.11. 45924317934
+    (`verify-brand-sessions` zählte den Payload mit, COMPLETE „BN1"),
+    29.11. 46212587668 (Zeitbudget der Betreiber-App-Tests, COMPLETE „BT1
+    (f) Kleinreste"). Abbruch: 28.11. 46094635620 (Runner beendet, Beweise
+    grün).
+  - Auf `main` per Push (340): 306 grün, 1 rot, 33 abgebrochen. Die 33
+    bekamen nie einen Job (ein neuerer wartender Lauf derselben Gruppe
+    ersetzte sie). Der rote, 44264578038 am 18.11., brach am
+    Entwicklungs-Server: „IPC connection closed" auf jeder Seite des
+    Platform-Servers — Lauf-Umgebung, nicht Programm. Dazu von Hand auf
+    `main`: 2 grün.
+  - Summe: in 14 Tagen kein einziger roter Lauf am Programm; 9 rot am
+    Skript, Test oder Entwicklungs-Server, 1 Abbruch des Runners.
+    Rohzählung: `gh api "repos/davidschubert/pukalani-app/actions/workflows/buehne.yml/runs?created=>=2026-11-17"`.
 - **(d) erledigt am 2026-11-28** (COMPLETE „BT1 (a) Studio-Site, (d)"):
   `networkidle` in den Erwähnungs-Beweisen ersetzt; `verify-custom-domain`
   steht unter (a); der einmalige Exit 141 von `rollbackScript.test.ts` ist
