@@ -18,11 +18,17 @@
  * wieder die zugesagte Bühne. `pnpm buehne e2e` prüft dasselbe einmal VOR den
  * Browser-Tests (dort ohne Rot: der Verursacher ist dann nicht mehr bekannt).
  *
- * WAS ZUM SOLL GEHÖRT — nur, was `up` selbst setzt und worauf sich ein Skript
+ * WAS ZUM SOLL GEHÖRT — was `up` selbst setzt und worauf sich ein Skript
  * oder ein Browser-Test verlassen darf: `status` (active), `plan`,
- * `audience`, `openRegistration` und `suspension` (keine). Alles andere an
- * der Zeile (Name, Farben, Domain, Testphase) gehört dem Skript, das es
- * ändert, und seinem eigenen Aufräumen.
+ * `audience`, `openRegistration` und `suspension` (keine). Dazu (BT1 f,
+ * 2026-11-30) KEINE Testphase und KEIN Zahlungsstand: `trialEndsAt`,
+ * `billingStatus` und `pastDueSince` sind leer, wie `up` die Zeile anlegt —
+ * eine Testphase oder ein Zahlungsverzug blendet Hinweise ein und kann die
+ * Community sperren, und das fiele sonst erst Skripte später einem
+ * Unbeteiligten auf. Die Skripte dafür (`verify-trial-notice`,
+ * `verify-past-due-notice`, `verify-community-suspension`) nehmen eigene
+ * Communities. Alles andere an der Zeile (Name, Farben, Domain) gehört dem
+ * Skript, das es ändert, und seinem eigenen Aufräumen.
  *
  * EIN SKRIPT DARF DIESE FELDER ÄNDERN — es stellt sie im `finally` auf den
  * VORGEFUNDENEN Wert zurück, nie auf einen festen.
@@ -30,7 +36,7 @@
 import { isNotFound } from '../lib/probe-stage.mjs'
 
 /** Felder der Zeile in `communities`, die zum Soll-Stand gehören. */
-export const BASELINE_FIELDS = ['status', 'plan', 'audience', 'openRegistration', 'suspension']
+export const BASELINE_FIELDS = ['status', 'plan', 'audience', 'openRegistration', 'suspension', 'trialEndsAt', 'billingStatus', 'pastDueSince']
 
 /**
  * So lange hält der Platform-Server eine Auflösung fest (Microcache des
@@ -57,6 +63,10 @@ export function stageBaseline(state) {
       audience: site.audience ?? 'public',
       openRegistration: site.openRegistration ?? true,
       suspension: '',
+      // Datums-Spalten setzt man mit `null` zurück, nicht mit `''`.
+      trialEndsAt: null,
+      billingStatus: '',
+      pastDueSince: null,
     },
   }))
 }

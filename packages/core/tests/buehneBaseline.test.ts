@@ -25,8 +25,11 @@ const state = {
   },
 }
 // So gibt Appwrite eine frisch angelegte Zeile zurück: nie gesetzte Spalten sind `null`.
-const rowA = { status: 'active', plan: 'pro', audience: 'public', openRegistration: false, suspension: null }
-const rowB = { status: 'active', plan: 'pro', audience: 'public', openRegistration: true, suspension: null }
+// `billingStatus` hat die Vorgabe `''` (control-028), die Datums-Spalten keine.
+const fresh = { suspension: null, trialEndsAt: null, billingStatus: '', pastDueSince: null }
+const rowA = { status: 'active', plan: 'pro', audience: 'public', openRegistration: false, ...fresh }
+const rowB = { status: 'active', plan: 'pro', audience: 'public', openRegistration: true, ...fresh }
+const noTrialNoBilling = { trialEndsAt: null, billingStatus: '', pastDueSince: null }
 
 function fakeControl(rows: Record<string, Record<string, unknown> | Error>) {
   const updates: Array<{ rowId: string, data: Record<string, unknown> }> = []
@@ -45,10 +48,10 @@ function fakeControl(rows: Record<string, Record<string, unknown> | Error>) {
 }
 
 describe('Soll-Stand aus dem Stand der Bühne', () => {
-  it('je Community: aktiv, der Plan und das Publikum aus `up`, keine Sperre', () => {
+  it('je Community: aktiv, der Plan und das Publikum aus `up`, keine Sperre, keine Testphase, kein Zahlungsstand', () => {
     expect(stageBaseline(state)).toEqual([
-      { letter: 'A', communityId: 'buehneax', soll: { status: 'active', plan: 'pro', audience: 'public', openRegistration: false, suspension: '' } },
-      { letter: 'B', communityId: 'buehnebx', soll: { status: 'active', plan: 'pro', audience: 'public', openRegistration: true, suspension: '' } },
+      { letter: 'A', communityId: 'buehneax', soll: { status: 'active', plan: 'pro', audience: 'public', openRegistration: false, suspension: '', ...noTrialNoBilling } },
+      { letter: 'B', communityId: 'buehnebx', soll: { status: 'active', plan: 'pro', audience: 'public', openRegistration: true, suspension: '', ...noTrialNoBilling } },
     ])
   })
 
@@ -66,13 +69,19 @@ describe('Abweichung erkennen', () => {
   })
 
   it('der Fall vom 2026-11-21: der Plan steht nicht mehr auf pro', () => {
-    // Appwrite füllt eine auf `null` gesetzte Plan-Spalte mit ihrer Vorgabe.
+    // Appwrite füllt eine auf `null` gesetzte Plan-Spalte mit ihrer Vorgabe —
+    // bis control-043 `free`, seitdem `basic`.
     expect(baselineDrift(soll, { ...rowB, plan: 'free' }).map(entry => driftText('B', entry))).toEqual(['B plan free statt pro'])
+    expect(baselineDrift(soll, { ...rowB, plan: 'basic' }).map(entry => driftText('B', entry))).toEqual(['B plan basic statt pro'])
     expect(baselineDrift(soll, { ...rowB, plan: null }).map(entry => driftText('B', entry))).toEqual(['B plan (leer) statt pro'])
   })
 
   it('jedes Soll-Feld zählt, auch ein `false`, und sonst keines', () => {
-    const changed = { status: 'disabled', plan: 'basic', audience: 'members', openRegistration: false, suspension: 'billing', name: 'anders', theme: 'x' }
+    const changed = {
+      status: 'disabled', plan: 'basic', audience: 'members', openRegistration: false, suspension: 'billing',
+      trialEndsAt: '2026-12-01T00:00:00.000+00:00', billingStatus: 'past_due', pastDueSince: '2026-11-29T00:00:00.000+00:00',
+      name: 'anders', theme: 'x', customDomain: 'example.org',
+    }
     expect(baselineDrift(soll, changed).map(entry => entry.field)).toEqual(BASELINE_FIELDS)
     const sollA = stageBaseline(state)[0]!.soll
     expect(baselineDrift(sollA, { ...rowA, openRegistration: true }).map(entry => driftText('A', entry))).toEqual(['A openRegistration true statt false'])
@@ -91,6 +100,22 @@ describe('Prüfen und zurückstellen', () => {
     const result = await checkStageBaseline({ control, databaseId: 'main', state })
     expect(result).toEqual({ drift: ['B plan free statt pro', 'B suspension billing statt (leer)'], repaired: true, unreadable: [] })
     expect(control.updates).toEqual([{ rowId: 'buehnebx', data: { plan: 'pro', suspension: '' } }])
+  })
+
+  it('eine stehengebliebene Testphase und ein Zahlungsverzug gehen zurück auf leer — Datums-Spalten mit `null`', async () => {
+    const left = { ...rowA, trialEndsAt: '2026-12-01T00:00:00.000+00:00', billingStatus: 'past_due', pastDueSince: '2026-11-29T00:00:00.000+00:00' }
+    const control = fakeControl({ buehneax: left, buehnebx: rowB })
+    const result = await checkStageBaseline({ control, databaseId: 'main', state })
+    expect(result).toEqual({
+      drift: [
+        'A trialEndsAt 2026-12-01T00:00:00.000+00:00 statt (leer)',
+        'A billingStatus past_due statt (leer)',
+        'A pastDueSince 2026-11-29T00:00:00.000+00:00 statt (leer)',
+      ],
+      repaired: true,
+      unreadable: [],
+    })
+    expect(control.updates).toEqual([{ rowId: 'buehneax', data: { trialEndsAt: null, billingStatus: '', pastDueSince: null } }])
   })
 
   it('`repair: false` meldet nur', async () => {

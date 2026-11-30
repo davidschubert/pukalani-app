@@ -23,6 +23,16 @@ const baseURL = process.env.PW_BASE_URL ?? 'http://localhost:3004'
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
+  // Playwrights Standard sind 30 s pro Test — zu knapp gegen den DEV-Server:
+  // er baut jede Seite beim ersten Aufruf, und beim ersten Browser-Besuch
+  // bündelt Vite nachgeladene Abhängigkeiten und lädt die Seite neu. Im
+  // Nacht-Lauf vom 2026-11-29 (erster Lauf dieser Datei auf `main`) lief
+  // „Login rendert ohne schwerwiegende Konsolen-Fehler" so in seine 30 s;
+  // die Meldung zeigte auf die Ruhe-Zeile, nicht auf den Kaltstart (im
+  // Protokoll der Betreiber-App: „Vite discovered new dependencies at
+  // runtime"). 90 s wie in apps/comments, apps/portfolio und apps/branding;
+  // die inneren Erwartungen bleiben eng (BT1 f).
+  timeout: 90_000,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',

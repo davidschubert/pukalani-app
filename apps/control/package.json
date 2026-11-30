@@ -15,7 +15,9 @@
   },
   "dependencies": {
     "@iconify-json/circle-flags": "catalog:",
+    "@iconify-json/lucide": "catalog:",
     "@iconify-json/ph": "catalog:",
+    "@iconify-json/simple-icons": "catalog:",
     "@pukalani/admin": "workspace:*",
     "@pukalani/billing": "workspace:*",
     "@pukalani/core": "workspace:*",

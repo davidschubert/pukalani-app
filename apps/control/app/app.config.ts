@@ -166,5 +166,36 @@ export default defineAppConfig({
       { to: '/privacy', labelKey: 'legal.privacy' },
     ],
   },
-  ui: {},
+  ui: {
+    // DIE INTERNE DOKU (/docs) rendert `docs/content/**` mit Nuxt UIs
+    // Prosa-Bausteinen. Ein Code-Block mit Dateinamen (```ts [nuxt.config.ts])
+    // zeigt davor ein Datei-Symbol — in der Vorgabe aus `vscode-icons`, das
+    // hier nicht installiert ist (und der Abruf beim fremden Dienst ist aus,
+    // `packages/core/nuxt.config.ts`). Ergebnis war ein leeres Symbol und
+    // „[Icon] failed to load icon" im Server-Protokoll (BT1 f, 2026-11-30).
+    // Deshalb die Endungen und Namen, die in der Doku vorkommen, auf `ph`.
+    // Eine neue Endung ohne Eintrag fällt weiter auf `vscode-icons` zurück
+    // (`i-vscode-icons-file-type-<endung>`) — dann hier ergänzen.
+    prose: {
+      codeIcon: {
+        '.env': 'i-ph-gear-six',
+        '.env.example': 'i-ph-gear-six',
+        'package.json': 'i-ph-brackets-curly',
+        'nuxt.config.ts': 'i-ph-file-ts',
+        'ts': 'i-ph-file-ts',
+        'tsx': 'i-ph-file-ts',
+        'mts': 'i-ph-file-ts',
+        'js': 'i-ph-file-js',
+        'mjs': 'i-ph-file-js',
+        'cjs': 'i-ph-file-js',
+        'json': 'i-ph-brackets-curly',
+        'vue': 'i-ph-file-vue',
+        'md': 'i-ph-file-md',
+        'yml': 'i-ph-file-text',
+        'yaml': 'i-ph-file-text',
+        'sh': 'i-ph-terminal-window',
+        'terminal': 'i-ph-terminal-window',
+      },
+    },
+  },
 })
