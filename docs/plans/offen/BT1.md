@@ -58,9 +58,9 @@ Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
   Mergen und Ausliefern aufhält?": „Jetzt Pflicht" (DECISION-LOG). Gebaut
   am 2026-11-30 (COMPLETE „BT1 (c) Bühne ist Pflicht"): `deploy.yml` liefert
   erst aus, wenn auch die Bühne für den Commit grün ist; der Job `buehne`
-  meldet an jedem Pull Request ein Ergebnis. Offen nur noch: den Check
-  `buehne` im Ruleset „main: Pruefungen gruen vor dem Zusammenfuehren"
-  eintragen (Leitstand, GitHub-Einstellung).
+  meldet an jedem Pull Request ein Ergebnis. Seit 2026-11-30 steht `buehne`
+  auch im Ruleset 27274082 („main: Pruefungen gruen vor dem
+  Zusammenfuehren") — (c) ist erledigt.
   **Bricht der Runner ab** („The runner has received a shutdown signal", vor
   allem auf AWS; der Lauf endet rot oder „cancelled", ohne dass ein Beweis
   rot war): am Pull Request den Lauf neu starten (macht der Leitstand). Auf
