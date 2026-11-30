@@ -31,9 +31,14 @@ Wächter und Alarm: `.claude/rules/ops-waechter.md`.
   der Aufrufer seine Adresse selbst), `X-Forwarded-Proto`,
   `proxy_read_timeout` AUSDRÜCKLICH (60s; ein Block für lange Routen höchstens
   180s, und er WIEDERHOLT die vier Zeilen — sie werden aus `location /` nicht
-  vererbt), der Port aus der Liste. Je Server-Block feste Namen (nie `_`),
-  die Sperre für Punkt-Dateien und `access_log off` (sonst schreibt das
-  GLOBALE Log des Servers Adresse und Anfragezeile mit).
+  vererbt), der Port aus der Liste. Je Server-Block feste Namen (nie `_`)
+  und die Sperre für Punkt-Dateien.
+- `access_log off` auf Ebene JEDES `server`-Blocks (Regel `zugriffs-log`,
+  SE1 e): auch reine Umleitungen (Port 80, www auf den Apex) und
+  Umleitungs-Dateien unter `ploi/<site>/before|after/` — sonst schreibt das
+  GLOBALE Log des Servers Adresse und Anfragezeile mit. Einzige Ausnahme: der
+  Block der App einer Site mit `an` in `ops/nginx-sites.conf` (heute nur
+  `admin.pukalani.app`) trägt das Betreiber-Log im Format `pukalani_kurz`.
 - Zeitpläne stehen an ZWEI Stellen: im crontab von `ploi` und in
   `/etc/crontab` (dorthin schreibt Ploi seine „Cronjobs"). NEUER ZEITPLAN ⇒
   erst `ops/cron.conf` und ausliefern, dann anlegen; ENTFERNEN umgekehrt.
