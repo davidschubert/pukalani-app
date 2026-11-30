@@ -12,7 +12,8 @@
  *   - Gast ohne Session → Redirect auf /login (wie heute)
  *   - Operator mit admin-Label: ZUGANG über die API unverändert, MENÜ und
  *     SEITE nach Ort — auf dem Mandanten-Host keine Operator-Module und die
- *     Seite 404 (Orts-Wächter), auf dem Kontroll-Host beides (E9, Abschnitt 6)
+ *     Seite 404 (Orts-Wächter), auf dem Kontroll-Host beides, soweit die
+ *     Daten-Route dort freigegeben ist (E9, KH1, Abschnitt 6)
  *   - der S1-Registrierungs-Schalter ist für den Owner erreichbar
  *     (/dashboard/community SSR 200) und PATCH /api/community/registration
  *     funktioniert end-to-end (Control Plane schreibt, Wert kommt zurück)
@@ -177,11 +178,24 @@ try {
   const dashControl = await page(CONTROL_HOST, '/dashboard', operatorControlCookie)
   check('Kontroll-Host: /dashboard → 200', dashControl.status === 200, `Status ${dashControl.status}`)
   check('Kontroll-Host: Menü MIT System (/dashboard/system)', hasNav(dashControl.text, '/dashboard/system'))
-  check('Kontroll-Host: Menü MIT People (/dashboard/users)', hasNav(dashControl.text, '/dashboard/users'))
-  // Gegenprobe zum Orts-Wächter: dieselbe Seite steht am richtigen Ort offen —
-  // sonst hieße die 404 oben nur „Seite kaputt".
+  // KH1 (2026-11-30): eine Instanz-Seite steht auf dem Kontroll-Host nur, wenn
+  // ihre DATEN-Route dort freigegeben ist (`controlApiPrefixes`,
+  // packages/admin/shared/instancePages.ts). People liest `/api/admin/users`
+  // — Konten ALLER Communities, dort nie freigegeben: die Seite antwortete
+  // früher 200 und zeigte nur „Konnte nicht geladen werden". Ein Status-200
+  // der SEITE beweist darum nichts; die Gegenprobe prüft Seite UND Route.
+  check('Kontroll-Host: Menü OHNE People (/dashboard/users) — Daten-Route dort zu', !hasNav(dashControl.text, '/dashboard/users'))
   const controlUsersPage = await page(CONTROL_HOST, '/dashboard/users', operatorControlCookie)
-  check('Kontroll-Host: /dashboard/users direkt → 200', controlUsersPage.status === 200, `Status ${controlUsersPage.status}`)
+  check('Kontroll-Host: /dashboard/users direkt → 404', controlUsersPage.status === 404, `Status ${controlUsersPage.status}`)
+  const controlUsersApi = await call(CONTROL_HOST, '/api/admin/users', { cookie: operatorControlCookie })
+  check('Kontroll-Host: /api/admin/users → 404 (keine Mieter-Daten)', controlUsersApi.status === 404, `Status ${controlUsersApi.status}`)
+  // Gegenprobe zum Orts-Wächter: eine Instanz-Seite MIT freigegebener Route
+  // steht am richtigen Ort offen und bekommt ihre Daten — sonst hieße die 404
+  // auf dem Mandanten-Host nur „Seite kaputt".
+  const controlConfigPage = await page(CONTROL_HOST, '/dashboard/admin/config', operatorControlCookie)
+  check('Kontroll-Host: /dashboard/admin/config direkt → 200', controlConfigPage.status === 200, `Status ${controlConfigPage.status}`)
+  const controlConfigApi = await call(CONTROL_HOST, '/api/admin/config', { cookie: operatorControlCookie })
+  check('Kontroll-Host: /api/admin/config → 200 (Daten kommen an)', controlConfigApi.status === 200, `Status ${controlConfigApi.status}`)
 
   console.log('\n7. S1-Registrierungs-Schalter: für den Owner erreichbar + PATCH end-to-end')
   const communityPage = await page(siteA.host, '/dashboard/community', ownerCookieA)
