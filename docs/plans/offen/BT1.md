@@ -25,15 +25,19 @@ für die Dashboards der Betreiber-App und von branding.supply.
 Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request"):
 die Browser-Tests der Bühne laufen am Pull Request mit, wenn er sie berührt.
 Erledigt am 2026-11-30 (COMPLETE „BT1 (f) Kleinreste"): Soll-Stand,
-Vorgabe der Spalte `plan`, Symbol-Warnungen, Zeitbudget der Betreiber-App.
+Vorgabe der Spalte `plan` (auf Production gefahren am 2026-11-30),
+Symbol-Warnungen, Zeitbudget der Betreiber-App.
+Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
+`verify-silo-domain` und `verify-domain-settle` laufen nachts mit.
 
-- **(a) Skripte, die noch von Hand laufen (7 von 87).** Seit dem 2026-11-28
-  laufen 80 von 87 von selbst (`docs/referenz/LIVE-BEWEISE.md`). Offen:
-  - Zwei Skripte der Einzel-Instanz brauchen eigens eingestellte Server
-    (`verify-silo-domain`, `verify-domain-settle`), `verify-custom-domain`
-    eine Betreiber-App im Trockenlauf mit eigenem Namens-Server und echte
-    öffentliche DNS-Einträge (die Freigabe durch den Betreiber kennt das
-    Skript noch nicht).
+- **(a) Skripte, die noch von Hand laufen (5 von 87).** Seit dem 2026-11-30
+  laufen 82 von 87 von selbst (`docs/referenz/LIVE-BEWEISE.md`). Offen:
+  - `verify-custom-domain` braucht eine Betreiber-App im Trockenlauf mit
+    eigenem Namens-Server — das gibt es nachts seit dem 2026-11-30 — und misst
+    in Abschnitt 5 gegen echte öffentliche DNS-Einträge (Weiterleitung an
+    1.1.1.1, ein Fremddienst); die Freigabe durch den Betreiber (BE-014) kennt
+    das Skript noch nicht. Der nächste Schritt wäre, Abschnitt 5 auf der Bühne
+    mit `○ übersprungen` zu führen und die Freigabe nachzuziehen.
     Bewusst von Hand bleiben vier mit Fremddiensten oder fremden Dateien
     (`verify-brand-context`, `verify-ugc-translation`: bezahlte KI;
     `verify-brand-tokens`: Werkzeug aus dem Netz; `verify-session-ip`:
@@ -83,6 +87,22 @@ Vorgabe der Spalte `plan`, Symbol-Warnungen, Zeitbudget der Betreiber-App.
   (Modus ohne Browser-Tests): seit dem 20.11. 229 + 142 grün, 3 rot (alle am
   21.11.), der Rest abgebrochen. Rohzählung: `gh run list --workflow
   buehne.yml --limit 400`.
+  **Beobachtet am 2026-11-30 (BT1 a Silo-Domains):** in drei Nacht-Läufen
+  starben die Browser-Tests mitten im Lauf von außen (SIGTERM, Exit 143 bzw.
+  „cancelled"), danach wurden selbst die `always()`-Schritte (Abbauen,
+  Protokolle) übersprungen; zweimal hing der Runner bis zur 60-min-Grenze in
+  „Complete job" und GitHub verwarf das Protokoll. Betroffen: `main`
+  2026-11-28 (46094635620, Beweise grün) und zwei Läufe auf dem Zweig von
+  BT1 a (46332596982, 46339151159). Kein Abbruch im Workflow, keine zweite
+  Ausführung derselben Ref, niemand hat abgebrochen. Ursache offen — für die
+  Entscheidung in (c) zählen solche Nächte weder für noch gegen das Programm.
+  Im dritten Lauf auf dem Zweig (46343334127: alle 76 Beweise grün) war
+  `apps/comments/e2e/community-removed.spec.ts:74` rot: `page.goto` auf
+  `/discussions` endete mit `net::ERR_ABORTED`, weil die Umleitung auf
+  `/removed` den Aufruf unterbricht — ein Wettlauf im Test, nicht im
+  Produkt (Pool, von BT1 a nicht berührt; auf `main` in derselben Nacht grün).
+  Behoben mit BT1 (a) Silo-Domains: der Test lädt dort nur bis `commit` und
+  wartet am Element und an der Ziel-Adresse.
 - **(d) erledigt am 2026-11-28** (COMPLETE „BT1 (a) Studio-Site, (d)"):
   `networkidle` in den Erwähnungs-Beweisen ersetzt; `verify-custom-domain`
   steht unter (a); der einmalige Exit 141 von `rollbackScript.test.ts` ist
@@ -95,15 +115,8 @@ Vorgabe der Spalte `plan`, Symbol-Warnungen, Zeitbudget der Betreiber-App.
   und Zahlungsstand, Vorgabe `basic` der Spalte `plan` (Migration
   `control-043`), Symbol-Pakete der Betreiber-App für die interne Doku,
   90-s-Budget der Browser-Tests der Betreiber-App (roter Nacht-Lauf vom
-  2026-11-29). Offen geblieben:
-  - **`control-043` auf Production fahren (Davids Klick).** Lokal bewiesen;
-    ändert nur die Vorgabe der Spalte, keine Zeile. Erst ansehen, dann
-    fahren:
-    `pnpm migrate --app control --env ~/.appwrite-secrets/migrations/admin.env --only control-043 --dry-run`,
-    danach dasselbe mit `--prod`. Ohne den Lauf ändert sich nichts am
-    Verhalten (`normalizeTenantPlan` liest `free` als `basic`), und
-    `/api/health` bleibt `ok` (die Schema-Probe zeigt weiter auf
-    control-040).
+  2026-11-29). `control-043` lief am 2026-11-30 auf Production (Davids Ja;
+  Vorgabe `free` → `basic`, `/api/health` Schema ok 7/7). Nichts mehr offen.
 - **(g) erledigt am 2026-11-29** (COMPLETE „BT1 (g)"): der Seitenlauf gegen
   Abweichungen läuft nachts auch über die Betreiber-Dashboards der
   Betreiber-App und von branding.supply; er fand dabei vier weitere Seiten mit

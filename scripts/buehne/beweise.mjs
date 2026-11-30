@@ -42,8 +42,9 @@
  * `apps/portfolio` als fünfter Server mit eigenem Projekt `portfolio`, nur im
  * nächtlichen Lauf und lokal nur mit `--portfolio-port`; fehlt sie, ist das
  * Skript „übersprungen". Jedes Skript bekommt dann `PORTFOLIO_PORT` /
- * `PORTFOLIO_URL` / `PORTFOLIO_ENV_FILE` dazu (ein eigenes `env` hat sie
- * nicht: ihr einziges Skript ist eine Gegenprobe zu branding.supply).
+ * `PORTFOLIO_URL` / `PORTFOLIO_ENV_FILE` dazu; `env: 'portfolio'` gibt ihre
+ * Env-Datei (seit 2026-11-30 für `verify-domain-settle`, die Studio-Site als
+ * Silo-App mit Produktions-Schlüssel).
  *
  * Wer ein Skript von `hand` nach `buehne`/`nacht` zieht, hat es vorher auf der
  * Bühne grün gesehen (`pnpm buehne run --only <name>`) und trägt die Dauer ein.
@@ -54,7 +55,7 @@
  * @typedef {{
  *   skript: string,
  *   lauf: 'e2e' | 'buehne' | 'nacht' | 'hand',
- *   env?: 'platform' | 'control' | 'einzel' | 'branding' | 'keine',
+ *   env?: 'platform' | 'control' | 'einzel' | 'branding' | 'portfolio' | 'keine',
  *   grund?: string,
  *   dauer?: number,
  *   braucht?: Dienst[],
@@ -73,6 +74,10 @@ const E2E = 'läuft als eigener Schritt in .github/workflows/e2e.yml'
 // zwei Minuten nach dem Start selbst an) und nachts `verify-composer-editor` mit.
 // Seit dem 2026-11-28 (BT1 a) steht nachts die Studio-Site als fünfter Server;
 // damit läuft `verify-business-confirmation` mit (B2B-App und Gegenprobe).
+// Seit dem 2026-11-30 (BT1 a) zeigt nachts die Naht der Einzel-Instanz auf die
+// Betreiber-App (Trockenlauf, eigener Namens-Server) und die der Studio-Site auf
+// das Double von `verify-domain-settle` (sonst tot): damit laufen
+// `verify-silo-domain` und `verify-domain-settle` mit (`scripts/ci/buehne-setup.mjs`).
 
 /** @type {Beweis[]} */
 export const BEWEISE = [
@@ -102,7 +107,7 @@ export const BEWEISE = [
   { skript: 'packages/control/scripts/verify-invite-requests.mjs', lauf: 'buehne', env: 'control', dauer: 3, braucht: ['appwrite', 'platform', 'control'] },
   { skript: 'packages/control/scripts/verify-invite-stock.mjs', lauf: 'buehne', env: 'control', dauer: 2, braucht: ['appwrite', 'platform', 'control', 'mailpit'] },
   { skript: 'packages/control/scripts/verify-onboarding.mjs', lauf: 'buehne', env: 'control', dauer: 1, braucht: ['appwrite', 'control'] },
-  { skript: 'packages/control/scripts/verify-silo-domain.mjs', lauf: 'hand', grund: 'Braucht drei eigens eingestellte Server: die Betreiber-App im Trockenlauf mit eigenem Namens-Server, die Einzel-Instanz mit Naht zum Control Plane und portfolio gegen eine tote Naht — der nächtliche Lauf startet keinen davon so.' },
+  { skript: 'packages/control/scripts/verify-silo-domain.mjs', lauf: 'nacht', env: 'control', dauer: 200, braucht: ['appwrite', 'control', 'einzel', 'portfolio'] },
 
   // ── core ──
   { skript: 'packages/core/scripts/verify-business-confirmation.mjs', lauf: 'nacht', env: 'branding', dauer: 30, braucht: ['appwrite', 'branding', 'portfolio', 'mailpit'] },
@@ -127,7 +132,7 @@ export const BEWEISE = [
   { skript: 'packages/courses/scripts/verify-silo-unchanged.mjs', lauf: 'nacht', env: 'einzel', dauer: 3, braucht: ['appwrite', 'einzel'] },
 
   // ── domains ──
-  { skript: 'packages/domains/scripts/verify-domain-settle.mjs', lauf: 'hand', grund: 'Braucht eine zweite Einzel-Instanz mit absichtlich beschnittenem Schlüssel und eigener Naht; die Einzel-Instanz des nächtlichen Laufs hat den vollen Schlüssel.' },
+  { skript: 'packages/domains/scripts/verify-domain-settle.mjs', lauf: 'nacht', env: 'portfolio', dauer: 5, braucht: ['appwrite', 'portfolio'] },
 
   // ── events ── (verify-site-authz wartet einmal den Resolver-Cache aus, wenn es die Pläne hebt)
   { skript: 'packages/events/scripts/verify-manage-entrypoints.mjs', lauf: 'nacht', env: 'einzel', dauer: 4, braucht: ['appwrite', 'einzel'] },
@@ -208,7 +213,7 @@ export const LAEUFE = /** @type {const} */ ({
 })
 
 export const DIENSTE = ['appwrite', 'platform', 'control', 'mailpit', 'einzel', 'branding', 'portfolio', 'browser']
-export const ENVS = ['platform', 'control', 'einzel', 'branding', 'keine']
+export const ENVS = ['platform', 'control', 'einzel', 'branding', 'portfolio', 'keine']
 /** Die Dienste, die nicht in jedem Lauf stehen — ohne sie wird übersprungen. */
 export const OPTIONALE_DIENSTE = ['einzel', 'branding', 'portfolio']
 /** Mindestlänge eines Grundes — ein ganzer Satz, kein Stichwort. */

@@ -40,6 +40,13 @@
  *   COMMENTS_KEY=… node --env-file=apps/control/.env \
  *     packages/control/scripts/verify-silo-domain.mjs
  *
+ * AUF DER BÜHNE (nachts, BT1 a) steht nichts davon von Hand: die Betreiber-App
+ * läuft im Trockenlauf mit Namens-Server 127.0.0.1:5355, die Einzel-Instanz
+ * (`EINZEL_PORT`, Projekt aus `EINZEL_ENV_FILE`) ist der Silo mit Naht, die
+ * Studio-Site (`PORTFOLIO_PORT`, Projekt aus `PORTFOLIO_ENV_FILE`) der Silo
+ * mit toter Naht — `pnpm buehne run --only verify-silo-domain --einzel-port N
+ * --portfolio-port M`. Ausdrücklich gesetzte Variablen gewinnen.
+ *
  * Der DRITTE Server ist der ganze Witz des Fail-soft-Abschnitts: seine
  * Naht-URL zeigt auf einen TOTEN Port. Beide Silos bekommen eine gleich
  * geformte `websites`-Zeile mit aktiver Domain; der einzige Unterschied ist,
@@ -50,10 +57,16 @@ import '../../../scripts/lib/assert-target.mjs'
 import { request } from 'node:http'
 import { Client, ID, Query, TablesDB, Users } from 'node-appwrite'
 import { startDnsStub } from '../../onboarding/scripts/lib/dnsStub.mjs'
+import { readEnvFile } from '../../../scripts/lib/probe-stage.mjs'
+
+/** Die Env-Datei eines Silos der Bühne (vom Läufer genannt), sonst leer. */
+const siloEnv = path => (path ? readEnvFile(path) : {})
+const einzelFile = siloEnv(process.env.EINZEL_ENV_FILE)
+const portfolioFile = siloEnv(process.env.PORTFOLIO_ENV_FILE)
 
 const CONTROL_PORT = Number(process.env.CONTROL_PORT || 3024)
-const SILO_PORT = Number(process.env.SILO_PORT || 3026)
-const DEAD_SILO_PORT = Number(process.env.DEAD_SILO_PORT || 3027)
+const SILO_PORT = Number(process.env.SILO_PORT || process.env.EINZEL_PORT || 3026)
+const DEAD_SILO_PORT = Number(process.env.DEAD_SILO_PORT || process.env.PORTFOLIO_PORT || 3027)
 const DNS_STUB_PORT = Number(process.env.DNS_STUB_PORT || 5355)
 
 const endpoint = process.env.NUXT_PUBLIC_APPWRITE_ENDPOINT
@@ -62,9 +75,9 @@ const databaseId = process.env.NUXT_PUBLIC_APPWRITE_DATABASE_ID
 const controlKey = process.env.NUXT_APPWRITE_MIGRATIONS_KEY || process.env.NUXT_APPWRITE_KEY
 const secret = process.env.NUXT_CONTROL_ONBOARDING_SECRET
 /** Projekt-Key der comments-App — für die Gegenprobe der Web-Platform (F45). */
-const commentsKey = process.env.COMMENTS_KEY
-const SILO_PROJECT = process.env.SILO_PROJECT || 'reddit-comments'
-const DEAD_PROJECT = process.env.DEAD_PROJECT || 'portfolio-g4ml'
+const commentsKey = process.env.COMMENTS_KEY || einzelFile.NUXT_APPWRITE_KEY
+const SILO_PROJECT = process.env.SILO_PROJECT || einzelFile.NUXT_PUBLIC_APPWRITE_PROJECT_ID || 'reddit-comments'
+const DEAD_PROJECT = process.env.DEAD_PROJECT || portfolioFile.NUXT_PUBLIC_APPWRITE_PROJECT_ID || 'portfolio-g4ml'
 
 if (!endpoint || !controlProject || !databaseId || !controlKey || !secret) {
   console.error('✗ Env unvollständig — mit --env-file=apps/control/.env fahren.')
@@ -139,6 +152,26 @@ function call(port, host, path, { method = 'GET', body, cookie, headers = {} } =
     if (payload) req.write(payload)
     req.end()
   })
+}
+
+/** Antwortet der Server unter dieser IP-Adresse? (node:http, ohne Namensauflösung) */
+function answersOn(address, port) {
+  return new Promise((resolve) => {
+    const req = request({ host: address, port, path: '/api/health', method: 'GET', timeout: 5000 }, (res) => {
+      res.resume()
+      resolve(true)
+    })
+    req.on('timeout', () => req.destroy())
+    req.on('error', () => resolve(false))
+    req.end()
+  })
+}
+
+/** Die Adresse der Silo-App als IP-Literal, unter dem sie wirklich antwortet. */
+async function literalAppUrl(port) {
+  if (await answersOn('127.0.0.1', port)) return `http://127.0.0.1:${port}`
+  if (await answersOn('::1', port)) return `http://[::1]:${port}`
+  throw new Error(`Silo-App auf :${port} antwortet weder unter 127.0.0.1 noch unter ::1`)
 }
 
 async function waitForServer(port, label) {
@@ -389,7 +422,7 @@ try {
   }
 
   /**
-   * NUR FÜR DIESEN ABSCHNITT: `appUrl` auf die IPv4-Adresse.
+   * NUR FÜR DIESEN ABSCHNITT: `appUrl` auf eine IP-Adresse.
    *
    * ── EINE EIGENART DER TESTUMGEBUNG, KEIN BEFUND AM CODE ─────────────────
    * Der Rückruf geht über `fetch` an `websites.appUrl`. Im Nitro-DEV-Prozess
@@ -406,8 +439,14 @@ try {
    *
    * Danach wird `appUrl` sofort zurückgesetzt, damit Abschnitt 9 wieder gegen
    * denselben Rückfall-Host misst wie 1–5.
+   *
+   * WELCHE Adresse, wird GEMESSEN, nicht angenommen (BT1 a, 2026-11-30): auf
+   * dem Mac hört der Dev-Server auch auf IPv4, auf dem Linux-Runner der
+   * Bühne nur auf `::1` — dort scheiterte der Rückruf an `127.0.0.1` mit
+   * ECONNREFUSED. Genommen wird die erste Adresse, die `/api/health`
+   * beantwortet.
    */
-  await patchWebsite(site.$id, { appUrl: `http://127.0.0.1:${SILO_PORT}` })
+  await patchWebsite(site.$id, { appUrl: await literalAppUrl(SILO_PORT) })
 
   const activated = await call(CONTROL_PORT, 'localhost', `/api/control/websites/${site.$id}/domain/verify`, { method: 'POST', cookie })
   check('Prüfen führt bis `active` — der Rückruf in die Silo-App hat geklappt',
@@ -469,6 +508,22 @@ finally {
   for (const id of cleanup.users) {
     await controlUsers.delete({ userId: id }).catch(() => {})
   }
+
+  // NACHZÄHLEN (Bühnen-Regel 2): was dieses Skript angelegt hat, ist weg.
+  // Nur 404 zählt als „weg" — jede andere Antwort ist ein Rest.
+  const gone = read => read.then(() => false, error => error?.code === 404)
+  let left = 0
+  for (const id of cleanup.websites) {
+    if (!await gone(readWebsite(id))) left++
+  }
+  for (const id of cleanup.users) {
+    if (!await gone(controlUsers.get({ userId: id }))) left++
+  }
+  if (commentsKey && cleanup.platforms.length) {
+    const { platforms } = await siloPlatforms()
+    left += platforms.filter(p => cleanup.platforms.includes(p.$id)).length
+  }
+  check(`nachgezählt: nichts übrig (Website-Zeilen, Konten, Web-Platforms)`, left === 0, `${left} übrig`)
   console.log(`\n${fail === 0 ? '✔' : '✗'} ${pass}/${pass + fail} Prüfungen bestanden.\n`)
   process.exit(fail === 0 ? 0 : 1)
 }

@@ -30,6 +30,51 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BT1 (a) Silo-Domains — `verify-silo-domain` und `verify-domain-settle` laufen nachts mit ✅ 2026-11-30
+
+Die zwei Skripte der eigenen Domains für Silo-Apps zogen von `hand` nach
+`nacht`; damit laufen 82 von 87 Beweis-Skripten von selbst. Kein weiterer
+Server: die schon laufenden drei sind nachts eigens eingestellt
+(`scripts/ci/buehne-setup.mjs`, `.github/workflows/buehne.yml`, Tabelle in
+`docs/referenz/LIVE-BEWEISE.md`).
+
+- **Betreiber-App** nachts im Trockenlauf (`NUXT_CUSTOM_DOMAIN_DRY_RUN=1`,
+  ploi wird nie gerufen) mit eigenem Namens-Server 127.0.0.1:5355 — den Stub
+  startet `verify-silo-domain` selbst, Namen unter `.localhost` verlassen den
+  Runner nie.
+- **Einzel-Instanz** (`apps/comments`) mit Naht zur Betreiber-App und einem
+  Schlüssel, der Web-Platforms eintragen darf (`platforms.read`/`.write`,
+  Appwrite 2.7.4 nimmt die Scopes an): der Silo, dessen eigene Domain bis
+  `active` geht.
+- **Studio-Site** (`apps/portfolio`) mit Naht auf Port 3028 und einem
+  Schlüssel OHNE Projects-API: außerhalb von `verify-domain-settle` eine tote
+  Naht (der Fail-soft-Abschnitt von `verify-silo-domain`), während des Skripts
+  dessen Control-Plane-Double; der Schlüssel ist der Produktionsfall. Die
+  „Konsole" des Beweises ist ein zweiter Schlüssel nur für Web-Platforms
+  (`SETTLE_CONSOLE_KEY`).
+- Läufer (`scripts/buehne/run.mjs`): `EINZEL_*` bekommt jetzt jedes Skript
+  (wie `PORTFOLIO_*`), neue Env-Sorte `portfolio`. Beide Skripte lesen ihre
+  Silos aus der Bühnen-Umgebung (ausdrücklich gesetzte Variablen gewinnen)
+  und zählen nach (Website-Zeilen, Konten, Web-Platforms).
+- Bewiesen mit dem Nacht-Lauf auf dem Zweig (Run 46343334127): alle 76
+  Beweise grün, darunter `verify-silo-domain` 36/36 (156 s) und
+  `verify-domain-settle` 20/20; rot war dort nur ein Browser-Test im Pool
+  (`apps/comments/e2e/community-removed.spec.ts`: `page.goto` bis `load`
+  wurde von der sofortigen Umleitung auf `/removed` abgebrochen,
+  `net::ERR_ABORTED`). Behoben im selben Pull Request: nur bis `commit`
+  laden, dann am Element und an der Ziel-Adresse warten.
+
+Offen in (a) bleibt nur `verify-custom-domain` (echte öffentliche DNS,
+Freigabe durch den Betreiber).
+
+**Gelernt:** Ein Beweis-Skript, das lokal grün war, ist auf dem
+Linux-Runner nicht automatisch grün: `verify-silo-domain` setzte für den
+Rückruf fest `127.0.0.1`, der Dev-Server hört dort aber nur auf `::1`
+(ECONNREFUSED, 31/36). Eine Adresse, unter der ein Server hört, wird
+gemessen, nicht angenommen. Und: wenn ein Lauf so endet, dass selbst die
+`always()`-Schritte übersprungen sind, ist das Protokoll oft verloren — dann
+hilft nur ein zweiter Lauf, nicht Raten.
+
 ### Dependabot 608 bis 610 — vue, Tiptap und `@types/node` über den Katalog gehoben ✅ 2026-11-30
 
 Die drei Pull Requests von Dependabot wurden nicht zusammengeführt, sondern
@@ -96,7 +141,9 @@ und der rote Nacht-Lauf vom 2026-11-29.
   von `communities.plan` von `free` auf `basic` (die Spalte kam mit
   control-029 aus `tenants.plan`, control-013, samt Altnamen). Nur die
   Vorgabe, keine Zeile; Manifest `latest: '043'`, die Probe bleibt bei
-  control-040. **Production fährt David** (Schritt in BT1).
+  control-040. **Production fährt David** (Schritt in BT1). Am 2026-11-30
+  auf Production gelaufen (Davids Ja; Vorgabe `free` → `basic`,
+  `/api/health` Schema ok 7/7).
 - **Symbol-Warnungen der Betreiber-App:** Ursache ist die interne Doku. Die
   Betreiber-App rendert `docs/content/**` unter `/docs`; die Doku nutzt
   `lucide` und `simple-icons`, Code-Blöcke mit Dateinamen zeigen Symbole aus

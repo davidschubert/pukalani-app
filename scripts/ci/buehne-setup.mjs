@@ -32,7 +32,7 @@ import { randomBytes } from 'node:crypto'
 import { existsSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { assertTarget } from '../lib/target.mjs'
-import { openConsole } from './console-lib.mjs'
+import { openConsole, PLATFORM_SCOPES } from './console-lib.mjs'
 
 const args = process.argv.slice(2)
 function arg(name, fallback) {
@@ -85,9 +85,25 @@ for (const appDir of ['apps/control', 'apps/platform', ...(einzelPort ? ['apps/c
 const consoleSteps = await openConsole(endpoint)
 const controlKey = await consoleSteps.provisionProject(CONTROL_PROJECT)
 const poolKey = await consoleSteps.provisionProject(POOL_PROJECT)
-const einzelKey = einzelPort ? await consoleSteps.provisionProject(EINZEL_PROJECT) : ''
+// Die Einzel-Instanz darf Web-Platforms eintragen (BT1 a, `verify-silo-domain`
+// Abschnitt 8): ihr Schlüssel spielt den lokalen Schlüssel mit allen Scopes.
+const einzelKey = einzelPort ? await consoleSteps.provisionProject(EINZEL_PROJECT, { extraScopes: PLATFORM_SCOPES }) : ''
 const brandingKey = brandingPort ? await consoleSteps.provisionProject(BRANDING_PROJECT) : ''
+// Die Studio-Site NICHT: ihr Schlüssel hat die Projects-API so wenig wie die
+// Produktions-Schlüssel (der Fall von `verify-domain-settle`). Die „Konsole"
+// dieses Beweises ist ein zweiter Schlüssel, der nur Web-Platforms darf.
 const portfolioKey = portfolioPort ? await consoleSteps.provisionProject(PORTFOLIO_PROJECT) : ''
+const portfolioPlatformsKey = portfolioPort
+  ? await consoleSteps.createKey(PORTFOLIO_PROJECT, { keyId: `ci-platforms-${PORTFOLIO_PROJECT}`, name: 'ci-platforms', scopes: PLATFORM_SCOPES })
+  : ''
+
+/**
+ * Der Port des Control-Plane-DOUBLES von `verify-domain-settle` (BT1 a). Die
+ * Studio-Site zeigt mit ihrer Naht dorthin: außerhalb dieses einen Skripts
+ * hört dort niemand — genau die TOTE Naht, gegen die `verify-silo-domain`
+ * ihren Fail-soft-Abschnitt misst.
+ */
+const SETTLE_FAKE_CONTROL_PORT = 3028
 
 // Das Naht-Geheimnis zwischen Platform-Server und Betreiber-App: je Lauf neu.
 const seamSecret = randomBytes(32).toString('hex')
@@ -160,6 +176,11 @@ if (einzelPort) {
     'NUXT_PUBLIC_APPWRITE_AVATARS_BUCKET=avatars',
     'NUXT_PUBLIC_APPWRITE_GDPR_BUCKET=gdpr-exports',
     `NUXT_PUBLIC_APP_URL=http://localhost:${einzelPort}`,
+    // Naht zur Betreiber-App (BT1 a): die eigene Domain einer Silo-App
+    // (`verify-silo-domain`). Ohne `websites`-Zeile für dieses Projekt
+    // ändert sie nichts an den übrigen Beweisen.
+    `NUXT_ONBOARDING_CONTROL_URL=http://localhost:${controlPort}`,
+    `NUXT_ONBOARDING_SERVICE_SECRET=${seamSecret}`,
   ])
 }
 
@@ -196,6 +217,12 @@ if (portfolioPort) {
     'NUXT_PUBLIC_APPWRITE_AVATARS_BUCKET=avatars',
     'NUXT_PUBLIC_APPWRITE_GDPR_BUCKET=gdpr-exports',
     `NUXT_PUBLIC_APP_URL=http://localhost:${portfolioPort}`,
+    // Naht zum Double von `verify-domain-settle` (BT1 a), sonst tot — siehe oben.
+    `NUXT_ONBOARDING_CONTROL_URL=http://localhost:${SETTLE_FAKE_CONTROL_PORT}`,
+    `NUXT_ONBOARDING_SERVICE_SECRET=${seamSecret}`,
+    // Kein Eintrag der App: die „Konsole" des Beweises (nur Web-Platforms).
+    `SETTLE_CONSOLE_KEY=${portfolioPlatformsKey}`,
+    `FAKE_CONTROL_PORT=${SETTLE_FAKE_CONTROL_PORT}`,
     ...smtp,
   ])
 }
