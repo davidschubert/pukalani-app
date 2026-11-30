@@ -30,6 +30,37 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BT1 (c) Bühne ist Pflicht — Mergen und Ausliefern warten auf die Bühne ✅ 2026-11-30
+
+- **Entschieden:** Davids „Jetzt Pflicht" vom 2026-11-30 (DECISION-LOG). Die
+  Zählung davor steht in `docs/plans/offen/BT1.md`, (c).
+- **Mergen:** der Job `buehne` lief schon an JEDEM Pull Request — der
+  Workflow hat keinen `paths:`-Filter, nur die Browser-Tests hängen an
+  `E2E_AM_PR`. Gezählt am 2026-11-30: auch Dependabot-Zweige, die die Bühne
+  nicht berühren, haben einen Lauf; ein Lauf am Pull Request dauert 5 bis
+  11 Minuten (meist 6), so lange wie der E2E-Lauf daneben. Deshalb kein
+  Sofort-Grün-Job: er spräche nur Minuten, die im öffentlichen Repo nichts
+  kosten, und ließe einen Pull Request ohne Kundenpfad-Beweis durch. Der
+  Kopfkommentar von `buehne.yml` sagt jetzt „Pflicht" statt „kein Tor".
+- **Ausliefern:** `deploy.yml` hört zusätzlich auf „Bühne (Kundenpfad)", die
+  Vorprüfung wartet auf fünf Prüfungen, der Schritt „Neuesten grünen Commit
+  wählen" verlangt fünf grüne. Der Nacht-Lauf (`schedule`) zählt in der
+  Vorprüfung nicht. Ein verdrängter Push-Lauf („cancelled", auf `main`
+  ersetzt ein neuerer wartender den älteren — 33 von 340) ist ein sofortiges
+  Nein für diesen Commit; der neuere bringt seine Bühne mit, und der
+  Auswahl-Schritt bündelt. Ein Bühnen-Lauf von Hand auf `main`
+  (`workflow_dispatch`) löst den Deploy aus und zählt — das ist der Weg
+  nach einem Abbruch des Runners, ohne einen Lauf auf `main` neu zu starten.
+  Tests: `packages/core/tests/deployGate.test.ts` (neu, 8 Fälle: der echte
+  Schritt, `gh` und `sleep` als Attrappe), `deployPick.test.ts` (+3 Fälle).
+- **Offen:** `buehne` ins Ruleset „main: Pruefungen gruen vor dem
+  Zusammenfuehren" eintragen (Leitstand; OPEN-ITEMS BT1).
+
+**Gelernt:** Der Auftrag ging davon aus, dass die Bühne nur an Pull Requests
+läuft, die sie berühren — gemeint war der Schritt `E2E_AM_PR`, nicht der
+Lauf. Erst die Lauf-Liste je Ereignis (`gh run list --workflow buehne.yml
+--event pull_request`) zeigte, dass für das Mergen nichts zu bauen war.
+
 ### KH1 Instanz-Seiten auf dem Kontroll-Host — Konfiguration, Integrationen, Produkte und System laden auf `account.pukalani.app` ✅ 2026-11-30
 
 **Befund (Production, 2026-11-30, beim Umstellen von KM1):** auf

@@ -170,7 +170,7 @@ paths:
   GRUND. Läufer `pnpm buehne run --lauf buehne|nacht [--only <teil>]`, mit
   eigener Aufrufer-Adresse je Skript (`scripts/buehne/client-address.mjs`,
   sonst teilen alle dieselben Bremsen).
-- `buehne.yml` läuft neben den Pflicht-Prüfungen, kein Tor; rot auf `main`
+- `buehne.yml` ist Pflicht für Merge und Deploy (BT1 c); rot auf `main`
   oder nachts ⇒ Issue `buehne-alarm` (`docs/runbooks/PRODUKTIONS-ALARM.md`).
   Dort laufen auch die Isolations-Tests gegen die echte Datenbank, die
   `pnpm -r test` überspringt.
