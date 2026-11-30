@@ -55,8 +55,16 @@ Wächter und Alarm: `.claude/rules/ops-waechter.md`.
   `core/server/plugins/security-headers.ts`, für JEDE Antwort `nosniff`,
   `Referrer-Policy`, `Permissions-Policy`, HSTS (ein Jahr, ohne
   `includeSubDomains`, ohne `preload`, nie auf lokalen Hosts), auf Seiten
-  `frame-ancestors` (nur aus `core/server/utils/frameAncestors.ts`), eine
-  Skript-CSP als Report-Only und kein `x-powered-by`.
+  `frame-ancestors` (nur aus `core/server/utils/frameAncestors.ts`), die
+  Skript-CSP und kein `x-powered-by`.
+- SKRIPT-CSP (SE1 a): `pukalani.csp.scripts`, Core `enforce` — scharf mit
+  einer Nonce je Antwort, in DERSELBEN Kopfzeile wie `frame-ancestors`. Die
+  Nonce bekommen nur Kopf, Body-Anfang und Body-Ende aus `render:html`, nie
+  das App-HTML. Eine fremde Skript-Quelle gehört in `knownScriptOrigins()`
+  (sonst gesperrt). Ein Inline-Skript, das erst der BROWSER einfügt, ist
+  gesperrt — Skripte über `useHead` im SSR. `report-only` nur mit Grund in
+  der `app.config.ts` der App (heute marketing, help, platform). Beweis nur
+  im Build.
 - KEIN `add_header` für diese Namen in einer nginx-Datei (Ploi schreibt bei
   einer neuen Site drei hinein — löschen) und KEIN `X-Frame-Options`
   irgendwo: es kann die Erlaubnisliste von `/embed` nicht ausdrücken.
@@ -70,7 +78,7 @@ Wächter und Alarm: `.claude/rules/ops-waechter.md`.
   (Anweisung, Herkunft der Quelle, Herkunft der Datei, erster Pfad-Abschnitt),
   nichts über Personen; Berichte aus Browser-Erweiterungen fallen heraus
   (`core/shared/cspReport.ts`). Der tägliche Blick zählt sie, rot wird davon
-  nichts. Scharf stellen ist eine eigene Entscheidung (OPEN-ITEMS „SE1" a).
+  nichts.
 - `scripts/ops/verify-security-headers.mjs` prüft von außen, roh gezählt: jede
   Kopfzeile genau einmal. Eine Datei aus einem vorgeschalteten
   Zwischenspeicher (`cf-cache-status: HIT` auf `pukalani.app`) wird nicht

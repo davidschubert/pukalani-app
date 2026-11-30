@@ -232,6 +232,31 @@ Erst jetzt. Die Seite läuft, `main` ist sauber, es eilt nicht mehr.
   [PRODUKTIONS-ALARM.md](PRODUKTIONS-ALARM.md), Abschnitt 4. Melden alle Apps
   `ok:false`, ist es fast immer Appwrite und kein schlechter Stand.
 
+### Die Skript-Regel sperrt etwas (SE1 a, seit 2026-11-30)
+
+Auf `portfolio`, `control` und `branding` ist die Skript-Regel SCHARF
+(`Content-Security-Policy` mit `script-src … 'nonce-…'`): der Browser führt
+kein Skript aus, das nicht von der eigenen Adresse, aus einer bekannten
+Quelle (Turnstile, Plausible) oder mit der Nonce der Antwort kommt.
+Anzeichen: ein Knopf oder ein Formular tut nichts, die Konsole des Browsers
+meldet „Refused to execute … Content Security Policy", der tägliche Blick
+zählt „Skript-Regel" größer 0 für diese App.
+
+1. **Schnell (Minuten):** einen älteren Stand zurückstellen hilft NICHT, wenn
+   die Regel schon vor dem schlechten Stand scharf war. Stattdessen die App
+   zurück auf beobachten: in `apps/<app>/app/app.config.ts` unter
+   `pukalani` die Zeile `csp: { scripts: 'report-only' },` mit dem Grund
+   dazuschreiben, Pull Request, zusammenführen, ausliefern. Die Seite
+   verhält sich dann wie vor dem 2026-11-30 (`'unsafe-inline'`, nur Meldung).
+2. **Ursache:** im Fehler-Log der App die Zeilen `csp.report` lesen
+   (`grep '"event":"csp.report"'`). Eine neue fremde Quelle gehört in
+   `knownScriptOrigins()` (`packages/core/server/plugins/security-headers.ts`);
+   ein Inline-Skript, das erst im Browser entsteht, gehört über `useHead` ins
+   SSR. Danach die Zeile aus Schritt 1 wieder entfernen.
+3. **Beweis vor dem Scharf-Stellen:** nur ein Build zeigt es
+   (`nuxi build` + `node .output/server/index.mjs`) — der Dev-Server sendet
+   die Regel nicht.
+
 ### Wenn GitHub selbst ausfällt
 
 | Was ausfällt | Zurück auf einen Stand, der auf dem Server liegt | Etwas Neues ausliefern |

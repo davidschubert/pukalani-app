@@ -1,5 +1,12 @@
 export default defineAppConfig({
   pukalani: {
+    /**
+     * SKRIPT-REGEL BLEIBT BEOBACHTEND (SE1 a, 2026-11-30): ein Bericht am
+     * 2026-11-22, Quelle ungeklärt (nur im Fehler-Log, `csp.report`). Diese
+     * App bedient jede Community im Pool — eine falsche Sperre träfe
+     * Kundschaft. Scharf erst nach Klärung (`docs/plans/offen/SE1.md`).
+     */
+    csp: { scripts: 'report-only' },
     // homeUrl: der Ausweg von einem unbekannten Wildcard-Host (C12b) — diese
     // App bedient `*.pukalani.app`, also landen hier alle Vertipper.
     brand: { name: 'Pukalani', homeUrl: 'https://pukalani.app' },
