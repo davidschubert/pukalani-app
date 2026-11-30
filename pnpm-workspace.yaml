@@ -168,11 +168,7 @@ catalog:
   # Rendern. 4.12.1 schloss den Weg nur halb, deshalb NICHT bei 4.12.1 stehen
   # bleiben. Gehört mit `@nuxtjs/mdc` ^0.23.4 zusammen (dieselbe Stelle,
   # laut Release-Notiz ersetzt das eine Update das andere nicht).
-  # 4.13.1 (2026-11-23, gehoben 2026-11-30, AR1 e): bringt @nuxt/fonts 1.2 mit
-  # fontless 1.4 — das alte fontless 0.2 zog esbuild 0.27 (Audit-Hinweis
-  # GHSA-g7r4-m6w7-qqqr). Tiptap-Peer ^3.33.0, tailwindcss ^4.3.5: passt zu
-  # den Linien unten.
-  '@nuxt/ui': ^4.13.1
+  '@nuxt/ui': ^4.12.2
   # EXAKT gepinnt, ohne Caret — und das ist hier keine Vorsicht, sondern die
   # Bedingung. Tiptap liegt bereits als auto-installierter optionaler Peer von
   # @nuxt/ui im Baum (Linie aus `overrides`, genau eine Kopie je Paket). Wir nehmen NUR

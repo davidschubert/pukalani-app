@@ -314,7 +314,7 @@ ohne Secret.
 
 Kein Blick auf Production, sondern auf das PROGRAMM: der Lauf „Bühne
 (Kundenpfad)" baut auf einer Wegwerf-Datenbank zwei Probe-Communities auf und
-fährt die Beweis-Skripte dagegen (bei jedem Pull Request und auf `main` die
+fährt die Beweis-Skripte dagegen (bei JEDEM Pull Request und auf `main` die
 kurzen, jede Nacht um 01:41 UTC auch die langen). Rot auf `main` oder nachts
 ⇒ der Job `alarm` DIESES Workflows öffnet ein Issue mit dem Label
 `buehne-alarm` (eines, solange es offen ist; jeder weitere rote Lauf
@@ -336,6 +336,28 @@ Verdächtige. Von Hand nachstellen: `pnpm buehne up`, `pnpm buehne run --only
 <name>`, `pnpm buehne down` (docs/referenz/LIVE-BEWEISE.md, Abschnitt „Die
 Bühne"). Production ist davon nicht berührt — ob dort etwas kaputt ist, sagt
 weiter nur `produktions-alarm`.
+
+**Seit 2026-11-30 ist die Bühne PFLICHT (BT1 c):** der Check `buehne` hält
+das Zusammenführen auf, und `deploy.yml` liefert einen Commit erst aus, wenn
+auch seine Bühne grün ist (der Nacht-Lauf zählt dafür nicht). Ein
+verdrängter Lauf auf `main` („cancelled", ohne Job) hält nichts auf Dauer
+auf: der neuere Commit bringt seine Bühne und sein Ausliefern mit.
+
+**Abbruch des Runners** („The runner has received a shutdown signal", meist
+auf AWS; der Lauf ist rot oder „cancelled", in der Zusammenfassung ist kein
+Beweis rot, oft fehlen sogar die `always()`-Schritte):
+
+- **Am Pull Request:** den Lauf neu starten (`gh run rerun <id>`; das macht
+  der Leitstand). Das ist erlaubt — er liefert nichts aus.
+- **Auf `main`: NIE einen Lauf neu starten** (ein Re-run gilt dem alten
+  Commit). Ist der Commit noch die Spitze von `main`:
+  `gh workflow run buehne.yml --ref main` startet einen NEUEN Lauf auf der
+  Spitze; wird er grün, löst er den Deploy aus, und dessen Vorprüfung zählt
+  ihn. Ist `main` schon weiter, nichts tun — der neuere Commit bringt seine
+  Bühne mit. Danach wie immer `curl https://<host>/api/health` → `.build`
+  mit der Spitze von `main` vergleichen.
+- Das Alarm-Issue schließt der nächste grüne Lauf auf `main`, auch der von
+  Hand.
 
 **Probealarm:** `gh workflow run buehne.yml -f alarm_drill=true` öffnet das
 Issue mit dem Zusatz „PROBEALARM"; ein zweiter Lauf ohne den Schalter

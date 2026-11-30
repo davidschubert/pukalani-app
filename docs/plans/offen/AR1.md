@@ -29,10 +29,9 @@ in `.claude/rules/tests.md` beschrieben.
 - **(e) Abhängigkeiten: was nach den Update-Runden offen bleibt** (zuletzt
   gemessen am 2026-11-30 gegen 15:30 UTC mit `pnpm audit`, dem Lockfile,
   `npm view` und Docker Hub; die Runden stehen in der
-  [Erledigt-Liste](../../OPEN-ITEMS-COMPLETE.md), „N19", „N23" und „AR1 (e)
-  — esbuild"). Keine der drei Stellen mit Hinweis ist eine direkte
-  Abhängigkeit, und keine lässt sich ohne erzwungenen Sprung auf eine fremde
-  Hauptversion schließen:
+  [Erledigt-Liste](../../OPEN-ITEMS-COMPLETE.md), „N19" und „N23"). Keine
+  der vier Stellen mit Hinweis ist eine direkte Abhängigkeit, und keine lässt
+  sich ohne erzwungenen Sprung auf eine fremde Hauptversion schließen:
   - `minimatch` (mittel; Issue 374 geschlossen, der Punkt lebt hier): 10.2.6
     hängt an EINEM Weg — `nitropack` → `archiver` 8.0.0 → `readdir-glob`
     3.0.0. `readdir-glob` 4.0.0 (mit `minimatch` 11) ist eine neue
@@ -52,14 +51,27 @@ in `.claude/rules/tests.md` beschrieben.
     Testwerkzeug, nichts davon im Build. `js-beautify` 2.0.3 (2026-06-30) ist
     die neueste Ausgabe. **Wartet auf:** eine Ausgabe von `js-beautify` mit
     `glob` 14.
+  - `esbuild` 0.27 (niedrig, GHSA-g7r4-m6w7-qqqr): kommt über `@nuxt/ui`
+    4.12 → `@nuxt/fonts` 0.14.0 → `fontless` 0.2.1 (esbuild ^0.27; keine
+    neuere 0.x-Ausgabe von beiden). `@nuxt/ui` 4.13.1 (2026-11-23) verlangt
+    `@nuxt/fonts` ^1.2, und JEDES `@nuxt/fonts` 1.x hängt fest an
+    `devframe`, das in JEDER Ausgabe h3 ^2 verlangt. Unser `overrides.h3`
+    (^1.15.11, die Linie von Nuxt 4/Nitro 2) zwingt `devframe` auf h3 1 —
+    am 2026-11-30 (PR 647, zurückgenommen) startete darauf kein Dev-Server
+    mehr (`The requested module 'h3' does not provide an export named
+    'H3'`), der Prod-Build lief dagegen durch. Eine Ausnahme nur für
+    `devframe` hieße eine zweite h3-Hauptversion im Baum. **Wartet auf:** ein
+    `@nuxt/fonts`, das ohne h3 2 auskommt, oder den Wechsel auf die
+    h3-2-Linie mit Nuxt selbst. Gegenprobe beim nächsten Versuch: einen
+    Dev-Server starten, nicht nur bauen.
   - MariaDB 10.11.20 im CI-Verbund (Issue 373 geschlossen, der Punkt lebt
     hier): das Image gibt es seit dem 2026-11-28 08:36 UTC, der bewegliche
     Tag `mariadb:10.11` zeigt darauf (gleiche Prüfsumme), und der E2E-Lauf auf
     `main` vom 2026-11-30 14:57 UTC schreibt `10.11.20-MariaDB` ins Protokoll
     und ist grün. Damit ist der Patchstand erreicht, ohne eine Datei zu
     ändern. Das Zurückspielen eines Test-Backups ist mit dem neuen Image
-    bestanden (`ops/appwrite-backup-attrappe.sh`, 102 von 102, Eintrag
-    „AR1 (e) — esbuild" in der Erledigt-Liste). **Offen bleibt nur:** eine
+    bestanden (`ops/appwrite-backup-attrappe.sh` am 2026-11-30, zieht
+    `mariadb:10.11` frisch: 102 von 102). **Offen bleibt nur:** eine
     Schreib- und Leseprüfung mit Kommentar-Votes gegen eine Instanz mit
     10.11.20 — der E2E-Lauf schreibt und liest Kommentare, aber keine Votes.
   - `node-appwrite` 32 (neue Hauptversion, heute 32.5.0 vom 2026-11-28;

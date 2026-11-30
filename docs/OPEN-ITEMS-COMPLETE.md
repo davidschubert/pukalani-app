@@ -30,58 +30,36 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
-### AR1 (e) — esbuild: `@nuxt/ui` 4.13.1 schließt den Hinweis über `fontless`; MariaDB 10.11.20 läuft in der CI ✅ 2026-11-30
+### BT1 (c) Bühne ist Pflicht — Mergen und Ausliefern warten auf die Bühne ✅ 2026-11-30
 
-**Was.** Die offenen Hinweise aus AR1 (e) neu gemessen (`pnpm audit`,
-Lockfile, `npm view`, Docker Hub, gegen 15:30 UTC). Lösbar war einer:
-`esbuild` 0.27.7 (niedrig, GHSA-g7r4-m6w7-qqqr) kam nur über `@nuxt/ui`
-4.12.2 → `@nuxt/fonts` 0.14 → `fontless` 0.2.1. `@nuxt/ui` 4.13.1
-(2026-11-23 15:37 UTC, über der Drei-Tage-Frist) verlangt `@nuxt/fonts`
-^1.2; gezogen wurde 1.2.1 (2026-11-25 20:48 UTC) mit `fontless` 1.4.0, das
-esbuild nicht mehr braucht. 1.2.2 (2026-11-29) war zu jung und blieb draußen.
+- **Entschieden:** Davids „Jetzt Pflicht" vom 2026-11-30 (DECISION-LOG). Die
+  Zählung davor steht in `docs/plans/offen/BT1.md`, (c).
+- **Mergen:** der Job `buehne` lief schon an JEDEM Pull Request — der
+  Workflow hat keinen `paths:`-Filter, nur die Browser-Tests hängen an
+  `E2E_AM_PR`. Gezählt am 2026-11-30: auch Dependabot-Zweige, die die Bühne
+  nicht berühren, haben einen Lauf; ein Lauf am Pull Request dauert 5 bis
+  11 Minuten (meist 6), so lange wie der E2E-Lauf daneben. Deshalb kein
+  Sofort-Grün-Job: er spräche nur Minuten, die im öffentlichen Repo nichts
+  kosten, und ließe einen Pull Request ohne Kundenpfad-Beweis durch. Der
+  Kopfkommentar von `buehne.yml` sagt jetzt „Pflicht" statt „kein Tor".
+- **Ausliefern:** `deploy.yml` hört zusätzlich auf „Bühne (Kundenpfad)", die
+  Vorprüfung wartet auf fünf Prüfungen, der Schritt „Neuesten grünen Commit
+  wählen" verlangt fünf grüne. Der Nacht-Lauf (`schedule`) zählt in der
+  Vorprüfung nicht. Ein verdrängter Push-Lauf („cancelled", auf `main`
+  ersetzt ein neuerer wartender den älteren — 33 von 340) ist ein sofortiges
+  Nein für diesen Commit; der neuere bringt seine Bühne mit, und der
+  Auswahl-Schritt bündelt. Ein Bühnen-Lauf von Hand auf `main`
+  (`workflow_dispatch`) löst den Deploy aus und zählt — das ist der Weg
+  nach einem Abbruch des Runners, ohne einen Lauf auf `main` neu zu starten.
+  Tests: `packages/core/tests/deployGate.test.ts` (neu, 8 Fälle: der echte
+  Schritt, `gh` und `sleep` als Attrappe), `deployPick.test.ts` (+3 Fälle).
+- **Offen:** `buehne` ins Ruleset „main: Pruefungen gruen vor dem
+  Zusammenfuehren" eintragen (Leitstand; OPEN-ITEMS BT1).
 
-**Wie.** Katalog `'@nuxt/ui': ^4.13.1`, dann
-`pnpm install --lockfile-only --config.minimumReleaseAge=4320`. Der
-Lockfile-Diff nach Paketnamen: weg sind esbuild 0.27.7 (samt 25
-Plattform-Paketen), `fontless` 0.2.1, `@nuxt/fonts` 0.14.0, eine alte
-`tailwindcss`-4.3.3-Kopie samt `@tailwindcss/*` und `lightningcss` 1.32;
-neu sind `@nuxt/ui` 4.13.1, `@nuxt/fonts` 1.2.1, `fontless` 1.4.0,
-`fontaine` 1.1.0, `unifont` 1.0.3, `@nuxt/icon` 2.6.3, `motion-v` 2.13.0 und
-eine zweite `@nuxt/kit` (4.7.0, nur für `@nuxt/fonts`; `@nuxt/kit` steht
-bewusst nicht in `check:single-copy`, s. `@nuxt/image`). Jede neue Ausgabe
-ist älter als drei Tage. Nuxt UI 4.13 bringt zwei neue Standard-Symbole
-(`edit`, `trash`, Vorgabe Lucide); `check:icons` meldete sie, der Core
-überschreibt sie jetzt mit `i-ph-pencil-simple` und `i-ph-trash` (die Namen,
-die im Code schon stehen).
-
-**Beweis.** `pnpm audit` zeigt esbuild nicht mehr (2 mittel, 1 hoch statt
-dazu 1 niedrig). Per `node -p`: `@nuxt/ui` 4.13.1 in `apps/help`;
-`@tiptap/core` weiter genau 3.35.0, keine Peer-Warnung,
-`pnpm check:single-copy` grün. `pnpm check` (14 Schritte), `pnpm typecheck`
-und `pnpm test` lokal grün. Gebaut: `apps/help`, die Docs-Site und
-`apps/platform`; platform gegen die lokale Appwrite gestartet: `/api/health`
-`ok`, Schema `ok`, `/login` und `/register` auf `app.localhost` 200.
-
-**MariaDB 10.11.20 (Issue 373).** Das Image gibt es seit dem 2026-11-28
-08:36 UTC, der bewegliche Tag `mariadb:10.11` hat dieselbe Prüfsumme, und
-der E2E-Lauf auf `main` vom 2026-11-30 14:57 UTC schreibt
-`10.11.20-MariaDB` ins Protokoll und ist grün — ohne dass eine Datei
-geändert wurde. `ops/appwrite-backup-attrappe.sh` (zieht `mariadb:10.11`
-frisch im Wegwerf-Container) lief damit durch: 102 von 102, das
-Zurückspielen ergibt dieselben Zeilen und Dateien. Offen bleibt in AR1 (e)
-nur die Probe mit Kommentar-Votes.
-
-**Nebenbefund.** Der gestartete platform-Build schreibt zweimal
-`Failed to load messages for locale "en" … read only property 'imprint'`
-ins Log; ein Build von `main` ohne diese Änderung tut dasselbe — vorbestehend,
-nicht Teil dieser Runde.
-
-**Gelernt:** Ein Minor von Nuxt UI kann neue Standard-Symbole mitbringen;
-das sieht kein Typecheck, nur `check:icons` (und dessen Test im Core). Ein
-Kommentar mit einem Symbol-Namen zählt dort als Nutzung — im Kommentar den
-Namen nicht ausschreiben.
-
----
+**Gelernt:** Der Auftrag ging davon aus, dass die Bühne nur an Pull Requests
+läuft, die sie berühren — gemeint war der Schritt `E2E_AM_PR`, nicht der
+Lauf. Erst die Lauf-Liste je Ereignis (`gh run list --workflow buehne.yml
+--event pull_request`) zeigte, dass für das Mergen nichts zu bauen war.
 
 ### KH1 Instanz-Seiten auf dem Kontroll-Host — Konfiguration, Integrationen, Produkte und System laden auf `account.pukalani.app` ✅ 2026-11-30
 
@@ -310,6 +288,62 @@ und der rote Nacht-Lauf vom 2026-11-29.
 während die Betreiber-App dieselben Seiten mit leeren Symbolen zeigte. Und ein
 Zeitbudget, das in drei Playwright-Configs steht, fällt in der vierten erst
 dann auf, wenn deren Datei zum ersten Mal kalt läuft.
+
+---
+
+### SE1 (a, Rest) Skript-Regel scharf auch auf marketing, help und platform ✅ 2026-11-30
+
+**Quellen.** Die Berichte (`csp.report`, Felder directive/blocked/source/area)
+aus allen vorhandenen App-Logs auf Production, am 2026-11-30 nur lesend
+ausgezählt:
+- **marketing** (pukalani.app), 26 Berichte: ALLE `blocked:
+  https://static.cloudflareinsights.com` (`script-src-elem` bzw.
+  `script-src`) auf `/`, `/products`, `/de`, `/faq`, `/imprint`, `/privacy`,
+  `/terms`, `/gdpr`, `/switch` — der Web-Analytics-Beacon, den Cloudflare
+  selbst einfügt. Bewusst NICHT in `knownScriptOrigins()` (eigenes
+  Analytics, kein fremder Zähler ohne Einwilligung); die scharfe Regel
+  sperrt ihn, und das ist gewollt. Abschalten in Cloudflare bleibt Davids
+  Klick (OPEN-ITEMS „SE1" a).
+- **help** (help.pukalani.app), 24 Berichte: `script-src`, `blocked: eval`
+  16× und `wasm-eval` 8×, Quelle die eigene Adresse, auf `/anleitung`, `/de`
+  und `/`. Auslöser: Nuxt Content fragt Navigation, Seiten und Suche im
+  Browser aus einer SQLite-Datenbank ab (`@sqlite.org/sqlite-wasm`,
+  `WebAssembly.instantiateStreaming`, danach `WebAssembly.instantiate`) —
+  zwei Versuche je Laden, daher zwei Sorten Bericht. Einen Schalter gegen
+  die Datenbank im Browser hat das Modul nicht (es prüft nur
+  `window.WebAssembly`).
+- **platform** (platform.pukalani.app), 1 Bericht: `script-src`, `blocked:
+  eval`, `/de`. Die App bedient jede Community, `area` nennt den Host nicht.
+  Lokal (Bühne) kein Verstoß aus eigenem Code ⇒ als Rauschen gewertet.
+
+**Gebaut.** Core-Schalter `pukalani.csp.wasm` (Vorgabe AUS): setzt
+`'wasm-unsafe-eval'` in `script-src`, in beiden Stufen — erlaubt NUR das
+Übersetzen von WebAssembly, nie `eval`/`new Function` für JavaScript
+(`ScriptCspOptions` in `core/shared/securityHeaders.ts`; Test: nie
+`'unsafe-eval'`, ohne Schalter kein `wasm`). `help` setzt ihn mit Grund;
+`marketing`, `help` und `platform` haben die Zeile `csp: { scripts:
+'report-only' }` nicht mehr.
+
+**Beweis.** Lokal je App ein Prod-Build mit scharfer Regel im Browser.
+help OHNE Schalter: die Suche zeigt „konnte nicht geladen werden", Konsole
+„Compiling or instantiating WebAssembly module violates … Content Security
+policy" — der Auslöser. MIT Schalter: Suche liefert Treffer, Wechsel per
+Klick nach `/de/anleitung/abrechnung` über die Browser-Datenbank, kein
+Verstoß (`securitypolicyviolation` leer), im Server-Log nur die Gegenprobe
+(Inline-Skript ohne Nonce: gesperrt). marketing: `/de`, `/faq`,
+`/de/wechseln`, `/privacy`, `/de/produkte/kurse`, Plausible über den eigenen
+Proxy geladen, kein Bericht; Gegenprobe: ein Skript von
+`static.cloudflareinsights.com` ⇒ gesperrt, Zeile `csp.report` in derselben
+Form wie auf Production. platform auf der Bühne (Probe-Community A, Konto
+Besitzer): Startseite, Login, Dashboard, per Klick Mitglieder, Events,
+Community — kein Verstoß, 0 Zeilen `csp.report`. Nicht geprüft: Firefox und
+Safari.
+
+**Gelernt:** Erst die Quelle je Bericht machte die drei Apps entscheidbar —
+die Zahl allein hätte help (eine echte Funktion) und marketing (ein
+fremder Zähler) gleich aussehen lassen. Und `eval` im Bericht heißt nicht
+immer JavaScript-`eval`: WebAssembly ohne `'wasm-unsafe-eval'` meldet sich
+ebenso.
 
 ---
 
