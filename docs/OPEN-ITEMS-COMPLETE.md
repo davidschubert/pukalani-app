@@ -85,13 +85,17 @@ aus der Liste der Route statt aus einer eigenen.
 
 ---
 
-### KM1 (c3) Pool auf Haiku 5.5 ✅ 2026-11-30
+### KM1 (c3) Pool und Ticket-Triage auf Haiku 5.5 ✅ 2026-11-30
 
 Der Leitstand hat `app_config.aiModel` des Pools (Projekt `account`, eine
 Zeile für `account.pukalani.app` und alle Community-Hosts) per
 `PATCH /api/admin/config` auf `demo.pukalani.app` auf
 `anthropic/claude-haiku-5.5` gesetzt (Davids Ja vom 2026-11-30), Antwort
-`aiModelCheck: 'ok'`. Die Umschalt-Liste nannte als Weg die Config-Seite auf
+`aiModelCheck: 'ok'`. Gegen 11:00 UTC stellte er außerdem auf
+admin.pukalani.app `ticketsAiModel` über Ticket-Board → Board-Einstellungen
+von `anthropic/claude-haiku-4.5` auf `anthropic/claude-haiku-5.5`;
+`GET /api/tickets/settings` liefert danach `model: anthropic/claude-haiku-5.5`
+(Rückweg: „Auf Standard zurücksetzen"). Die Umschalt-Liste nannte als Weg die Config-Seite auf
 `account.pukalani.app` — die lud dort nicht (KH1). Offen bleibt das
 Beobachten (OPEN-ITEMS „KM1").
 

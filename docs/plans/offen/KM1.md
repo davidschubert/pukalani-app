@@ -15,7 +15,8 @@ abgelehnt und (e) gebaut (COMPLETE „KM1 a" und „KM1 e"). Offen:
   branding.supply läuft seit 2026-11-25 mit `anthropic/claude-haiku-5.5`
   (COMPLETE „KM1 c2"), der Pool seit 2026-11-30 (COMPLETE „KM1 c3"):
   der Leitstand hat `app_config.aiModel` per `PATCH /api/admin/config` auf
-  `demo.pukalani.app` gesetzt, Antwort `aiModelCheck: 'ok'`. `reviewModel`
+  `demo.pukalani.app` gesetzt, Antwort `aiModelCheck: 'ok'`. Am selben Tag
+  hat er auch `ticketsAiModel` auf admin.pukalani.app umgestellt. `reviewModel`
   und die Ticket-Auswahl stehen im Code auf Haiku 5.5 (Ergebnisse:
   [Plan](../../plans/KI-TEXTMODELL-WECHSEL.md), „Lauf vom 2026-11-30").
   Offen: `pnpm ops:ai-models` und ein paar Tage die KI-Ausfälle beobachten.
@@ -27,7 +28,7 @@ abgelehnt und (e) gebaut (COMPLETE „KM1 a" und „KM1 e"). Offen:
   | Deployment | Was die KI dort tut | Schalter | Wie umlegen | Rückweg |
   | --- | --- | --- | --- | --- |
   | Pool: `account.pukalani.app`, `demo.`, `comments.`, jeder `*.pukalani.app` und jede Kundendomain (`apps/platform`, Projekt `account`, EINE Zeile für alle) | UGC-Übersetzen (5 Inhaltsarten), Seiten- und Kategorie-Übersetzen, Moderations-Hilfe | `app_config.aiModel` | **erledigt 2026-11-30** (Leitstand, `PATCH /api/admin/config` auf `demo.pukalani.app`). Bis KH1 ging das NUR so: auf dem Kontroll-Host gab die Route 404, auf einem Mieter-Host gab es die Seite nicht. Nach dem Ausliefern von KH1: Config-Seite `/dashboard/admin/config` auf `account.pukalani.app` mit Betreiber-Konto | Feld leeren (`aiModel: ""`), Seite oder `PATCH` |
-  | `admin.pukalani.app` (`apps/control`, Projekt `admin`) | Ticket-Triage | `app_config.ticketsAiModel` (schlägt `aiModel`) | Ticket-Board → Einstellungen → Modell wählen. Die Config-Seite zeigt `aiModel` dort NICHT (`pukalani.ai.enabled` aus, wie auf branding.supply). Ob der Schalter schon steht, ist im Repo nicht festgehalten | „Zurücksetzen" im selben Dialog |
+  | `admin.pukalani.app` (`apps/control`, Projekt `admin`) | Ticket-Triage | `app_config.ticketsAiModel` (schlägt `aiModel`) | **erledigt 2026-11-30** (Leitstand, gegen 11:00 UTC: Ticket-Board → Board-Einstellungen, von `anthropic/claude-haiku-4.5` auf `anthropic/claude-haiku-5.5`; `GET /api/tickets/settings` danach `model: anthropic/claude-haiku-5.5`). Die Config-Seite zeigt `aiModel` dort NICHT (`pukalani.ai.enabled` aus, wie auf branding.supply) | „Auf Standard zurücksetzen" im selben Dialog |
   | branding.supply (`apps/branding`, Projekt `branding`) | Markenberater, Marke, Insights, Marktbericht | `app_config.aiModel` | **erledigt 2026-11-25** | Feld leeren über `PATCH /api/admin/config` |
   | Marken-Review Stufe 1 und Marktvergleich-Extraktion (branding.supply) | Urteil über eine geschlossene Sitzung, Felder aus Websites | `pukalani.brand.ai.reviewModel` (Code, kein Schalter) | kommt mit dem Ausliefern dieses Stands | im Code auf `anthropic/claude-haiku-4.5`, ausliefern |
 
