@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
  * wartenden Lauf, ein neuer verdrängt den wartenden. Endet die Prüfung eines
  * ÄLTEREN Commits zuletzt, verdrängt dessen Lauf den wartenden des NEUEREN —
  * und der neuere bliebe liegen. Der Schritt wählt deshalb den neuesten
- * main-Commit mit vier grünen Prüfungen, der Nachfahre des Auslösers ist.
+ * main-Commit mit fünf grünen Prüfungen (seit BT1 c mit der Bühne), der Nachfahre des Auslösers ist.
  *
  * Wie `deployDecision.test.ts`: der `run:`-Block wird aus der echten Datei
  * geschnitten und in einem Wegwerf-Repo ausgeführt. `gh` ist eine Attrappe:
@@ -57,7 +57,7 @@ function commit(name: string): void {
   sha[name] = git('rev-parse', 'HEAD')
 }
 
-const CHECKS = ['Test', 'Lint', 'Typecheck', 'E2E (Appwrite)']
+const CHECKS = ['Test', 'Lint', 'Typecheck', 'E2E (Appwrite)', 'Bühne (Kundenpfad)']
 interface Run {
   head_sha: string
   name: string
@@ -68,7 +68,7 @@ interface Run {
   head_repository: { full_name: string }
 }
 
-/** Vier Prüfläufe eines main-Pushes; `override` ändert einzelne Workflows. */
+/** Fünf Prüfläufe eines main-Pushes; `override` ändert einzelne Workflows. */
 function pushRuns(commitSha: string, minute: number, override: Record<string, string | null> = {}): Run[] {
   return CHECKS.map(name => ({
     head_sha: commitSha,
@@ -184,8 +184,24 @@ describe('deploy.yml — „Neuesten grünen Commit wählen"', () => {
     expect(pick({ TRIGGER_SHA: sha.a! }, runs).sha).toBe(sha.a)
   })
 
-  it('fehlt eine der vier Prüfungen, ist der Commit nicht grün', () => {
+  it('fehlt eine der fünf Prüfungen, ist der Commit nicht grün', () => {
     const runs = [...pushRuns(sha.a!, 1), ...pushRuns(sha.c!, 3).filter(run => run.name !== 'Typecheck')]
+    expect(pick({ TRIGGER_SHA: sha.a! }, runs).sha).toBe(sha.a)
+  })
+
+  it('ohne Bühnen-Lauf ist ein Commit nicht grün (BT1 c)', () => {
+    const runs = [...pushRuns(sha.a!, 1), ...pushRuns(sha.c!, 3).filter(run => run.name !== 'Bühne (Kundenpfad)')]
+    expect(pick({ TRIGGER_SHA: sha.a! }, runs).sha).toBe(sha.a)
+  })
+
+  it('eine verdrängte Bühne („cancelled") macht den Commit nicht grün, der nächste grüne wird gewählt', () => {
+    const runs = [...pushRuns(sha.a!, 1), ...pushRuns(sha.b!, 2, { 'Bühne (Kundenpfad)': 'cancelled' }), ...pushRuns(sha.c!, 3)]
+    expect(pick({ TRIGGER_SHA: sha.a! }, runs).sha).toBe(sha.c)
+  })
+
+  it('ein Bühnen-Lauf von Hand zählt beim Bündeln nicht (den liefert sein eigener Auslöser)', () => {
+    const vonHand = pushRuns(sha.c!, 9).filter(run => run.name === 'Bühne (Kundenpfad)').map(run => ({ ...run, event: 'workflow_dispatch' }))
+    const runs = [...pushRuns(sha.a!, 1), ...pushRuns(sha.c!, 3, { 'Bühne (Kundenpfad)': 'failure' }), ...vonHand]
     expect(pick({ TRIGGER_SHA: sha.a! }, runs).sha).toBe(sha.a)
   })
 

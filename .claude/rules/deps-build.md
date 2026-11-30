@@ -166,8 +166,11 @@ paths:
   Eintrag, der nichts mehr ausnimmt, ist rot.
 
 ### Tor und Geheimnisse
-- ALLE VIER PRÜFUNGEN HALTEN DEN DEPLOY AUF (P07, Davids Entscheidung): Test,
-  Lint, Typecheck, E2E. Ein roter Wächter im Lint-Lauf ist ein Stopp.
+- ALLE FÜNF PRÜFUNGEN HALTEN DEN DEPLOY AUF (P07, BT1 c; Davids
+  Entscheidungen): Test, Lint, Typecheck, E2E, Bühne (ohne Nacht-Lauf). Ein
+  roter Wächter im Lint-Lauf ist ein Stopp. Netze:
+  `packages/core/tests/deployGate.test.ts`,
+  `packages/core/tests/deployPick.test.ts`.
 - GEHEIMNISSE: der Job `secrets` in `lint.yml` fährt `gitleaks` (Binärdatei mit
   Prüfsumme gepinnt); Ausnahmen in `.gitleaksignore` nur für geprüfte
   Testwerte — ein echtes Geheimnis wird rotiert, nie eingetragen. Lokal

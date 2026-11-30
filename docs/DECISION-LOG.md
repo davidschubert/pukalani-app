@@ -7,6 +7,27 @@ die kleinen, verstreuten Beschlüsse.
 
 ---
 
+## 2026-11-30 — Die Bühne ist Pflicht: sie hält Zusammenführen und Ausliefern auf (BT1 c)
+
+**Anlass:** Am 2026-11-17 blieb der Lauf „Bühne (Kundenpfad)" bewusst ein
+Hinweis, um zwei Wochen zu zählen, wie oft er am Skript statt am Programm rot
+ist. Gezählt vom 17. bis 30.11.: kein roter Lauf lag am Programm, 9 an
+Skript, Test oder Entwicklungs-Server, 1 Abbruch des Runners
+(`docs/plans/offen/BT1.md`, (c)).
+
+**Davids Entscheidung** (2026-11-30) auf „Soll der Bühnen-Lauf ein
+Pflicht-Check werden, der Mergen und Ausliefern aufhält?": „Jetzt Pflicht".
+Umgesetzt: `deploy.yml` liefert erst aus, wenn auch die Bühne für den Commit
+grün ist; der Job `buehne` wird Pflicht-Prüfung im Ruleset von `main`. Der
+Lauf startet weiter an JEDEM Pull Request (kein Pfad-Filter) — sechs Minuten
+neben dem E2E-Lauf, im öffentlichen Repo ohne Kosten für Minuten.
+**Folge:** ein Abbruch des Runners hält jetzt den Merge auf. Am Pull Request
+wird der Lauf neu gestartet; auf `main` nie, dort startet ein neuer Lauf von
+Hand (`gh workflow run buehne.yml --ref main`), solange der Commit die Spitze
+ist (`docs/runbooks/PRODUKTIONS-ALARM.md` § 1b).
+
+---
+
 ## 2026-11-24 — Kommentar-Grenze im Plan Pro bleibt 5000 am Tag / 250.000 insgesamt (KK1 c)
 
 **Anlass:** Am 2026-11-22 wurde die Pro-Grenze für Kommentare auf Production

@@ -51,9 +51,10 @@ Rückweg) macht sie wirksam.
 
 ## A2. Ausliefern
 
-Jeder Merge auf `main` wird ausgeliefert, wenn die vier Prüfungen (Test,
-Lint, Typecheck, E2E) für genau diesen Commit grün sind
-(`.github/workflows/deploy.yml`). Fünf Jobs auf getrennten Maschinen:
+Jeder Merge auf `main` wird ausgeliefert, wenn die fünf Prüfungen (Test,
+Lint, Typecheck, E2E und seit 2026-11-30 die Bühne, BT1 c) für genau diesen
+Commit grün sind (`.github/workflows/deploy.yml`). Bricht der Runner der
+Bühne ab: [PRODUKTIONS-ALARM.md](PRODUKTIONS-ALARM.md) § 1b. Fünf Jobs auf getrennten Maschinen:
 
 1. `plan` — liegt der Commit auf `main`? Gibt es etwas auszuliefern? Verglichen
    wird gegen den ÄLTESTEN Build, den eine der sechs Apps gerade meldet; ändert
@@ -96,10 +97,10 @@ Zurückgestellt wird nicht von selbst — dann gilt Abschnitt A3.
 
 **Der Beweis, dass etwas live ist,** ist nie der grüne Lauf, sondern
 `curl https://<host>/api/health` → `.build` (der vollständige Commit) und
-`ok`. Der Deploy startet je Push zweimal (einmal je Auslöser); einer der
-Läufe endet „cancelled“ oder findet nichts mehr zu tun. Seit dem 2026-11-28
-(CW1 c) liefert jeder Lauf den NEUESTEN Commit von `main` aus, dessen vier
-Prüfungen schon grün sind — nicht nur den Commit, der ihn ausgelöst hat
+`ok`. Der Deploy startet je Push dreimal (einmal je Auslöser: Test, E2E,
+Bühne); die übrigen Läufe enden „cancelled“ oder finden nichts mehr zu tun. Seit dem 2026-11-28
+(CW1 c) liefert jeder Lauf den NEUESTEN Commit von `main` aus, dessen
+Prüfungen schon alle grün sind — nicht nur den Commit, der ihn ausgelöst hat
 (Schritt „Neuesten grünen Commit wählen“ im Job `gate`, Zeile „Gebündelt:“
 im Protokoll). Dichte Merges muss deshalb niemand von Hand bündeln.
 
@@ -125,7 +126,7 @@ Start liefert immer aus, was man ihm nennt (das ist der Rückweg). Nach jedem
 Neustart einer Prüfung deshalb den Live-Build mit der Spitze von `main`
 vergleichen.
 
-**Manueller Start** (Notausgang, ohne die vier Prüfungen):
+**Manueller Start** (Notausgang, ohne die fünf Prüfungen):
 
 ```bash
 gh workflow run deploy.yml                                    # Spitze von main, liefert immer aus
@@ -234,10 +235,13 @@ Erst jetzt. Die Seite läuft, `main` ist sauber, es eilt nicht mehr.
 
 ### Die Skript-Regel sperrt etwas (SE1 a, seit 2026-11-30)
 
-Auf `portfolio`, `control` und `branding` ist die Skript-Regel SCHARF
+Auf allen sechs Apps ist die Skript-Regel SCHARF
 (`Content-Security-Policy` mit `script-src … 'nonce-…'`): der Browser führt
 kein Skript aus, das nicht von der eigenen Adresse, aus einer bekannten
-Quelle (Turnstile, Plausible) oder mit der Nonce der Antwort kommt.
+Quelle (Turnstile, Plausible) oder mit der Nonce der Antwort kommt. `help`
+erlaubt dazu WebAssembly (`pukalani.csp.wasm`, Nuxt Content). Auf
+pukalani.app sperrt sie bewusst den Analytics-Beacon, den Cloudflare
+einfügt (`static.cloudflareinsights.com`) — das ist kein Fehler.
 Anzeichen: ein Knopf oder ein Formular tut nichts, die Konsole des Browsers
 meldet „Refused to execute … Content Security Policy", der tägliche Blick
 zählt „Skript-Regel" größer 0 für diese App.
@@ -252,7 +256,8 @@ zählt „Skript-Regel" größer 0 für diese App.
    (`grep '"event":"csp.report"'`). Eine neue fremde Quelle gehört in
    `knownScriptOrigins()` (`packages/core/server/plugins/security-headers.ts`);
    ein Inline-Skript, das erst im Browser entsteht, gehört über `useHead` ins
-   SSR. Danach die Zeile aus Schritt 1 wieder entfernen.
+   SSR; `blocked: eval`/`wasm-eval` aus der eigenen Adresse kann WebAssembly
+   sein (dann `csp: { wasm: true }`, nie `'unsafe-eval'`). Danach die Zeile aus Schritt 1 wieder entfernen.
 3. **Beweis vor dem Scharf-Stellen:** nur ein Build zeigt es
    (`nuxi build` + `node .output/server/index.mjs`) — der Dev-Server sendet
    die Regel nicht.

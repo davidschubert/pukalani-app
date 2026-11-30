@@ -96,8 +96,8 @@ Control Plane eindeutig, zwei Sitzungen mit `kunde-a.localhost` stünden sich
 im Weg. Steht ein Host schon und gehört nicht zur eigenen Bühne, bricht `up`
 ab und ändert nichts.
 
-**In der CI** (`.github/workflows/buehne.yml`, läuft neben den
-Pflicht-Prüfungen, kein Tor fürs Ausliefern): `scripts/ci/buehne-setup.mjs`
+**In der CI** (`.github/workflows/buehne.yml`, seit 2026-11-30 Pflicht für
+Zusammenführen und Ausliefern, BT1 c): `scripts/ci/buehne-setup.mjs`
 legt auf der Wegwerf-Appwrite die Projekte `admin` und `account` an (die Ids
 sind nicht frei: der Migrations-Runner vergleicht sie mit `appwriteProjects`
 im `site.manifest.ts`) und schreibt beide `.env` samt Naht-Geheimnis; dann

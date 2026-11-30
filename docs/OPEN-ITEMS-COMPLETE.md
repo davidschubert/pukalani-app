@@ -74,6 +74,37 @@ Ausliefern auf dem Server, ein neues Tor sofort im Summen-Vergleich. Deshalb
 haben die zwei Rezepte entgegengesetzte Zeitpunkte: die nginx-Dateien gefahrlos
 VOR dem Merge, das Tor direkt NACH dem Merge.
 
+### BT1 (c) Bühne ist Pflicht — Mergen und Ausliefern warten auf die Bühne ✅ 2026-11-30
+
+- **Entschieden:** Davids „Jetzt Pflicht" vom 2026-11-30 (DECISION-LOG). Die
+  Zählung davor steht in `docs/plans/offen/BT1.md`, (c).
+- **Mergen:** der Job `buehne` lief schon an JEDEM Pull Request — der
+  Workflow hat keinen `paths:`-Filter, nur die Browser-Tests hängen an
+  `E2E_AM_PR`. Gezählt am 2026-11-30: auch Dependabot-Zweige, die die Bühne
+  nicht berühren, haben einen Lauf; ein Lauf am Pull Request dauert 5 bis
+  11 Minuten (meist 6), so lange wie der E2E-Lauf daneben. Deshalb kein
+  Sofort-Grün-Job: er spräche nur Minuten, die im öffentlichen Repo nichts
+  kosten, und ließe einen Pull Request ohne Kundenpfad-Beweis durch. Der
+  Kopfkommentar von `buehne.yml` sagt jetzt „Pflicht" statt „kein Tor".
+- **Ausliefern:** `deploy.yml` hört zusätzlich auf „Bühne (Kundenpfad)", die
+  Vorprüfung wartet auf fünf Prüfungen, der Schritt „Neuesten grünen Commit
+  wählen" verlangt fünf grüne. Der Nacht-Lauf (`schedule`) zählt in der
+  Vorprüfung nicht. Ein verdrängter Push-Lauf („cancelled", auf `main`
+  ersetzt ein neuerer wartender den älteren — 33 von 340) ist ein sofortiges
+  Nein für diesen Commit; der neuere bringt seine Bühne mit, und der
+  Auswahl-Schritt bündelt. Ein Bühnen-Lauf von Hand auf `main`
+  (`workflow_dispatch`) löst den Deploy aus und zählt — das ist der Weg
+  nach einem Abbruch des Runners, ohne einen Lauf auf `main` neu zu starten.
+  Tests: `packages/core/tests/deployGate.test.ts` (neu, 8 Fälle: der echte
+  Schritt, `gh` und `sleep` als Attrappe), `deployPick.test.ts` (+3 Fälle).
+- **Offen:** `buehne` ins Ruleset „main: Pruefungen gruen vor dem
+  Zusammenfuehren" eintragen (Leitstand; OPEN-ITEMS BT1).
+
+**Gelernt:** Der Auftrag ging davon aus, dass die Bühne nur an Pull Requests
+läuft, die sie berühren — gemeint war der Schritt `E2E_AM_PR`, nicht der
+Lauf. Erst die Lauf-Liste je Ereignis (`gh run list --workflow buehne.yml
+--event pull_request`) zeigte, dass für das Mergen nichts zu bauen war.
+
 ### KH1 Instanz-Seiten auf dem Kontroll-Host — Konfiguration, Integrationen, Produkte und System laden auf `account.pukalani.app` ✅ 2026-11-30
 
 **Befund (Production, 2026-11-30, beim Umstellen von KM1):** auf
@@ -301,6 +332,62 @@ und der rote Nacht-Lauf vom 2026-11-29.
 während die Betreiber-App dieselben Seiten mit leeren Symbolen zeigte. Und ein
 Zeitbudget, das in drei Playwright-Configs steht, fällt in der vierten erst
 dann auf, wenn deren Datei zum ersten Mal kalt läuft.
+
+---
+
+### SE1 (a, Rest) Skript-Regel scharf auch auf marketing, help und platform ✅ 2026-11-30
+
+**Quellen.** Die Berichte (`csp.report`, Felder directive/blocked/source/area)
+aus allen vorhandenen App-Logs auf Production, am 2026-11-30 nur lesend
+ausgezählt:
+- **marketing** (pukalani.app), 26 Berichte: ALLE `blocked:
+  https://static.cloudflareinsights.com` (`script-src-elem` bzw.
+  `script-src`) auf `/`, `/products`, `/de`, `/faq`, `/imprint`, `/privacy`,
+  `/terms`, `/gdpr`, `/switch` — der Web-Analytics-Beacon, den Cloudflare
+  selbst einfügt. Bewusst NICHT in `knownScriptOrigins()` (eigenes
+  Analytics, kein fremder Zähler ohne Einwilligung); die scharfe Regel
+  sperrt ihn, und das ist gewollt. Abschalten in Cloudflare bleibt Davids
+  Klick (OPEN-ITEMS „SE1" a).
+- **help** (help.pukalani.app), 24 Berichte: `script-src`, `blocked: eval`
+  16× und `wasm-eval` 8×, Quelle die eigene Adresse, auf `/anleitung`, `/de`
+  und `/`. Auslöser: Nuxt Content fragt Navigation, Seiten und Suche im
+  Browser aus einer SQLite-Datenbank ab (`@sqlite.org/sqlite-wasm`,
+  `WebAssembly.instantiateStreaming`, danach `WebAssembly.instantiate`) —
+  zwei Versuche je Laden, daher zwei Sorten Bericht. Einen Schalter gegen
+  die Datenbank im Browser hat das Modul nicht (es prüft nur
+  `window.WebAssembly`).
+- **platform** (platform.pukalani.app), 1 Bericht: `script-src`, `blocked:
+  eval`, `/de`. Die App bedient jede Community, `area` nennt den Host nicht.
+  Lokal (Bühne) kein Verstoß aus eigenem Code ⇒ als Rauschen gewertet.
+
+**Gebaut.** Core-Schalter `pukalani.csp.wasm` (Vorgabe AUS): setzt
+`'wasm-unsafe-eval'` in `script-src`, in beiden Stufen — erlaubt NUR das
+Übersetzen von WebAssembly, nie `eval`/`new Function` für JavaScript
+(`ScriptCspOptions` in `core/shared/securityHeaders.ts`; Test: nie
+`'unsafe-eval'`, ohne Schalter kein `wasm`). `help` setzt ihn mit Grund;
+`marketing`, `help` und `platform` haben die Zeile `csp: { scripts:
+'report-only' }` nicht mehr.
+
+**Beweis.** Lokal je App ein Prod-Build mit scharfer Regel im Browser.
+help OHNE Schalter: die Suche zeigt „konnte nicht geladen werden", Konsole
+„Compiling or instantiating WebAssembly module violates … Content Security
+policy" — der Auslöser. MIT Schalter: Suche liefert Treffer, Wechsel per
+Klick nach `/de/anleitung/abrechnung` über die Browser-Datenbank, kein
+Verstoß (`securitypolicyviolation` leer), im Server-Log nur die Gegenprobe
+(Inline-Skript ohne Nonce: gesperrt). marketing: `/de`, `/faq`,
+`/de/wechseln`, `/privacy`, `/de/produkte/kurse`, Plausible über den eigenen
+Proxy geladen, kein Bericht; Gegenprobe: ein Skript von
+`static.cloudflareinsights.com` ⇒ gesperrt, Zeile `csp.report` in derselben
+Form wie auf Production. platform auf der Bühne (Probe-Community A, Konto
+Besitzer): Startseite, Login, Dashboard, per Klick Mitglieder, Events,
+Community — kein Verstoß, 0 Zeilen `csp.report`. Nicht geprüft: Firefox und
+Safari.
+
+**Gelernt:** Erst die Quelle je Bericht machte die drei Apps entscheidbar —
+die Zahl allein hätte help (eine echte Funktion) und marketing (ein
+fremder Zähler) gleich aussehen lassen. Und `eval` im Bericht heißt nicht
+immer JavaScript-`eval`: WebAssembly ohne `'wasm-unsafe-eval'` meldet sich
+ebenso.
 
 ---
 
