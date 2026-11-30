@@ -479,6 +479,46 @@ den Radar und die Roadmap, und die Roadmap hatte den Fehler. Wer so einen
 Lauf baut, vergleicht die gesammelten Adressen einmal mit der Modul-Liste in
 den `app.config.ts`.
 
+### CW1 (f) — Statistik-Seite: Abweichung war ein Wettlauf, behoben in `ea7ed2e0`, jetzt mit Wächter ✅ 2026-11-30
+
+Damit ist CW1 ganz erledigt; (a)(d) und (c)(e) stehen weiter unten.
+
+- **Befund.** Einmal in 104 E2E-Läufen auf `main` (2026-11-21, Commit
+  `121276a3`) meldete `dashboard-landmarks.spec.ts` auf
+  `/dashboard/community/statistics` eine Abweichung zwischen Server und
+  Browser. Laut Job-Log zeichnete der Server das Lade-Gerüst
+  (`USkeleton` im Raster), der Browser erwartete den Zweig „nicht aktiv"
+  (`CoreEmptyState`).
+- **Ursache, belegt.** Die Seite rief `refresh()` über
+  `watch(planOk, …, { immediate: true })` im Aufbau auf, also während des
+  Hydrierens. Kam die Antwort vor dem Ende des Hydrierens an, zeichnete der
+  Browser schon den Zweig zur Antwort. Ob sie rechtzeitig kam, war Zufall:
+  in der CI meist zu spät, lokal (Dev-Server, schnelle Appwrite) bei jedem
+  Laden zu früh. Gegenprobe am 2026-11-30 mit der Datei im Stand
+  `121276a3`: die Abfrage startete vor dem Hydrieren, die Konsole meldete
+  dieselbe Abweichung bei jedem Laden.
+- **Behoben schon am 2026-11-21** in `ea7ed2e0` (auf `main` mit #491, 16:04,
+  eine Stunde NACH dem roten Lauf): die Abfrage startet in `onMounted`, und
+  `idle` zählt als „lädt", damit Server und erstes Bild dasselbe Gerüst
+  zeigen. Die Notiz vom 2026-11-24 hatte übersehen, dass der rote Commit vor
+  diesem Fix lag. Seit dem Fix liefen 129 E2E-Läufe auf `main`: 122 grün,
+  7 abgebrochen, keiner rot.
+- **Neu: Wächter, der den Fall erzwingt.** Ein Fall in
+  `apps/comments/e2e/dashboard-landmarks.spec.ts` („Statistik fragt erst
+  nach dem Hydrieren") misst nicht, ob die Antwort zu früh KOMMT (Zufall),
+  sondern ob die Abfrage zu früh STARTET (sicher): Ein Init-Skript notiert
+  bei jedem Aufruf von `/api/analytics/stats`, ob die Wurzel der Seite
+  (`data-analytics-stats-page`) schon hydriert ist. Gegen den Stand
+  `121276a3` ist er rot (`[false]`), mit dem Fix grün (Spec zweimal ganz
+  grün, 12 von 12).
+
+**Gelernt:** Bei einer seltenen Abweichung zuerst prüfen, ob der rote Commit
+VOR einem schon gemergten Fix liegt (`git merge-base --is-ancestor <fix>
+<roter Commit>`). Einen Wettlauf testet man über den Zeitpunkt, zu dem er
+BEGINNT, nicht über sein Ergebnis: eine Abfrage aus dem Aufbau einer Seite
+gehört nach `onMounted`, sonst hängt das erste Bild davon ab, wie schnell
+der Server antwortet.
+
 ### CW1 (c)(e) — Jeder Deploy liefert den neuesten grünen Commit, „Überholt" nie gesehen ✅ 2026-11-28
 
 - **(e) nur hingesehen.** Vom 2026-11-21 bis zum 2026-11-28 liefen 303

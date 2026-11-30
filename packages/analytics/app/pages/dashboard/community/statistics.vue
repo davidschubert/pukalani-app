@@ -64,8 +64,10 @@ const { data: stats, status, error, refresh } = await useFetch<AnalyticsStatsRes
 })
 
 // Erst NACH dem Einhängen fragen: lief die Abfrage schon im Aufbau und kam
-// die Antwort vor dem Hydrieren, zeigte der Browser „nicht erreichbar“, wo der
-// Server das Gerüst gezeichnet hatte (Abweichung, e2e `dashboard-landmarks`).
+// die Antwort vor dem Hydrieren, zeichnete der Browser einen anderen Zweig
+// (etwa „nicht aktiv“), wo der Server das Lade-Gerüst gezeichnet hatte
+// (Abweichung, CW1 f). Wächter: e2e `dashboard-landmarks`, Fall „Statistik
+// fragt erst nach dem Hydrieren“.
 onMounted(() => {
   watch(planOk, (ok) => { if (ok) refresh() }, { immediate: true })
 })
@@ -191,8 +193,10 @@ const kpis = computed<StatsKpi[]>(() => [
 
 <template>
   <!-- Kind der Community-Hülle (F51): Panel, Kopfzeile und Scroll-Container
-       bringt die Hülle mit (packages/admin/app/pages/dashboard/community.vue). -->
-  <div class="flex w-full flex-col gap-4">
+       bringt die Hülle mit (packages/admin/app/pages/dashboard/community.vue).
+       `data-analytics-stats-page`: daran misst die e2e, ob die Abfrage erst
+       nach dem Hydrieren startet (CW1 f). -->
+  <div class="flex w-full flex-col gap-4" data-analytics-stats-page>
     <div class="flex flex-wrap items-center justify-between gap-3">
       <p class="text-sm text-muted">{{ t('analytics.stats.subtitle') }}</p>
 
