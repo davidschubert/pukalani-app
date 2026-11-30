@@ -9,7 +9,11 @@ import {
   HSTS_MAX_AGE_SECONDS,
   TURNSTILE_SCRIPT_ORIGIN,
   baseSecurityHeaders,
+  addScriptNonce,
+  createCspNonce,
   isLocalRequestHost,
+  resolveScriptCspMode,
+  scriptCspEnforce,
   scriptCspReportOnly,
 } from '../shared/securityHeaders'
 import { analyticsScriptOrigins } from '../shared/analyticsScript'
@@ -115,6 +119,43 @@ describe('scriptCspReportOnly', () => {
   })
 })
 
+describe('scharfe Skript-Regel (SE1 a)', () => {
+  const NONCE = 'AAAAAAAAAAAAAAAAAAAAAA=='
+
+  it('self, die Nonce, die Origins — kein unsafe-inline, kein strict-dynamic', () => {
+    expect(scriptCspEnforce(['https://challenges.cloudflare.com'], NONCE)).toBe(
+      `script-src 'self' 'nonce-${NONCE}' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; report-uri /api/telemetry/csp-report`,
+    )
+  })
+
+  it('eine Nonce in falscher Form landet nie im Kopf', () => {
+    expect(() => scriptCspEnforce([], `x'; script-src *`)).toThrow()
+    expect(() => addScriptNonce('<script></script>', '"><script>')).toThrow()
+  })
+
+  it('createCspNonce: 16 Bytes Base64, jede Antwort eine andere', () => {
+    const a = createCspNonce()
+    expect(a).toMatch(/^[A-Za-z0-9+/]{22}==$/)
+    expect(createCspNonce()).not.toBe(a)
+  })
+
+  it('addScriptNonce: jedes script-Tag einmal, vorhandene Nonce bleibt, Ähnliches nicht', () => {
+    const html = `<script>a()</script><SCRIPT type="module" src="/_nuxt/x.js"></SCRIPT>`
+      + `<script nonce="alt">b()</script><scripts></scripts><noscript>x</noscript>`
+    expect(addScriptNonce(html, NONCE)).toBe(
+      `<script nonce="${NONCE}">a()</script><script nonce="${NONCE}" type="module" src="/_nuxt/x.js"></SCRIPT>`
+      + `<script nonce="alt">b()</script><scripts></scripts><noscript>x</noscript>`,
+    )
+  })
+
+  it('Schalter: nur `report-only` schaltet ab, alles andere ist scharf', () => {
+    expect(resolveScriptCspMode('report-only')).toBe('report-only')
+    expect(resolveScriptCspMode('enforce')).toBe('enforce')
+    expect(resolveScriptCspMode(undefined)).toBe('enforce')
+    expect(resolveScriptCspMode('aus')).toBe('enforce')
+  })
+})
+
 describe('fremde Skript-Quellen', () => {
   it('die Turnstile-Origin passt zur echten Skript-Adresse im Widget', () => {
     const source = readFileSync(new URL('../app/components/auth/TurnstileWidget.vue', import.meta.url), 'utf8')
@@ -138,7 +179,7 @@ describe('fremde Skript-Quellen', () => {
 describe('Plugin-Haken an echten Antworten', () => {
   let server: Server
   let port: number
-  let reportOnly = true
+  let scriptCsp: 'enforce' | 'report-only' | 'off' = 'report-only'
 
   beforeAll(async () => {
     const h3 = await loadH3()
@@ -190,18 +231,29 @@ describe('Plugin-Haken an echten Antworten', () => {
       h3.setResponseHeader(event, 'x-powered-by', 'Nuxt')
       const headers: Record<string, string> = {}
       for (const name of event.node.res.getHeaderNames()) headers[name] = String(event.node.res.getHeader(name))
-      return { body: '<html></html>', headers }
+      // `render:html` mit den Stücken, die Nuxt selbst schreibt, und dem
+      // App-HTML in `body` — darin ein Skript, das nie eine Nonce bekommen darf.
+      const html = {
+        head: ['<script>window.__farbe=1</script>'],
+        bodyPrepend: [],
+        body: ['<div><script>fremd()</script></div>'],
+        bodyAppend: ['<script type="application/json" id="__NUXT_DATA__">[]</script><script>window.__NUXT__={}</script>'],
+      }
+      if (scriptCsp === 'enforce' && event.path !== '/ohne-nonce') plugin.applyScriptNonces(html, event)
+      const body = [...html.head, ...html.bodyPrepend, ...html.body, ...html.bodyAppend].join('')
+      return { body, headers }
     }
     const renderRoute = h3.eventHandler(async (event) => {
       const response = render(event)
       await plugin.applyDocumentSecurityHeaders(response, event, {
-        reportOnly,
+        scriptCsp,
         extraScriptOrigins: [TURNSTILE_SCRIPT_ORIGIN],
       })
       h3.setResponseHeaders(event, response.headers)
       return response.body
     })
     router.get('/', renderRoute)
+    router.get('/ohne-nonce', renderRoute)
     router.get('/streng-seite', h3.eventHandler(async (event) => {
       // Eine Middleware hat VOR dem Render strenger gestellt (Newsletter-Token).
       h3.setResponseHeader(event, 'referrer-policy', 'no-referrer')
@@ -221,13 +273,15 @@ describe('Plugin-Haken an echten Antworten', () => {
   })
 
   /** Rohe Kopfzeilen — Name klein, je Zeile ein Eintrag, Doppelte bleiben doppelt. */
-  function get(path: string, host: string): Promise<{ status: number, raw: Array<[string, string]> }> {
+  function get(path: string, host: string): Promise<{ status: number, raw: Array<[string, string]>, body: string }> {
     return new Promise((resolve, reject) => {
       const req = httpRequest({ host: '127.0.0.1', port, path, headers: { host } }, (res: IncomingMessage) => {
         const raw: Array<[string, string]> = []
         for (let i = 0; i < res.rawHeaders.length; i += 2) raw.push([res.rawHeaders[i]!.toLowerCase(), res.rawHeaders[i + 1]!])
-        res.resume()
-        res.on('end', () => resolve({ status: res.statusCode ?? 0, raw }))
+        let body = ''
+        res.setEncoding('utf8')
+        res.on('data', (chunk: string) => { body += chunk })
+        res.on('end', () => resolve({ status: res.statusCode ?? 0, raw, body }))
       })
       req.on('error', reject)
       req.end()
@@ -279,7 +333,7 @@ describe('Plugin-Haken an echten Antworten', () => {
   })
 
   it('SSR-Seite: frame-ancestors, Skript-CSP, kein x-powered-by, Basis je einmal', async () => {
-    reportOnly = true
+    scriptCsp = 'report-only'
     const { raw } = await get('/', 'example.org')
     expectEachOnce(raw, [...BASE, 'strict-transport-security', 'content-security-policy', 'content-security-policy-report-only'])
     expect(values(raw, 'content-security-policy')).toEqual([`frame-ancestors 'self'`])
@@ -294,11 +348,42 @@ describe('Plugin-Haken an echten Antworten', () => {
   })
 
   it('Dev-Server: keine Skript-CSP, frame-ancestors bleibt', async () => {
-    reportOnly = false
+    scriptCsp = 'off'
     const { raw } = await get('/', 'localhost:3001')
     expect(values(raw, 'content-security-policy-report-only')).toEqual([])
     expect(values(raw, 'content-security-policy')).toEqual([`frame-ancestors 'self'`])
     expect(values(raw, 'strict-transport-security')).toEqual([])
-    reportOnly = true
+    scriptCsp = 'report-only'
+  })
+
+  it('scharf (SE1 a): EINE Kopfzeile mit frame-ancestors und script-src, Nonce aus dem HTML, keine Beobachtung daneben', async () => {
+    scriptCsp = 'enforce'
+    const { raw, body } = await get('/', 'example.org')
+    expectEachOnce(raw, [...BASE, 'strict-transport-security', 'content-security-policy'])
+    expect(values(raw, 'content-security-policy-report-only')).toEqual([])
+    const csp = values(raw, 'content-security-policy')[0]!
+    const nonce = /'nonce-([A-Za-z0-9+/]{22}==)'/.exec(csp)?.[1]
+    expect(nonce, csp).toBeTruthy()
+    expect(csp).toBe(
+      `frame-ancestors 'self'; script-src 'self' 'nonce-${nonce}' ${TURNSTILE_SCRIPT_ORIGIN}; object-src 'none'; base-uri 'self'; report-uri /api/telemetry/csp-report`,
+    )
+    expect(csp).not.toContain('unsafe-inline')
+    // Die Stücke von Nuxt tragen GENAU diese Nonce …
+    expect(body).toContain(`<script nonce="${nonce}">window.__farbe=1</script>`)
+    expect(body).toContain(`<script nonce="${nonce}">window.__NUXT__={}</script>`)
+    // … das App-HTML nie.
+    expect(body).toContain('<div><script>fremd()</script></div>')
+    // Die nächste Antwort hat eine andere.
+    const second = values((await get('/', 'example.org')).raw, 'content-security-policy')[0]!
+    expect(second).not.toContain(`'nonce-${nonce}'`)
+    scriptCsp = 'report-only'
+  })
+
+  it('scharf, aber ohne Nonce (kein render:html): beobachten statt blind sperren', async () => {
+    scriptCsp = 'enforce'
+    const { raw } = await get('/ohne-nonce', 'example.org')
+    expect(values(raw, 'content-security-policy')).toEqual([`frame-ancestors 'self'`])
+    expect(values(raw, 'content-security-policy-report-only')[0]).toMatch(/^script-src 'self' 'unsafe-inline'/)
+    scriptCsp = 'report-only'
   })
 })

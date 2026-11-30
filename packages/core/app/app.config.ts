@@ -768,6 +768,15 @@ export default defineAppConfig({
       avatarOrphanSweep: 'off' as RowRetentionMode,
     },
     /**
+     * SKRIPT-REGEL (SE1 a, seit 2026-11-30): `enforce` = scharf mit Nonce je
+     * Antwort, `report-only` = nur beobachten (Stufe 1). SCHUTZ, also im Core
+     * AN; eine App, die beobachtend bleibt, schreibt den Grund dazu. Regeln:
+     * `shared/securityHeaders.ts`, Rückweg je App: `docs/runbooks/DEPLOYMENT.md`, A3.
+     */
+    csp: {
+      scripts: 'enforce' as 'enforce' | 'report-only',
+    },
+    /**
      * SEITEN KURZ FERTIG HALTEN (Q22, Davids Entscheidung R3 vom 2026-11-21):
      * eine fertig gerenderte Seite wird 60 s je Prozess gehalten und ohne
      * neues Rendern ausgeliefert. Eine AUSNAHME von „kein SSR-Seiten-SWR" —
