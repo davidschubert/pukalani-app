@@ -36,6 +36,13 @@
  *   SETTLE_SECRET=<derselbe secret> node --env-file=apps/comments/.env \
  *     packages/domains/scripts/verify-domain-settle.mjs
  *
+ * AUF DER BÜHNE (nachts, BT1 a) ist die Silo-App die Studio-Site
+ * (`env: 'portfolio'`): ihr Schlüssel hat die Projects-API so wenig wie die
+ * Produktions-Schlüssel, ihre Naht zeigt auf Port 3028 und ist außerhalb
+ * dieses Skripts tot. Die „Konsole" ist dort ein zweiter Schlüssel nur für
+ * Web-Platforms (`SETTLE_CONSOLE_KEY`), das Secret ist das der Naht
+ * (`NUXT_ONBOARDING_SERVICE_SECRET`), die Adresse `PORTFOLIO_URL`.
+ *
  * Das Control Plane wird BEWUSST durch ein Doppel ersetzt (Port 3028): sein
  * eigener Weg ist schon bewiesen, und ein zweiter Nuxt-Dev-Server derselben
  * App würde die Sitzung eines Nachbarn stören (`.nuxt` ist geteilt).
@@ -43,13 +50,18 @@
 import '../../../scripts/lib/assert-target.mjs'
 import { createServer } from 'node:http'
 
-const APP = process.env.SETTLE_APP_URL || 'http://localhost:3026'
+const APP = process.env.SETTLE_APP_URL || process.env.PORTFOLIO_URL || 'http://localhost:3026'
 const FAKE_CONTROL_PORT = Number(process.env.FAKE_CONTROL_PORT || 3028)
-const SECRET = process.env.SETTLE_SECRET || ''
+const SECRET = process.env.SETTLE_SECRET || process.env.NUXT_ONBOARDING_SERVICE_SECRET || ''
 const endpoint = (process.env.NUXT_PUBLIC_APPWRITE_ENDPOINT || '').replace(/\/+$/, '')
 const projectId = process.env.NUXT_PUBLIC_APPWRITE_PROJECT_ID || ''
-/** Der GUTE Schlüssel — er spielt hier den Menschen in der Appwrite-Konsole. */
-const consoleKey = process.env.NUXT_APPWRITE_KEY || ''
+/**
+ * Der GUTE Schlüssel — er spielt hier den Menschen in der Appwrite-Konsole.
+ * Lokal ist das der Schlüssel der Env-Datei (der lokale hat alle Scopes), auf
+ * der Bühne ein eigener (`SETTLE_CONSOLE_KEY`): dort fehlt dem Schlüssel der
+ * App die Projects-API, und genau das soll der Beweis messen.
+ */
+const consoleKey = process.env.SETTLE_CONSOLE_KEY || process.env.NUXT_APPWRITE_KEY || ''
 
 if (!SECRET || !endpoint || !projectId || !consoleKey) {
   console.error('✗ Env unvollständig — mit SETTLE_SECRET=… und --env-file=apps/comments/.env fahren.')
@@ -73,7 +85,7 @@ function ok(label, condition, detail = '') {
   }
   else {
     fail++
-    console.log(`  ✘ ${label}${detail ? ` — ${detail}` : ''}`)
+    console.log(`  ✗ ${label}${detail ? ` — ${detail}` : ''}`)
   }
 }
 
@@ -268,13 +280,18 @@ try {
 }
 catch (error) {
   fail++
-  console.log(`\n✘ Abbruch: ${error?.message || error}`)
+  console.log(`\n✗ Abbruch: ${error?.message || error}`)
 }
 finally {
   for (const id of created) {
     await projectsApi(`/projects/${encodeURIComponent(projectId)}/platforms/${encodeURIComponent(id)}`, { method: 'DELETE' })
       .catch(() => null)
   }
+  // NACHZÄHLEN (Bühnen-Regel 2): keine Web-Platform dieses Laufs bleibt stehen.
+  const left = await listPlatformHostnames()
+    .then(list => list.filter(p => p.hostname === HOST_OK || p.hostname === HOST_MISSING).length)
+    .catch(() => -1)
+  ok('nachgezählt: keine Web-Platform dieses Laufs übrig', left === 0, left < 0 ? 'Liste nicht lesbar' : `${left} übrig`)
   fakeControl.closeAllConnections()
   await new Promise(resolve => fakeControl.close(resolve))
 }

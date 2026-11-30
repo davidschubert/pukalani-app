@@ -40,6 +40,13 @@
  *   COMMENTS_KEY=… node --env-file=apps/control/.env \
  *     packages/control/scripts/verify-silo-domain.mjs
  *
+ * AUF DER BÜHNE (nachts, BT1 a) steht nichts davon von Hand: die Betreiber-App
+ * läuft im Trockenlauf mit Namens-Server 127.0.0.1:5355, die Einzel-Instanz
+ * (`EINZEL_PORT`, Projekt aus `EINZEL_ENV_FILE`) ist der Silo mit Naht, die
+ * Studio-Site (`PORTFOLIO_PORT`, Projekt aus `PORTFOLIO_ENV_FILE`) der Silo
+ * mit toter Naht — `pnpm buehne run --only verify-silo-domain --einzel-port N
+ * --portfolio-port M`. Ausdrücklich gesetzte Variablen gewinnen.
+ *
  * Der DRITTE Server ist der ganze Witz des Fail-soft-Abschnitts: seine
  * Naht-URL zeigt auf einen TOTEN Port. Beide Silos bekommen eine gleich
  * geformte `websites`-Zeile mit aktiver Domain; der einzige Unterschied ist,
@@ -50,10 +57,16 @@ import '../../../scripts/lib/assert-target.mjs'
 import { request } from 'node:http'
 import { Client, ID, Query, TablesDB, Users } from 'node-appwrite'
 import { startDnsStub } from '../../onboarding/scripts/lib/dnsStub.mjs'
+import { readEnvFile } from '../../../scripts/lib/probe-stage.mjs'
+
+/** Die Env-Datei eines Silos der Bühne (vom Läufer genannt), sonst leer. */
+const siloEnv = path => (path ? readEnvFile(path) : {})
+const einzelFile = siloEnv(process.env.EINZEL_ENV_FILE)
+const portfolioFile = siloEnv(process.env.PORTFOLIO_ENV_FILE)
 
 const CONTROL_PORT = Number(process.env.CONTROL_PORT || 3024)
-const SILO_PORT = Number(process.env.SILO_PORT || 3026)
-const DEAD_SILO_PORT = Number(process.env.DEAD_SILO_PORT || 3027)
+const SILO_PORT = Number(process.env.SILO_PORT || process.env.EINZEL_PORT || 3026)
+const DEAD_SILO_PORT = Number(process.env.DEAD_SILO_PORT || process.env.PORTFOLIO_PORT || 3027)
 const DNS_STUB_PORT = Number(process.env.DNS_STUB_PORT || 5355)
 
 const endpoint = process.env.NUXT_PUBLIC_APPWRITE_ENDPOINT
@@ -62,9 +75,9 @@ const databaseId = process.env.NUXT_PUBLIC_APPWRITE_DATABASE_ID
 const controlKey = process.env.NUXT_APPWRITE_MIGRATIONS_KEY || process.env.NUXT_APPWRITE_KEY
 const secret = process.env.NUXT_CONTROL_ONBOARDING_SECRET
 /** Projekt-Key der comments-App — für die Gegenprobe der Web-Platform (F45). */
-const commentsKey = process.env.COMMENTS_KEY
-const SILO_PROJECT = process.env.SILO_PROJECT || 'reddit-comments'
-const DEAD_PROJECT = process.env.DEAD_PROJECT || 'portfolio-g4ml'
+const commentsKey = process.env.COMMENTS_KEY || einzelFile.NUXT_APPWRITE_KEY
+const SILO_PROJECT = process.env.SILO_PROJECT || einzelFile.NUXT_PUBLIC_APPWRITE_PROJECT_ID || 'reddit-comments'
+const DEAD_PROJECT = process.env.DEAD_PROJECT || portfolioFile.NUXT_PUBLIC_APPWRITE_PROJECT_ID || 'portfolio-g4ml'
 
 if (!endpoint || !controlProject || !databaseId || !controlKey || !secret) {
   console.error('✗ Env unvollständig — mit --env-file=apps/control/.env fahren.')
@@ -469,6 +482,22 @@ finally {
   for (const id of cleanup.users) {
     await controlUsers.delete({ userId: id }).catch(() => {})
   }
+
+  // NACHZÄHLEN (Bühnen-Regel 2): was dieses Skript angelegt hat, ist weg.
+  // Nur 404 zählt als „weg" — jede andere Antwort ist ein Rest.
+  const gone = read => read.then(() => false, error => error?.code === 404)
+  let left = 0
+  for (const id of cleanup.websites) {
+    if (!await gone(readWebsite(id))) left++
+  }
+  for (const id of cleanup.users) {
+    if (!await gone(controlUsers.get({ userId: id }))) left++
+  }
+  if (commentsKey && cleanup.platforms.length) {
+    const { platforms } = await siloPlatforms()
+    left += platforms.filter(p => cleanup.platforms.includes(p.$id)).length
+  }
+  check(`nachgezählt: nichts übrig (Website-Zeilen, Konten, Web-Platforms)`, left === 0, `${left} übrig`)
   console.log(`\n${fail === 0 ? '✔' : '✗'} ${pass}/${pass + fail} Prüfungen bestanden.\n`)
   process.exit(fail === 0 ? 0 : 1)
 }

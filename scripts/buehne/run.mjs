@@ -34,8 +34,13 @@
  * DIE STUDIO-SITE (`apps/portfolio`, eigenes Projekt `portfolio`, BT1 a) steht
  * nur, wenn `--portfolio-port` gesetzt ist — in der CI nur im nächtlichen
  * Lauf. Dieselbe Regel; mit ihr bekommt JEDES Skript `PORTFOLIO_PORT` /
- * `PORTFOLIO_URL` / `PORTFOLIO_ENV_FILE` (sie hat kein eigenes `env`: ihr
- * Skript ist die Gegenprobe zu branding.supply und läuft mit dessen Datei).
+ * `PORTFOLIO_URL` / `PORTFOLIO_ENV_FILE`, ein Skript mit `env: 'portfolio'`
+ * dazu ihre Env-Datei (`verify-domain-settle`, BT1 a).
+ *
+ * EIGENE DOMAINS FÜR SILO-APPS (BT1 a): auch `EINZEL_PORT` / `EINZEL_URL` /
+ * `EINZEL_ENV_FILE` bekommt JEDES Skript, sobald die Einzel-Instanz steht —
+ * `verify-silo-domain` fährt mit der Umgebung der Betreiber-App und nimmt
+ * Einzel-Instanz und Studio-Site als seine zwei Silos.
  *
  * NACHZÄHLEN BEI BRANDING.SUPPLY: vor und nach jedem Skript mit
  * `env: 'branding'` zählt der Läufer die Zeilen JEDER Tabelle und die Konten
@@ -347,6 +352,13 @@ export async function runCommand({ root, opts, state, stageEnv }) {
   const einzelPort = opts['einzel-port'] ? Number(opts['einzel-port']) : null
   /** @type {Record<string, string>} */
   let einzelEnv = {}
+  /**
+   * Wo die Einzel-Instanz steht — für JEDES Skript, nicht nur für `env:
+   * 'einzel'` (BT1 a): `verify-silo-domain` fährt mit der Umgebung der
+   * Betreiber-App und braucht die Einzel-Instanz als Silo dazu.
+   * @type {Record<string, string>}
+   */
+  let einzelVars = {}
   if (einzelPort) {
     const einzelPath = resolve(root, String(opts['env-einzel'] ?? 'apps/comments/.env'))
     if (!existsSync(einzelPath)) {
@@ -355,13 +367,13 @@ export async function runCommand({ root, opts, state, stageEnv }) {
     }
     einzelEnv = readEnvFile(einzelPath)
     assertTarget({ script: 'buehne run', endpoint: einzelEnv.NUXT_PUBLIC_APPWRITE_ENDPOINT, projectId: einzelEnv.NUXT_PUBLIC_APPWRITE_PROJECT_ID })
-    einzelEnv = {
-      ...einzelEnv,
+    einzelVars = {
       EINZEL_PORT: String(einzelPort),
       EINZEL_URL: `http://localhost:${einzelPort}`,
       // Manche Skripte lesen die Datei selbst (statt `--env-file`).
       EINZEL_ENV_FILE: einzelPath,
     }
+    einzelEnv = { ...einzelEnv, ...einzelVars }
   }
   // branding.supply: dieselbe Regel wie bei der Einzel-Instanz.
   const brandingPort = opts['branding-port'] ? Number(opts['branding-port']) : null
@@ -387,13 +399,15 @@ export async function runCommand({ root, opts, state, stageEnv }) {
   const portfolioPort = opts['portfolio-port'] ? Number(opts['portfolio-port']) : null
   /** @type {Record<string, string>} */
   let portfolioVars = {}
+  /** @type {Record<string, string>} */
+  let portfolioEnv = {}
   if (portfolioPort) {
     const portfolioPath = resolve(root, String(opts['env-portfolio'] ?? 'apps/portfolio/.env'))
     if (!existsSync(portfolioPath)) {
       console.error(`✗ --portfolio-port ist gesetzt, aber die Env-Datei fehlt: ${portfolioPath.replace(`${root}/`, '')}`)
       return 1
     }
-    const portfolioEnv = readEnvFile(portfolioPath)
+    portfolioEnv = readEnvFile(portfolioPath)
     assertTarget({ script: 'buehne run', endpoint: portfolioEnv.NUXT_PUBLIC_APPWRITE_ENDPOINT, projectId: portfolioEnv.NUXT_PUBLIC_APPWRITE_PROJECT_ID })
     portfolioVars = {
       PORTFOLIO_PORT: String(portfolioPort),
@@ -423,6 +437,8 @@ export async function runCommand({ root, opts, state, stageEnv }) {
     control: controlEnv,
     einzel: einzelEnv,
     branding: brandingEnv,
+    // Die Studio-Site als Silo-App (BT1 a, `verify-domain-settle`).
+    portfolio: portfolioEnv,
     keine: {},
   }
 
@@ -471,6 +487,7 @@ export async function runCommand({ root, opts, state, stageEnv }) {
       ...process.env,
       ...envFiles[entry.env ?? 'keine'],
       ...shared,
+      ...einzelVars,
       ...portfolioVars,
       BUEHNE_CLIENT_ADDRESS: clientAddress(runByte, index),
       ...(entry.vars ?? {}),

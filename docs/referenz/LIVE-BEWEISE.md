@@ -256,7 +256,7 @@ Production (`scripts/ops/verify-*.mjs`) stehen nicht hier, sondern in
 
 <!-- ERZEUGT:ANFANG — nicht von Hand ändern, `pnpm live-beweise` schreibt diesen Abschnitt -->
 
-87 Beweis-Skripte im Repo: 6 E2E-Lauf, 36 Bühne (jeder Lauf), 38 Bühne (nachts), 7 von Hand (Einteilung: `scripts/buehne/beweise.mjs`, Läufer: `pnpm buehne run`).
+87 Beweis-Skripte im Repo: 6 E2E-Lauf, 36 Bühne (jeder Lauf), 40 Bühne (nachts), 5 von Hand (Einteilung: `scripts/buehne/beweise.mjs`, Läufer: `pnpm buehne run`).
 
 | Skript | Beweist (erster Absatz seines Kopfes) | Läuft |
 | --- | --- | --- |
@@ -279,7 +279,7 @@ Production (`scripts/ops/verify-*.mjs`) stehen nicht hier, sondern in
 | `packages/control/scripts/verify-invite-requests.mjs` | Beweis für die Einladungs-Warteschlange (control-017). | Bühne (jeder Lauf) |
 | `packages/control/scripts/verify-invite-stock.mjs` | Beweis für Vorrat + Zuweisung MIT echter Betreiber-Session (control-017). | Bühne (jeder Lauf) |
 | `packages/control/scripts/verify-onboarding.mjs` | Beweis für O2 — die Provisionierungs-Route des Control Plane. | Bühne (jeder Lauf) |
-| `packages/control/scripts/verify-silo-domain.mjs` | Beweis: eigene Domains für SILO-Apps (control-036, 2026-08-07). | von Hand: Braucht drei eigens eingestellte Server: die Betreiber-App im Trockenlauf mit eigenem Namens-Server, die Einzel-Instanz mit Naht zum Control Plane und portfolio gegen eine tote Naht — der nächtliche Lauf startet keinen davon so. |
+| `packages/control/scripts/verify-silo-domain.mjs` | Beweis: eigene Domains für SILO-Apps (control-036, 2026-08-07). | Bühne (nachts), Einzel-Instanz |
 | `packages/core/scripts/verify-business-confirmation.mjs` | BEWEIS FÜR BS1 R1c — DIE UNTERNEHMER-BESTÄTIGUNG IST EINE TATSACHE AM KONTO, KEINE FORMULARVALIDIERUNG (Davids Entscheidung vom 2026-09-08: branding.supply nimmt nur Unternehmen und Selbstständige auf, B2B). | Bühne (nachts), branding.supply |
 | `packages/core/scripts/verify-geo-cities.mjs` | Beweis: der Orts-Picker im Profil — Suche, Länder-Filter und der Standort am KONTO (Mitglieder-Karte, Etappe 1). | Bühne (jeder Lauf) |
 | `packages/core/scripts/verify-handle-search-boundary.mjs` | Beweis: die Handle-Grenze einer Community hält — beim LESEN und beim NEHMEN. | Bühne (jeder Lauf) |
@@ -297,7 +297,7 @@ Production (`scripts/ops/verify-*.mjs`) stehen nicht hier, sondern in
 | `packages/courses/scripts/verify-manage-entrypoints.mjs` | F58-Beweis: Die Kurs-Verwaltung ist AUS DEM PRODUKT HERAUS erreichbar. | Bühne (nachts), Einzel-Instanz |
 | `packages/courses/scripts/verify-pool-isolation.mjs` | courses im Pool — LIVE-Isolationsbeweis über die ECHTE API (Muster events/verify-pool-isolation + events/verify-site-authz, zusammengelegt). | Bühne (nachts) |
 | `packages/courses/scripts/verify-silo-unchanged.mjs` | Silo-Gegenprobe: Kurse verhalten sich in apps/comments UNVERÄNDERT. | Bühne (nachts), Einzel-Instanz |
-| `packages/domains/scripts/verify-domain-settle.mjs` | Beweis: der LETZTE Schritt einer Silo-Freischaltung (F54-1, 2026-08-08). | von Hand: Braucht eine zweite Einzel-Instanz mit absichtlich beschnittenem Schlüssel und eigener Naht; die Einzel-Instanz des nächtlichen Laufs hat den vollen Schlüssel. |
+| `packages/domains/scripts/verify-domain-settle.mjs` | Beweis: der LETZTE Schritt einer Silo-Freischaltung (F54-1, 2026-08-08). | Bühne (nachts) |
 | `packages/events/scripts/verify-manage-entrypoints.mjs` | F58-Beweis: Die Termin-Verwaltung ist AUS DEM PRODUKT HERAUS erreichbar. | Bühne (nachts), Einzel-Instanz |
 | `packages/events/scripts/verify-paid-ticket.mjs` | DER GELDPFAD, gegen die ECHTE Instanz — Ticket ausstellen, wiederfinden, zusagen dürfen. | E2E-Lauf |
 | `packages/events/scripts/verify-pool-isolation.mjs` | events im Pool — LIVE-Isolationsbeweis über die ECHTE API (Muster comments/posts verify-pool-isolation + onboarding/verify-site-authz). | Bühne (nachts) |

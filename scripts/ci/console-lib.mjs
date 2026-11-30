@@ -43,6 +43,13 @@ export const CI_KEY_SCOPES = [
   'policies.read', 'policies.write',
 ]
 
+/**
+ * Die Projects-API für Web-Platforms (F45). Die Produktions-Schlüssel haben
+ * sie NICHT — der Fall, den `verify-domain-settle` misst; nur wer auf der
+ * Bühne eine Kundendomain wirklich eintragen soll, bekommt sie dazu.
+ */
+export const PLATFORM_SCOPES = ['platforms.read', 'platforms.write']
+
 function fail(step, status, json) {
   console.error(`✗ ${step} fehlgeschlagen (${status}): ${json?.message ?? ''}`)
   process.exit(1)
@@ -107,10 +114,15 @@ export async function openConsole(endpoint) {
      * `localhost`. Liefert das Geheimnis des Schlüssels — der Aufrufer
      * schreibt es in eine `.env`, nie in die Ausgabe.
      *
+     * `extraScopes` (BT1 a): Scopes ÜBER `CI_KEY_SCOPES` hinaus — nur die
+     * Einzel-Instanz der Bühne bekommt `PLATFORM_SCOPES`, damit sie eine
+     * Kundendomain als Web-Platform eintragen kann wie ein lokaler Schlüssel.
+     *
      * @param {string} projectId
+     * @param {{ extraScopes?: string[] }} [options]
      * @returns {Promise<string>}
      */
-    async provisionProject(projectId) {
+    async provisionProject(projectId, { extraScopes = [] } = {}) {
       // 4) Projekt mit fester ID
       {
         const { status, json } = await api('/projects', 'POST', {
@@ -127,11 +139,11 @@ export async function openConsole(endpoint) {
         const { status, json } = await api(`/projects/${projectId}/keys`, 'POST', {
           // Die Schlüssel-Id gilt für die ganze Instanz, nicht je Projekt — mit
           // einer festen Id scheiterte das zweite Projekt mit 409.
-          keyId: `ci-key-${projectId}`, name: 'ci-key', scopes: CI_KEY_SCOPES,
+          keyId: `ci-key-${projectId}`, name: 'ci-key', scopes: [...CI_KEY_SCOPES, ...extraScopes],
         })
         if (status !== 201) fail('API-Key', status, json)
         apiKey = json.secret
-        console.log(`✔ API-Key für '${projectId}' angelegt (${CI_KEY_SCOPES.length} Scopes)`)
+        console.log(`✔ API-Key für '${projectId}' angelegt (${CI_KEY_SCOPES.length + extraScopes.length} Scopes)`)
       }
 
       // 6) Web-Platform (localhost) — Realtime/Web-SDK-Origin
@@ -145,6 +157,22 @@ export async function openConsole(endpoint) {
       }
 
       return apiKey
+    },
+
+    /**
+     * Ein ZWEITER Schlüssel in einem schon angelegten Projekt, mit genau den
+     * genannten Scopes (BT1 a: die „Konsole" von `verify-domain-settle`, die
+     * Web-Platforms anlegen darf, während der Schlüssel der App es nicht darf).
+     *
+     * @param {string} projectId
+     * @param {{ keyId: string, name: string, scopes: string[] }} key
+     * @returns {Promise<string>}
+     */
+    async createKey(projectId, { keyId, name, scopes }) {
+      const { status, json } = await api(`/projects/${projectId}/keys`, 'POST', { keyId, name, scopes })
+      if (status !== 201) fail(`API-Key ${name}`, status, json)
+      console.log(`✔ API-Key '${name}' für '${projectId}' angelegt (${scopes.length} Scopes)`)
+      return json.secret
     },
   }
 }

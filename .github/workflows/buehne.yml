@@ -28,6 +28,13 @@
 # Sie startet im Hintergrund, während die übrigen Server hochfahren; ohne
 # Schlüssel für KI, Stripe oder Statistik.
 #
+# EIGENE DOMAINS FÜR SILO-APPS (seit 2026-11-30, BT1 a): nachts zeigt die Naht
+# der Einzel-Instanz auf die Betreiber-App (die im Trockenlauf mit eigenem
+# Namens-Server läuft), die der Studio-Site auf Port 3028 — dort hört nur das
+# Control-Plane-Double von `verify-domain-settle`, sonst ist sie tot. Damit
+# laufen `verify-silo-domain` und `verify-domain-settle` mit, ohne einen
+# weiteren Server (`scripts/ci/buehne-setup.mjs`).
+#
 # KEIN TOR FÜRS AUSLIEFERN: `deploy.yml` hört auf „Test" und „E2E (Appwrite)",
 # nicht auf diesen Lauf, und er ist keine Pflicht-Prüfung am Pull Request (das
 # wäre eine GitHub-Einstellung). Er läuft NEBEN den Pflicht-Prüfungen, ein
@@ -280,9 +287,19 @@ jobs:
       # läuft (Anmelden je Host, `verify-site-card`). Pull Requests und `main`
       # bleiben `off` wie Production heute. Runbook:
       # docs/runbooks/PK1-EINSCHALTEN.md.
+      # NACHTS läuft die Betreiber-App im TROCKENLAUF für eigene Domains und
+      # fragt einen eigenen Namens-Server (BT1 a, `verify-silo-domain`): ploi
+      # wird nie gerufen (die CI hat ohnehin keinen Schlüssel), und DNS-Fragen
+      # beantwortet der Stub, den das Skript auf 127.0.0.1:5355 startet —
+      # Namen unter `.localhost` verlassen den Runner nie. Außerhalb dieses
+      # Skripts hört dort niemand: eigene Domains prüft sonst kein Beweis.
       - name: Betreiber-App und Platform-Server starten
         run: |
-          (cd apps/control && nohup pnpm exec nuxi dev --port "$CONTROL_PORT" > "$RUNNER_TEMP/control.log" 2>&1 &)
+          if [ "$LAUF" = 'nacht' ]; then
+            (cd apps/control && NUXT_CUSTOM_DOMAIN_DRY_RUN=1 NUXT_CUSTOM_DOMAIN_DNS_SERVERS=127.0.0.1:5355 nohup pnpm exec nuxi dev --port "$CONTROL_PORT" > "$RUNNER_TEMP/control.log" 2>&1 &)
+          else
+            (cd apps/control && nohup pnpm exec nuxi dev --port "$CONTROL_PORT" > "$RUNNER_TEMP/control.log" 2>&1 &)
+          fi
           if [ "$LAUF" = 'nacht' ]; then
             SITE_CARD_KEY="$(openssl rand -base64 32)"
             echo "::add-mask::$SITE_CARD_KEY"
