@@ -2,7 +2,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { DependencyTicketResponse, SystemInfo } from '../../../shared/types/system'
 
-definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'system.manage', dashboardScope: 'operator' })
+definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'system.manage', dashboardScope: 'operator', controlApi: '/api/admin/system' })
 
 const { t, locale } = useI18n()
 const localePath = useLocalePath()

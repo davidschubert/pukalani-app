@@ -4,7 +4,7 @@ import type { AdminUserActivity, AdminUserComment, AdminUserDetailResponse } fro
 import { userActionErrorCode, userActionErrorKeys } from '../../../../shared/userActionErrors'
 import { USER_ACTIVITY_LIMIT, userActivityTextKey } from '../../../../shared/userActivity'
 
-definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'users.manage', dashboardScope: 'operator' })
+definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'users.manage', dashboardScope: 'operator', controlApi: '/api/admin/users' })
 
 const route = useRoute()
 const { t, te, locale } = useI18n()

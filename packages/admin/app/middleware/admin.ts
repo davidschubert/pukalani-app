@@ -76,5 +76,11 @@ declare module '#app' {
      * zusätzlich die Site-Rolle als Rechte-Quelle ab.
      */
     dashboardScope?: DashboardScope
+    /**
+     * Daten-Route einer Instanz-Seite (KH1). Auf dem Kontroll-Host antwortet
+     * die Seite nur, wenn diese Route in `controlApiPrefixes` steht —
+     * `packages/admin/shared/instancePages.ts`.
+     */
+    controlApi?: string
   }
 }

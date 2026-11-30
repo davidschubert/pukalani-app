@@ -12,7 +12,10 @@ paths:
   Weil dort NICHTS gescopt ist, lässt
   `core/server/middleware/01.control-center.ts` nur
   `pukalani.tenancy.controlApiPrefixes` zu — alles andere 404. Neuer Endpunkt
-  im Kundenbereich ⇒ Präfix bewusst eintragen.
+  im Kundenbereich ⇒ Präfix bewusst eintragen. Betreiber-Seite (`dashboardScope:
+  'operator'`) ⇒ `controlApi` in `definePageMeta`; dort erscheint sie nur, wenn
+  die Route freigegeben ist (`admin/shared/instancePages.ts`, KH1). `/api/admin/`
+  nie im Ganzen.
 - EINLADUNGS-LINK `<onboardingStartUrl>?code=…` (Vorgabe
   `https://account.pukalani.app`, gebaut in
   `control/server/utils/inviteMail.ts`) → die Startseite leitet mit Query auf
