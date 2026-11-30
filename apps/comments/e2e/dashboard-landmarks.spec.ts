@@ -155,6 +155,53 @@ test.describe('Dashboard: Hauptbereich, Sprunglink, Umschalter (Q09)', () => {
     expect(await page.evaluate(() => !!document.activeElement?.closest('main#dashboard-main'))).toBe(true)
   })
 
+  /**
+   * DER WETTLAUF AUS CW1 (f), ERZWUNGEN statt abgewartet. Die Statistik-Seite
+   * zeichnet auf dem Server das Lade-Gerüst. Startet ihre Abfrage schon
+   * während des Hydrierens, kann die Antwort vor dem Ende ankommen, und der
+   * Browser zeichnet dann einen anderen Zweig (2026-11-21, 1 von 104 Läufen:
+   * Server Gerüst, Browser „nicht aktiv“). Ob die Antwort rechtzeitig kommt,
+   * ist Zufall. Ob die Abfrage zu früh STARTET, ist es nicht. Deshalb misst
+   * der Fall den Start: ein Init-Skript notiert bei jedem Aufruf, ob die
+   * Wurzel der Seite schon hydriert ist (`__vnode`, nur im Dev-Build, wie
+   * `support/hydration.ts`).
+   *
+   * GEGENPROBE (2026-11-30, gegen die Seite im Stand `121276a3`, also mit
+   * `watch(planOk, …, { immediate: true })` im Aufbau): rot mit `[false]`.
+   * Lokal kam die Antwort dort bei jedem Laden vor dem Ende des Hydrierens an,
+   * und die Konsole meldete dieselbe Abweichung wie der rote CI-Lauf.
+   */
+  test('Statistik fragt erst nach dem Hydrieren (CW1 f)', async ({ page, context, baseURL }) => {
+    test.setTimeout(240_000)
+    await signIn(context, baseURL!)
+    await page.addInitScript(() => {
+      const calls: boolean[] = []
+      ;(window as unknown as { __statsCalls: boolean[] }).__statsCalls = calls
+      const original = window.fetch.bind(window)
+      window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+        if (url.includes('/api/analytics/stats')) {
+          const root = document.querySelector('[data-analytics-stats-page]') as (Element & { __vnode?: unknown }) | null
+          calls.push(Boolean(root && root.__vnode !== undefined))
+        }
+        return original(input, init)
+      }
+    })
+
+    // Mit Wiederholung: der Dev-Server lädt eine Seite nach dem ersten
+    // Bündeln einmal neu (wie `support/hydration.ts`); gezählt wird der Lauf,
+    // der zu Ende kommt.
+    let calls: boolean[] = []
+    await expect(async () => {
+      await page.goto('/dashboard/community/statistics')
+      await page.waitForFunction(() => ((window as unknown as { __statsCalls?: boolean[] }).__statsCalls ?? []).length > 0, null, { timeout: 60_000 })
+      await page.waitForLoadState('networkidle', { timeout: 30_000 })
+      calls = await page.evaluate(() => (window as unknown as { __statsCalls: boolean[] }).__statsCalls)
+    }).toPass({ timeout: 150_000 })
+
+    expect(calls, 'jede Abfrage der Statistik startet erst, wenn die Seite hydriert ist').not.toContain(false)
+  })
+
   test('Umschalter der Seitenleiste sagt seinen Zustand', async ({ page, context, baseURL }) => {
     await signIn(context, baseURL!)
     await page.goto('/dashboard')
