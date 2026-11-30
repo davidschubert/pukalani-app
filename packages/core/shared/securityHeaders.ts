@@ -108,6 +108,25 @@ function scriptCspTail(): string {
   return `object-src 'none'; base-uri 'self'; report-uri ${CSP_REPORT_PATH}`
 }
 
+/**
+ * WEBASSEMBLY ÜBERSETZEN DÜRFEN (SE1 a, seit 2026-11-30), je App ein Schalter
+ * (`pukalani.csp.wasm`, Core-Vorgabe AUS). Gesetzt NUR, wo eine Funktion im
+ * Browser nachweislich WebAssembly übersetzt — heute die Hilfe: Nuxt Content
+ * fragt dort Navigation, Seiten und Suche aus einer SQLite-Datenbank im
+ * Browser ab (`@sqlite.org/sqlite-wasm`, `WebAssembly.instantiate`), und
+ * einen Schalter gegen diese Browser-Datenbank hat das Modul nicht.
+ *
+ * Bewusst `'wasm-unsafe-eval'` und NIE `'unsafe-eval'`: es erlaubt nur das
+ * Übersetzen von WebAssembly, kein `eval`/`new Function` für JavaScript.
+ */
+export interface ScriptCspOptions {
+  wasm?: boolean
+}
+
+function scriptSrcExtras(options: ScriptCspOptions): string[] {
+  return options.wasm ? ["'wasm-unsafe-eval'"] : []
+}
+
 function safeOrigins(extraScriptOrigins: string[]): string[] {
   return [...new Set(extraScriptOrigins.filter(o => SAFE_ORIGIN.test(o)))]
 }
@@ -131,8 +150,8 @@ function safeOrigins(extraScriptOrigins: string[]): string[] {
  * nicht `report-to`: es braucht keine zweite Kopfzeile, und jeder Browser
  * versteht es.
  */
-export function scriptCspReportOnly(extraScriptOrigins: string[]): string {
-  const scriptSrc = ["'self'", "'unsafe-inline'", ...safeOrigins(extraScriptOrigins)].join(' ')
+export function scriptCspReportOnly(extraScriptOrigins: string[], options: ScriptCspOptions = {}): string {
+  const scriptSrc = ["'self'", "'unsafe-inline'", ...scriptSrcExtras(options), ...safeOrigins(extraScriptOrigins)].join(' ')
   return `script-src ${scriptSrc}; ${scriptCspTail()}`
 }
 
@@ -148,9 +167,9 @@ export function scriptCspReportOnly(extraScriptOrigins: string[]): string {
  * Steht als ZWEITE Anweisung neben `frame-ancestors` in derselben Kopfzeile
  * (`applyDocumentSecurityHeaders`) — eine Kopfzeile, nicht zwei.
  */
-export function scriptCspEnforce(extraScriptOrigins: string[], nonce: string): string {
+export function scriptCspEnforce(extraScriptOrigins: string[], nonce: string, options: ScriptCspOptions = {}): string {
   if (!CSP_NONCE.test(nonce)) throw new Error('scriptCspEnforce: Nonce hat nicht die erwartete Form')
-  const scriptSrc = ["'self'", `'nonce-${nonce}'`, ...safeOrigins(extraScriptOrigins)].join(' ')
+  const scriptSrc = ["'self'", `'nonce-${nonce}'`, ...scriptSrcExtras(options), ...safeOrigins(extraScriptOrigins)].join(' ')
   return `script-src ${scriptSrc}; ${scriptCspTail()}`
 }
 
