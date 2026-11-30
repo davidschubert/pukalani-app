@@ -87,6 +87,21 @@ Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
   (Modus ohne Browser-Tests): seit dem 20.11. 229 + 142 grün, 3 rot (alle am
   21.11.), der Rest abgebrochen. Rohzählung: `gh run list --workflow
   buehne.yml --limit 400`.
+  **Beobachtet am 2026-11-30 (BT1 a Silo-Domains):** in drei Nacht-Läufen
+  starben die Browser-Tests mitten im Lauf von außen (SIGTERM, Exit 143 bzw.
+  „cancelled"), danach wurden selbst die `always()`-Schritte (Abbauen,
+  Protokolle) übersprungen; zweimal hing der Runner bis zur 60-min-Grenze in
+  „Complete job" und GitHub verwarf das Protokoll. Betroffen: `main`
+  2026-11-28 (46094635620, Beweise grün) und zwei Läufe auf dem Zweig von
+  BT1 a (46332596982, 46339151159). Kein Abbruch im Workflow, keine zweite
+  Ausführung derselben Ref, niemand hat abgebrochen. Ursache offen — für die
+  Entscheidung in (c) zählen solche Nächte weder für noch gegen das Programm.
+  Im dritten Lauf auf dem Zweig (46343334127: alle 76 Beweise grün) war
+  `apps/comments/e2e/community-removed.spec.ts:74` rot: `page.goto` auf
+  `/discussions` endete mit `net::ERR_ABORTED`, weil die Umleitung auf
+  `/removed` den Aufruf unterbricht — ein Wettlauf im Test, nicht im
+  Produkt (Pool, von BT1 a nicht berührt; auf `main` in derselben Nacht grün).
+  Nächster Schritt: dort nur bis `commit` laden und am Element warten.
 - **(d) erledigt am 2026-11-28** (COMPLETE „BT1 (a) Studio-Site, (d)"):
   `networkidle` in den Erwähnungs-Beweisen ersetzt; `verify-custom-domain`
   steht unter (a); der einmalige Exit 141 von `rollbackScript.test.ts` ist
