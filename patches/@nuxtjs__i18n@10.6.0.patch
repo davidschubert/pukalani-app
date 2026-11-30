@@ -1,0 +1,19 @@
+diff --git a/dist/runtime/server/context.js b/dist/runtime/server/context.js
+index 2af1097..6fbe835 100644
+--- a/dist/runtime/server/context.js
++++ b/dist/runtime/server/context.js
+@@ -1,4 +1,3 @@
+-import { deepCopy } from "@intlify/shared";
+ import { getRequestURL } from "h3";
+ import { setupVueI18nOptions } from "../shared/vue-i18n.js";
+ import { useRuntimeI18n } from "../shared/utils.js";
+@@ -48,9 +47,6 @@ export function createI18nContext() {
+     },
+     async loadMessages(locale) {
+       const messages = await getMergedMessages(locale, this.localeConfigs?.[locale]?.fallbacks ?? []) ?? {};
+-      if (__I18N_PRELOAD__) {
+-        deepCopy(messages, this.messages);
+-      }
+       return this.vueI18nOptions?.flatJson ? cloneDeep(messages) : messages;
+     }
+   };
