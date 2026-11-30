@@ -11,16 +11,25 @@ der Skript-Regel samt Zahl im täglichen Blick, die tote Erinnerungs-Route,
 das Zähl-Skript für umgelaufene Logs, die eigene Domain für Stripe-Rückwege
 und den Link im Kommentar-Bereich.
 
-- **(a) Skript-Regel (CSP) scharf stellen.** Die Regel beobachtet weiter nur.
-  Nächste Schritte, in dieser Reihenfolge: (1) eine Woche lang im täglichen
-  Blick die Zahl „Skript-Regel" je App lesen und jeden Bericht ansehen
-  (`grep '"event":"csp.report"'` im Fehler-Log der App) — jede bekannte
-  fremde Quelle gehört in `knownScriptOrigins()`; (2) Nonces statt
-  `'unsafe-inline'`, weiter beobachtend — mit Absicht erst danach: mit Nonces
-  meldet der Browser auch jedes Skript, das eine Erweiterung direkt in die
-  Seite schreibt, als `inline` ohne erkennbare Quelle, und das begrübe die
-  erste Messung; (3) scharf stellen, wenn eine Woche keinen echten Verstoß
-  zeigt (Davids Entscheidung). Nicht geprüft: Firefox und Safari.
+- **(a) Skript-Regel (CSP): drei Apps scharf, drei beobachten weiter.**
+  Seit dem 2026-11-30 SCHARF mit Nonce auf `portfolio`, `control` und
+  `branding` (COMPLETE „SE1 a"). Beobachtend (`'unsafe-inline'`, nur Meldung)
+  bleiben drei Apps, jede mit Grund in ihrer `app.config.ts`:
+  | App (Host) | Zahl „Skript-Regel" je Tag, 18.11.–29.11. | Warum nicht scharf |
+  | --- | --- | --- |
+  | marketing (pukalani.app) | 0, 4, 0, 5, 4, 9, 1, 1, 1, 1, 0, 1 | fast jeden Tag Berichte, Quelle ungeklärt; die Site liegt hinter Cloudflare, das selbst Skripte einfügen kann |
+  | help (help.pukalani.app) | 0, 6, 0–6, 11, 5, dann 7 Tage 0 | Spitze am 19.–22.11., Quelle ungeklärt — eine selten benutzte Funktion, die die scharfe Regel bräche, sähe genau so aus |
+  | platform (platform.pukalani.app) | 1 am 22.11., sonst 0 | Quelle ungeklärt; die App bedient jede Community im Pool, eine falsche Sperre träfe Kundschaft |
+  Gelesen aus den täglichen Läufen des Wächters (Schritt „In die App
+  hinein", Zeitfenster 25 h); Berichte aus Browser-Erweiterungen zählen dort
+  schon nicht mit. WAS FEHLT: die Quelle je Bericht steht nur im Fehler-Log
+  der App (`grep '"event":"csp.report"'` auf dem App-Server) — das braucht
+  Davids Zugang. **Nächster Schritt:** David liest die Zeilen der drei Apps;
+  eine bekannte fremde Quelle gehört in `knownScriptOrigins()`, eine
+  Erweiterung oder Cloudflare-Einfügung ist Rauschen. Danach je App die Zeile
+  `csp: { scripts: 'report-only' }` löschen, Beweis wie in COMPLETE „SE1 a"
+  (Build, Startseite, Login, ein Dashboard bzw. Hilfe-Suche). Nicht geprüft:
+  Firefox und Safari.
 - **(b) HSTS auch für Unter-Adressen.** Gesendet wird ein Jahr, je Host, ohne
   `includeSubDomains`. Für `pukalani.app` ginge der Zusatz erst, wenn JEDE
   Unter-Adresse der Zone sicher per HTTPS antwortet (auch die, die nicht diese
