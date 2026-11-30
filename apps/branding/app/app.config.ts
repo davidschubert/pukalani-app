@@ -320,7 +320,7 @@ export default defineAppConfig({
        * dass das kein fertiger Text ist, sagt `pukalani.pages.draftNotice`
        * unten, nicht ein fehlender Link.
        */
-      legalLinks: { imprint: '/imprint', privacy: '/privacy', terms: '/terms' },
+      legalLinks: { imprint: '/imprint', privacy: '/privacy', terms: '/terms', withdrawal: '/withdrawal' },
     },
     /**
      * „Anmelden mit Google" (Davids Auftrag 2026-09-03). Das ist der
@@ -436,21 +436,16 @@ export default defineAppConfig({
     },
 
     /**
-     * `privacy` STEHT SEIT DEM 2026-11-12 NICHT MEHR IN DIESER LISTE (Davids
-     * Entscheidung): die Seite trägt kein Gerüst mehr, sondern die vorläufige
-     * Fassung aus `scripts/legalPrivacyInterim.ts` — einen Text, der sagt, was
-     * heute geschieht. Der Kasten dieser Ansage sagt das Gegenteil („hier
-     * steht nichts, worauf du dich verlassen kannst") und setzt `noindex`;
-     * beides passt zu einem Gerüst, nicht zu diesem Text. Dass er VORLÄUFIG
-     * ist, sagt er selbst, im ersten Block und mit Datum.
-     *
-     * REIHENFOLGE BEIM AUSROLLEN: erst dieser Stand live, dann der Text
-     * (`seed:legal --replace-scaffold=privacy`). Andersherum stünde der neue
-     * Text kurz unter dem alten Kasten. Impressum und AGB bleiben Gerüst und
-     * bleiben hier.
+     * ALLE VIER RECHTSSEITEN SEIT DEM 2026-12-01: Impressum, Datenschutz, AGB
+     * und Widerruf tragen Davids Entwürfe zur anwaltlichen Prüfung
+     * (`apps/branding/legal/`, eingespielt über `scripts/seed-legal-pages.ts`).
+     * Der Kasten dieser Ansage und `noindex` gehören zu einem Entwurf; sie
+     * fallen weg, wenn der Anwalt die Texte freigegeben hat (BS1 R3).
+     * `privacy` stand vom 2026-11-12 bis dahin NICHT in der Liste — die
+     * vorläufige Fassung sagte selbst, dass sie vorläufig ist.
      */
     pages: {
-      draftNotice: ['imprint', 'terms'],
+      draftNotice: ['imprint', 'privacy', 'terms', 'withdrawal'],
     },
     /**
      * DER MARKTVERGLEICH GEHÖRT AUF DIESE SITE — ANGESCHALTET SEIT 2026-09-06
