@@ -161,7 +161,7 @@
       "saved": "KI-Modell gespeichert: {model}",
       "savedHint": "Jede neue KI-Triage läuft ab sofort über dieses Modell.",
       "invalid": "Speichern fehlgeschlagen — Modell-Id im Format vendor/model?",
-      "invalidHint": "Anbieter und Modell, getrennt durch einen Schrägstrich — z. B. anthropic/claude-haiku-4.5. Bis dahin bleibt das bisherige Modell aktiv.",
+      "invalidHint": "Anbieter und Modell, getrennt durch einen Schrägstrich — z. B. anthropic/claude-haiku-5.5. Bis dahin bleibt das bisherige Modell aktiv.",
       "loadFailed": "Die Board-Einstellungen konnten nicht geladen werden. Öffne sie noch einmal — hilft das nicht, lade die Seite neu (deine Sitzung könnte abgelaufen sein).",
       "aiDisabled": "Die KI-Triage ist in dieser App nicht aktiviert (pukalani.tickets.ai).",
       "readOnly": "Nur der Betreiber kann das Modell umstellen",

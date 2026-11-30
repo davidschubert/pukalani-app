@@ -35,7 +35,10 @@ const saving = ref(false)
 // sieben keinen dieser Orte haben (gemessen an der öffentlichen
 // Endpunkt-Auskunft des Vermittlers) — eine Auswahl, die beim Speichern
 // immer abgelehnt wird, ist keine. Ein eingetipptes Modell wird ebenso geprüft.
+// Haiku 5.5 vorn (KM1 c, 2026-11-30): gemessen, rund ein Siebtel der Kosten,
+// „Denken aus" kommt am Modell mit (`AI_TEXT_MODELS_REASONING_OFF`).
 const KNOWN_MODELS = [
+  'anthropic/claude-haiku-5.5',
   'anthropic/claude-haiku-4.5',
   'anthropic/claude-sonnet-4.5',
 ]

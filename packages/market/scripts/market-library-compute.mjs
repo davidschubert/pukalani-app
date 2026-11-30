@@ -160,15 +160,15 @@ const CHECK_TIMEOUT_MS = 10_000
 /**
  * DIE KOSTENSCHÄTZUNG (Anzeige vor `--compute`, keine Abrechnung).
  *
- * Modell: `anthropic/claude-haiku-4.5` — die Stufe-1-Wahl des Wizards und der
+ * Modell: `anthropic/claude-haiku-5.5` — die Stufe-1-Wahl des Wizards und der
  * Default der Extraktion (`pukalani.brand.ai.reviewModel`,
- * `server/utils/marketAi.ts`). Die Preise sind der Stand vom 2026-09-05 in
- * US-Dollar je Million Token und stehen hier als ZAHL, damit die Schätzung
+ * `server/utils/marketAi.ts`, seit KM1 c). Die Preise sind der Stand vom
+ * 2026-11-22 (Europa-Endpunkte des Vermittlers) in US-Dollar je Million Token und stehen hier als ZAHL, damit die Schätzung
  * nachrechenbar ist — sie sind KEINE Zusage des Anbieters und gehören vor
  * jedem grösseren Lauf nachgesehen.
  */
-const PRICE_INPUT_PER_MTOK = 1.0
-const PRICE_OUTPUT_PER_MTOK = 5.0
+const PRICE_INPUT_PER_MTOK = 0.11
+const PRICE_OUTPUT_PER_MTOK = 0.55
 /** Grobe Umrechnung Zeichen → Token. Für eine Schätzung genau genug. */
 const CHARS_PER_TOKEN = 4
 /** Was der Extraktions-Prompt selbst wiegt (Anweisung + Feld-Beschreibung). */
@@ -552,8 +552,8 @@ function estimate(brandCount) {
 function printEstimate(brandCount) {
   const cost = estimate(brandCount)
   console.log('\nKOSTENSCHÄTZUNG (Anzeige, keine Abrechnung)')
-  console.log(`  Modell (Default der Extraktion):  anthropic/claude-haiku-4.5`)
-  console.log(`  Preise (Stand 2026-09-05):        $${PRICE_INPUT_PER_MTOK}/M ein · $${PRICE_OUTPUT_PER_MTOK}/M aus`)
+  console.log(`  Modell (Default der Extraktion):  anthropic/claude-haiku-5.5`)
+  console.log(`  Preise (Stand 2026-11-22):        $${PRICE_INPUT_PER_MTOK}/M ein · $${PRICE_OUTPUT_PER_MTOK}/M aus`)
   console.log(`  Zeichen je Marke (Deckel):        ${cost.charsPerBrand.toLocaleString('de-DE')}`)
   console.log(`  Token je Marke:                   ~${cost.inputTokens.toLocaleString('de-DE')} ein · ~${cost.outputTokens.toLocaleString('de-DE')} aus`)
   console.log(`  Je Marke:                         ~$${cost.perBrandUsd.toFixed(3)}`)

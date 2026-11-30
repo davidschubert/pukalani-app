@@ -3,7 +3,7 @@
  * Plan: docs/plans/KI-TEXTMODELL-WECHSEL.md
  *
  * ── WAS DAS SKRIPT TUT ───────────────────────────────────────────────────
- * Es stellt fünf Text-Aufgaben der App mit einer festen, ERFUNDENEN
+ * Es stellt sechs Text-Aufgaben der App mit einer festen, ERFUNDENEN
  * Beispiel-Eingabe nach (keine Kundendaten) und lässt jede mit dem heutigen
  * und dem Kandidaten-Modell laufen. Prompt, `temperature`, `max_tokens` und
  * die Prüfung der Antwort kommen aus dem ECHTEN Code (per jiti geladen), nicht
@@ -101,6 +101,9 @@ const { clampBrandMarkBrief } = await load('packages/brand/shared/brandDesignMar
 const { BRAND_DNA_DIMENSIONS } = await load('packages/brand/shared/brandDesignVocab.ts')
 const insightsPrompts = await load('packages/insights/shared/insightsPrompts.ts')
 const { insightsDraftMaxTokens } = await load('packages/insights/shared/insightsDraftBudget.ts')
+const { BRAND_REVIEW_MAX_TOKENS, brandReviewPrompt, brandReviewSystemPrompt } = await load('packages/brand/server/utils/reviewPrompt.ts')
+const { createBrandSessionReviewSchema } = await load('packages/brand/schemas/brandReview.ts')
+const { slotById } = await load('packages/brand/shared/slotRegistry.ts')
 
 // ── Die erfundenen Beispiel-Eingaben ───────────────────────────────────────
 // Eine Bäckerei, die es nicht gibt, und eine Marke „Musterwerk", die es nicht gibt.
@@ -212,6 +215,50 @@ const TASKS = [
       return note.de && note.en ? { ok: true, note: `${note.de.length}/${note.en.length} Zeichen` } : { ok: false, note: 'de oder en leer' }
     },
     canned: () => ({ de: 'Jahreszahl ergänzt.', en: 'Added the year.' }),
+  },
+  {
+    // KM1 c (2026-11-30): die Stufe 1 der Marken-Review (`reviewModel`). Der
+    // Wert ist ABSICHTLICH schwach (eine Floskel statt eines Purpose) — ein
+    // ehrliches Urteil heißt `goalReached: false`. Weil `temperature: 0` beim
+    // neuen Modell still wegfällt, zählt hier auch, ob das Urteil über die
+    // Läufe gleich bleibt (Spalte „Notiz": Urteil und Zahl der Befunde).
+    id: 'brand-review',
+    label: 'Marke: Review Stufe 1',
+    system: brandReviewSystemPrompt(),
+    prompt: () => {
+      const session = slotById('b.purpose')
+      return brandReviewPrompt({
+        mode: 'session',
+        stepKey: 'pvm',
+        session: {
+          id: session.id,
+          label: 'Purpose',
+          goal: session.goal,
+          quality: session.quality,
+          antiPatterns: session.antiPatterns,
+          form: session.form,
+          invariants: session.invariants,
+        },
+        value: 'Wir wollen die beste Bäckerei sein und unsere Kunden glücklich machen.',
+        history: [
+          { role: 'user', body: 'Wir backen seit 2019 Brot mit langer Teigführung, damit es eine Woche hält.' },
+          { role: 'assistant', body: 'Was soll anders sein, weil es euch gibt?' },
+          { role: 'user', body: 'Dass weniger Brot weggeworfen wird.' },
+        ],
+        document: FOUNDATION.map((entry, index) => ({ slotId: `x.${index}`, label: entry.label, value: entry.value })),
+        chapter: [],
+        notes: [],
+        openSessions: [{ id: 'b.vision', label: 'Vision' }, { id: 'b.mission', label: 'Mission' }],
+      })
+    },
+    temperature: 0, // brandReview.ts runStageCall
+    maxTokens: BRAND_REVIEW_MAX_TOKENS,
+    check(value) {
+      const parsed = createBrandSessionReviewSchema('session').safeParse(value)
+      if (!parsed.success) return { ok: false, note: parsed.error.issues.map(issue => issue.path.join('.') || issue.message).join(', ') }
+      return { ok: true, note: `goalReached=${parsed.data.goalReached}, ${parsed.data.findings.length} Befunde, ${parsed.data.missing.length} fehlt` }
+    },
+    canned: () => ({ goalReached: false, missing: ['Wirkung für andere'], notes: [], findings: [], nextSession: 'b.vision' }),
   },
 ]
 

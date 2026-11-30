@@ -345,22 +345,26 @@ export default defineAppConfig({
        * der teure Blick soll derselbe sein, der auch die Entwürfe schreibt
        * (`getEffectiveAiConfig()`: app_config.aiModel > pukalani.ai.model).
        *
-       * ── WARUM DER DEFAULT DERSELBE STRING IST WIE DER CORE-DEFAULT ──────
-       * `anthropic/claude-haiku-4.5` ist das EINZIGE Modell, das dieses
-       * Projekt je durch die ZDR-Bedingungen des Wizards geschickt hat
-       * (`BRAND_PROVIDER_ROUTING`: zdr, dataCollection deny, keine
-       * Ausweich-Anbieter) — und damit das einzige, von dem wir wissen, dass
-       * es unter ihnen erreichbar ist. Ein billigeres Modell hier
-       * hineinzuschreiben, ohne es gegen diese Bedingungen geprüft zu haben,
-       * wäre eine Behauptung: „allowFallbacks: false" macht daraus keinen
-       * langsameren Lauf, sondern gar keinen.
+       * ── WARUM HAIKU 5.5 (KM1 c, 2026-11-30) ─────────────────────────────
+       * Ein Modell gehört hier nur hinein, wenn es unter den Bedingungen des
+       * Wizards GEMESSEN ist (`BRAND_PROVIDER_ROUTING`: zdr, dataCollection
+       * deny, keine Ausweich-Anbieter) — „allowFallbacks: false" macht aus
+       * einem ungeprüften Modell keinen langsameren Lauf, sondern gar keinen.
+       * Haiku 5.5 ist gemessen: `scripts/ki-modell-probe.mjs --only
+       * brand-review` 5/5 bestanden, dasselbe Urteil wie Haiku 4.5 in jedem
+       * Lauf, sauberes JSON ohne Reparatur, rund ein Siebtel der Kosten
+       * (`docs/plans/KI-TEXTMODELL-WECHSEL.md`). „Denken aus" kommt am Modell
+       * mit (`AI_TEXT_MODELS_REASONING_OFF`), `temperature: 0` lässt der
+       * Vermittler bei diesem Modell still fallen. Rückweg: hier wieder
+       * `anthropic/claude-haiku-4.5`, ausliefern. Der Marktvergleich erbt
+       * den Wert für seine Extraktion (`market/server/utils/marketAi.ts`).
        *
        * Der Schlüssel steht trotzdem GETRENNT da und zeigt nicht einfach auf
        * die George-Kette: hebt der Betreiber `app_config.aiModel` auf ein
        * teures Modell an (weil Georges Entwürfe besser werden sollen), bleibt
        * Stufe 1 hier stehen, wo sie steht. Genau dafür ist die Trennung da.
        */
-      ai: { reviewModel: 'anthropic/claude-haiku-4.5' },
+      ai: { reviewModel: 'anthropic/claude-haiku-5.5' },
       /**
        * WOHIN DIE WARTELISTE MELDET — die Adresse des Betreibers, an die
        * `POST /api/brand/waitlist` eine neue Anfrage schickt.
