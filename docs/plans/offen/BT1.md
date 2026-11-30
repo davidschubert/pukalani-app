@@ -53,12 +53,25 @@ Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
   (COMPLETE „N14"; die drei Apps haben seitdem eine eigene Test-Einrichtung).
   Jeder Layer steht in `ZERO_BACKLOG_LAYERS`; eine neue Route ohne Test ist
   rot.
-- **(c) Bühnen-Lauf als Pflicht: im Dezember neu entscheiden.** Entschieden
-  am 2026-11-17 (DECISION-LOG): Der Lauf „Bühne (Kundenpfad)" bleibt vorerst
-  ein Hinweis — er hält weder das Zusammenführen noch das Ausliefern auf und
-  öffnet auf `main` und nachts ein Issue, wenn er rot ist. Ab dem 2026-12-01
-  nachsehen: Wie oft war er rot, und wie oft lag es am Skript statt am
-  Programm? Danach David erneut fragen. Ebenfalls entschieden: GitHub
+- **(c) Bühnen-Lauf als Pflicht: entschieden am 2026-11-30 — Pflicht.**
+  Davids Antwort auf „Soll der Bühnen-Lauf ein Pflicht-Check werden, der
+  Mergen und Ausliefern aufhält?": „Jetzt Pflicht" (DECISION-LOG). Gebaut
+  am 2026-11-30 (COMPLETE „BT1 (c) Bühne ist Pflicht"): `deploy.yml` liefert
+  erst aus, wenn auch die Bühne für den Commit grün ist; der Job `buehne`
+  meldet an jedem Pull Request ein Ergebnis. Offen nur noch: den Check
+  `buehne` im Ruleset „main: Pruefungen gruen vor dem Zusammenfuehren"
+  eintragen (Leitstand, GitHub-Einstellung).
+  **Bricht der Runner ab** („The runner has received a shutdown signal", vor
+  allem auf AWS; der Lauf endet rot oder „cancelled", ohne dass ein Beweis
+  rot war): am Pull Request den Lauf neu starten (macht der Leitstand). Auf
+  `main` NIE einen Lauf neu starten — ist der Commit noch die Spitze von
+  `main`, `gh workflow run buehne.yml --ref main` (ein NEUER Lauf, der Deploy
+  zählt ihn und liefert bei Grün von selbst aus); ist `main` schon weiter,
+  bringt der neuere Commit seine Bühne und sein Ausliefern mit. Runbook:
+  `docs/runbooks/PRODUKTIONS-ALARM.md` § 1b.
+  Vorher entschieden am 2026-11-17 (DECISION-LOG): der Lauf blieb zwei
+  Wochen ein Hinweis, um zu zählen, wie oft er am Skript statt am Programm
+  rot war (Zählung unten). Ebenfalls entschieden: GitHub
   erzwingt nicht, dass ein Zweig vor dem Zusammenführen aktuell ist; die
   Sitzungen testen selbst gegen den neuesten Stand (CLAUDE.md, Abschnitt Git).
   Der nächtliche Lauf dauert rund 32 Minuten (gemessen am 2026-11-19 mit 67

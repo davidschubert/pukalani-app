@@ -259,10 +259,11 @@ zusammen rot machen. Deshalb direkt vor `gh pr merge`: `git fetch`,
 erst dann zusammenführen. Die Frage „läuft gerade ein Ausliefern?" und der
 Merge stehen in ZWEI Befehlen.
 
-NACH JEDEM main-PUSH: vier Checks (Test/Lint/Typecheck/E2E) — ALLE VIER müssen
-grün sein, sonst wird nicht ausgeliefert (P07). Der Deploy feuert per
-workflow_run auf Test UND E2E, startet also ZWEIMAL — einer der Läufe endet
-per Concurrency „cancelled", das ist KEIN Fehler. Wird eine rote Prüfung per
+NACH JEDEM main-PUSH: fünf Checks (Test/Lint/Typecheck/E2E/Bühne) — ALLE
+FÜNF müssen grün sein, sonst wird nicht ausgeliefert (P07, BT1 c). Der Deploy
+feuert per workflow_run auf Test, E2E UND Bühne, startet also DREIMAL —
+„cancelled" ist KEIN Fehler. Die Bühne auf `main` NIE neu starten
+(Runner-Abbruch: `docs/runbooks/PRODUKTIONS-ALARM.md` § 1b). Wird eine rote Prüfung per
 Re-run grün, feuert der Deploy VON SELBST — für den Commit DIESES Laufs. Eine
 rote Prüfung deshalb nur neu starten, solange ihr Commit die Spitze von `main`
 ist; nach jedem Re-run den Live-Build mit der Spitze von `main` vergleichen.
@@ -276,8 +277,8 @@ Ja: `pnpm migrate --app <app> --env <datei> --only <layer>-<NNN> --prod`
 (erst `--dry-run`); neue Migration ⇒ Import-Zeile der Ziel-Prüfung und
 `schema` im `product.manifest.ts` (`.claude/rules/appwrite-migrationen.md`). Ein späterer
 Deploy ohne App-Änderung überspringt und lässt den SHA des Vorgängers stehen.
-Die Prüf-Jobs `test`, `lint`, `secrets`, `typecheck` und `e2e` sind bei GitHub
-PFLICHT für `main` (P08, Davids Entscheidung): ein Pull Request lässt sich
+Die Prüf-Jobs `test`, `lint`, `secrets`, `typecheck`, `e2e`, `page-weight`
+und `buehne` sind bei GitHub PFLICHT für `main` (P08, BT1 c; Davids Entscheidung): ein Pull Request lässt sich
 erst zusammenführen, wenn alle grün sind. Der direkte Push bleibt als
 Notausgang für den Besitzer; `gh pr merge --admin` ist derselbe Notausgang und
 nie der Normalweg. Fremde Actions laufen nur über einen Commit

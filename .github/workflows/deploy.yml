@@ -7,8 +7,8 @@
 # frühere RAM-Regel (nie zwei Nuxt-Builds parallel, OOM-Kill 137, 3584-MB-
 # Heap für platform) betrifft nur noch den ploi-Webhook-FALLBACK (s. u.).
 #
-# Liefert NUR aus, wenn Test, Lint, Typecheck UND E2E für denselben Commit
-# auf main grün sind. Seit 2026-11-13 ersetzt das den Beschluss A.10 #9
+# Liefert NUR aus, wenn Test, Lint, Typecheck, E2E UND die Bühne für denselben
+# Commit auf main grün sind (die Bühne seit 2026-11-30, BT1 c). Seit 2026-11-13 ersetzt das den Beschluss A.10 #9
 # („lint/typecheck bleiben Warnlampen"; Davids Entscheidung 2026-11-12,
 # DECISION-LOG): im Lint-Lauf fahren inzwischen die Wächter des Projekts
 # (Manifeste, Datentür-Regel, eine Kopie je Kernabhängigkeit, …) — eine
@@ -61,20 +61,26 @@
 name: Deploy
 
 on:
-  # Feuert, wenn Test ODER E2E fertig ist — deployt aber erst, wenn ALLE VIER
-  # Prüfungen (Test, Lint, Typecheck, E2E) für denselben Commit grün sind
-  # (Vorprüfung im Job `gate`). Vorher hing der Deploy nur an `Test`: am
+  # Feuert, wenn Test, E2E ODER die Bühne fertig ist — deployt aber erst, wenn
+  # ALLE FÜNF Prüfungen (Test, Lint, Typecheck, E2E, Bühne) für denselben
+  # Commit grün sind (Vorprüfung im Job `gate`). Vorher hing der Deploy nur an `Test`: am
   # 2026-07-30 ging Etappe A der Umbenennung damit live, obwohl der E2E zwei
   # Läufe lang rot war (das Embed-Widget fand sein iframe nicht). Ein
   # Sicherheitsnetz, das man umgehen kann, ist keins.
   # Lint und Typecheck sind BEWUSST keine Auslöser (2026-11-13): die
-  # Vorprüfung pollt alle vier, ein Auslöser reicht — zwei weitere brächten
+  # Vorprüfung pollt alle, ein Auslöser reicht — zwei weitere brächten
   # je Push nur zwei weitere „cancelled"-Läufe. Folge: wird eine rote Prüfung
   # nachträglich per „Re-run" grün, feuert hier nichts neu. Dann den
   # zugehörigen Deploy-Lauf per „Re-run all jobs" neu starten (die
   # Vorprüfung liest den neuen Stand) — oder den manuellen Hebel nehmen.
+  # DIE BÜHNE IST AUSLÖSER (BT1 c, 2026-11-30), anders als Lint und Typecheck:
+  # sie ist auf `main` die langsamste Prüfung und wartet dort hinter dem Lauf
+  # des Vorgängers (concurrency ohne Abbruch). Endet sie erst nach den 30
+  # Minuten der Vorprüfung, liefert ihr eigener Auslöser aus. Ein von Hand
+  # gestarteter Bühnen-Lauf auf `main` (`gh workflow run buehne.yml`) zählt
+  # auch — das ist der Weg nach einem Abbruch des Runners (kein Re-run auf main).
   workflow_run:
-    workflows: [Test, 'E2E (Appwrite)']
+    workflows: [Test, 'E2E (Appwrite)', 'Bühne (Kundenpfad)']
     types: [completed]
     branches: [main]
   # MANUELLER START. Ohne Eingabe: die Spitze des gewählten Zweigs (wie
@@ -133,13 +139,14 @@ env:
   # Neue App ⇒ in ops/apps.conf eintragen, nirgends sonst.
 
 jobs:
-  # ── Vorprüfung: ALLE VIER Prüf-Workflows müssen für DIESEN Commit grün sein ─
-  # (Test, Lint, Typecheck, E2E; bis 2026-11-13 nur Test UND E2E.)
-  # Der Auslöser feuert zweimal (einmal je Test/E2E). Jeder der beiden Läufe
-  # WARTET hier, bis alle vier fertig sind (s. u.); der erste liefert aus, der
-  # zweite wird von der concurrency-Gruppe verdrängt („cancelled") oder findet
-  # im Job `deploy` denselben Build schon live und überspringt. Deshalb ist
-  # das hier idempotent und deployt trotzdem nur EINMAL.
+  # ── Vorprüfung: ALLE FÜNF Prüf-Workflows müssen für DIESEN Commit grün sein ─
+  # (Test, Lint, Typecheck, E2E, Bühne; bis 2026-11-13 nur Test UND E2E, bis
+  # 2026-11-30 ohne Bühne.)
+  # Der Auslöser feuert dreimal (einmal je Test/E2E/Bühne). Jeder Lauf WARTET
+  # hier, bis alle fünf fertig sind (s. u.); der erste liefert aus, die
+  # übrigen werden von der concurrency-Gruppe verdrängt („cancelled") oder
+  # finden im Job `deploy` denselben Build schon live und überspringen.
+  # Deshalb ist das hier idempotent und deployt trotzdem nur EINMAL.
   gate:
     runs-on: ubuntu-latest
     # Nur lesen: was die ANDEREN Workflows ergeben haben (actions), und ob ein
@@ -153,17 +160,23 @@ jobs:
     # heißt, passiert ihn. Der Deploy läuft aber im Kontext DIESES Repos, also
     # MIT dem Ausliefer-Schlüssel. Ohne die beiden Zusatzbedingungen könnte ein
     # Fremder damit eigenen Code auf den Produktionsserver schieben.
+    # Ein VON HAND gestarteter Bühnen-Lauf (`workflow_dispatch`, nur mit
+    # Schreibrecht am Repo möglich) zählt ebenfalls: er ist nach einem Abbruch
+    # des Runners der Weg, den Commit an der Spitze von main doch noch
+    # auszuliefern, ohne einen Lauf auf main neu zu starten (BT1 c).
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
        github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.event == 'push')
+       (github.event.workflow_run.event == 'push' ||
+        (github.event.workflow_run.name == 'Bühne (Kundenpfad)' &&
+         github.event.workflow_run.event == 'workflow_dispatch')))
     outputs:
       go: ${{ steps.check.outputs.go }}
       sha: ${{ steps.pick.outputs.sha }}
       ops_ref: ${{ steps.pick.outputs.ops_ref }}
     steps:
-      - name: Sind Test, Lint, Typecheck UND E2E grün?
+      - name: Sind Test, Lint, Typecheck, E2E UND Bühne grün?
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -174,6 +187,14 @@ jobs:
           set -euo pipefail
           # Der manuelle Hebel bleibt bewusst ohne Vorprüfung — er ist der
           # Notausgang, wenn die CI selbst klemmt.
+          #
+          # JE WORKFLOW ZÄHLT SEIN LETZTER LAUF FÜR DIESEN COMMIT — ohne den
+          # Nacht-Lauf der Bühne (`schedule`): der fährt die langen Beweise und
+          # kommt Stunden nach dem Push; das Tor ist die Prüfung, die auch am
+          # Pull Request Pflicht ist. Ein VERDRÄNGTER Bühnen-Lauf („cancelled",
+          # auf main ersetzt ein neuerer wartender Lauf den älteren) ist ein
+          # ehrliches Nein für DIESEN Commit: der neuere bringt seine Bühne und
+          # sein Ausliefern mit, und der Schritt unten bündelt (BT1 c).
           if [ "$MANUAL" = "true" ]; then
             echo "Manueller Start — Vorprüfung übersprungen."
             echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
@@ -193,9 +214,9 @@ jobs:
           go=false
           for versuch in $(seq 1 60); do
             offen=false; rot=false
-            for wf in "Test" "Lint" "Typecheck" "E2E (Appwrite)"; do
+            for wf in "Test" "Lint" "Typecheck" "E2E (Appwrite)" "Bühne (Kundenpfad)"; do
               concl=$(gh api "repos/$REPO/actions/runs?head_sha=$SHA&per_page=100" \
-                --jq "[.workflow_runs[] | select(.name==\"$wf\")] | sort_by(.created_at) | last | .conclusion // \"läuft-noch\"")
+                --jq "[.workflow_runs[] | select(.name==\"$wf\" and .event != \"schedule\")] | sort_by(.created_at) | last | .conclusion // \"läuft-noch\"")
               echo "  [$versuch] $wf: $concl"
               case "$concl" in
                 success) ;;
@@ -208,9 +229,9 @@ jobs:
             sleep 30
           done
           if [ "$go" = "true" ]; then
-            echo "✔ Alle vier grün für $SHA — Deploy startet."
+            echo "✔ Alle fünf grün für $SHA — Deploy startet."
           else
-            echo "⏸ Nicht alle vier grün für $SHA (rot/abgebrochen/Timeout) — kein Deploy."
+            echo "⏸ Nicht alle fünf grün für $SHA (rot/abgebrochen/Timeout) — kein Deploy."
           fi
           echo "go=$go" >> "$GITHUB_OUTPUT"
 
@@ -221,11 +242,13 @@ jobs:
       # eines ÄLTEREN Commits zuletzt (langsamer E2E, Re-run), verdrängt dessen
       # Lauf den wartenden des NEUEREN — der ältere findet sich live und
       # überspringt, der neuere bliebe liegen bis zum nächsten Merge. Deshalb
-      # liefert jeder Lauf den neuesten main-Commit aus, dessen vier Prüfungen
+      # liefert jeder Lauf den neuesten main-Commit aus, dessen fünf Prüfungen
       # grün sind und der Nachfahre des Auslösers ist; dessen eigener Lauf
       # findet ihn später live und überspringt. Ein laufendes Ausliefern wird
       # weiter nie abgebrochen. Kann die Liste nicht gelesen werden, bleibt es
-      # beim Auslöser (wie vor CW1 c). Test:
+      # beim Auslöser (wie vor CW1 c). Gezählt werden nur Push-Läufe: ein
+      # Commit, dessen Bühne erst ein Lauf von Hand grün machte, wird nicht
+      # gebündelt — ihn liefert der Auslöser dieses Laufs selbst aus. Test:
       # packages/core/tests/deployPick.test.ts
       - name: Neuesten grünen Commit wählen
         id: pick
@@ -255,12 +278,12 @@ jobs:
           GREEN=$(gh api "repos/$REPO/actions/runs?branch=main&event=push&per_page=100" --jq '
             [.workflow_runs[]
              | select(.head_repository.full_name == env.REPO and .event == "push" and .head_branch == "main")
-             | select(.name == "Test" or .name == "Lint" or .name == "Typecheck" or .name == "E2E (Appwrite)")]
+             | select(.name == "Test" or .name == "Lint" or .name == "Typecheck" or .name == "E2E (Appwrite)" or .name == "Bühne (Kundenpfad)")]
             | group_by(.head_sha)
             | map({sha: .[0].head_sha,
                    pushed: (map(.created_at) | min),
                    green: ([group_by(.name)[] | sort_by(.created_at) | last | .conclusion == "success"]
-                           | length == 4 and all)})
+                           | length == 5 and all)})
             | map(select(.green)) | sort_by(.pushed) | reverse | .[].sha') || GREEN=''
           for c in $GREEN; do
             [ "$c" = "$TRIGGER_SHA" ] && break

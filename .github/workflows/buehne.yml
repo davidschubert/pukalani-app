@@ -35,10 +35,13 @@
 # laufen `verify-silo-domain` und `verify-domain-settle` mit, ohne einen
 # weiteren Server (`scripts/ci/buehne-setup.mjs`).
 #
-# KEIN TOR FÜRS AUSLIEFERN: `deploy.yml` hört auf „Test" und „E2E (Appwrite)",
-# nicht auf diesen Lauf, und er ist keine Pflicht-Prüfung am Pull Request (das
-# wäre eine GitHub-Einstellung). Er läuft NEBEN den Pflicht-Prüfungen, ein
-# Pull Request wartet deshalb nicht länger.
+# PFLICHT FÜR MERGEN UND AUSLIEFERN (BT1 c, Davids Entscheidung 2026-11-30):
+# der Job `buehne` ist eine Pflicht-Prüfung des Rulesets für `main`, und
+# `deploy.yml` liefert erst aus, wenn auch dieser Lauf für den Commit grün ist.
+# Deshalb läuft er an JEDEM Pull Request (bewusst ohne `paths:`-Filter: eine
+# Pflicht-Prüfung, die nie startet, hielte den Pull Request für immer auf),
+# in rund sechs Minuten neben dem E2E-Lauf; nur die Browser-Tests hängen an
+# `E2E_AM_PR`. Ein Abbruch des Runners: `docs/runbooks/PRODUKTIONS-ALARM.md` § 1b.
 #
 # WELCHE BEWEISE LAUFEN, steht an EINER Stelle: `scripts/buehne/beweise.mjs`
 # (eine Zeile je Skript: e2e · buehne · nacht · hand mit Grund). Der Läufer
