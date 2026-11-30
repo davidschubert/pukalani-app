@@ -128,10 +128,10 @@ describe('verify-mail-breaker.mjs — von der gespeicherten Antwort bis zum Exit
     expect(out).not.toContain('✔ Notbremse hat nicht gegriffen.')
   })
 
-  it('der echte Blick schickt das Tor-Wort app-signals, nur der Probelauf noch mail-breaker', () => {
+  it('der Blick schickt nur das Tor-Wort app-signals (das alte Wort mail-breaker ist weg, WA1 e)', () => {
     const source = readFileSync(SCRIPT, 'utf8')
     expect(source.match(/gateSshArgs\(SERVER, 'app-signals'/g)).toHaveLength(1)
-    expect(source.match(/gateSshArgs\(SERVER, 'mail-breaker', seit, PATTERN\)/g)).toHaveLength(1)
-    expect(source.match(/gateSshArgs\(/g)).toHaveLength(2)
+    expect(source.match(/gateSshArgs\(/g)).toHaveLength(1)
+    expect(source).not.toContain("arg('--pattern')")
   })
 })

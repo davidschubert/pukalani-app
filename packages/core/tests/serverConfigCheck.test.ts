@@ -267,9 +267,30 @@ describe('ops/nginx-check.mjs — jede Pflicht-Zeile wird vermisst', () => {
       expect(broken(text => text.replace('charset utf-8;', `charset utf-8;\n    ${block}`)))
         .toEqual(['nginx site=einzel.example.org ergebnis=zuviel regel=eigene-robots'])
     }
-    // GEGENPROBE: ein Block für eine andere Datei ist erlaubt, ebenso einer,
-    // der /robots.txt an die App weiterreicht.
+    // GEGENPROBE: ein Block für eine andere Datei ist erlaubt.
+    expect(broken(text => text.replace('charset utf-8;', 'charset utf-8;\n    location = /humans.txt { access_log off; log_not_found off; }')))
+      .toEqual(['nginx site=einzel.example.org ergebnis=passt'])
+  })
+
+  it('ein leerer Block für /favicon.ico ist zu viel, einer mit Weiterleitung an die App nicht (SE1 e)', () => {
+    // So stand er auf admin.pukalani.app (Plois Schablone).
     expect(broken(text => text.replace('charset utf-8;', 'charset utf-8;\n    location = /favicon.ico { access_log off; log_not_found off; }')))
+      .toEqual(['nginx site=einzel.example.org ergebnis=zuviel regel=eigene-favicon'])
+    // GEGENPROBE: so steht er auf pukalani.app — reicht an die App weiter, mit allen Pflicht-Zeilen.
+    const forward = 'location = /favicon.ico { access_log off; log_not_found off; proxy_pass http://127.0.0.1:3101; proxy_set_header Host $host; proxy_set_header X-Real-IP $remote_addr; proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for; proxy_set_header X-Forwarded-Proto $scheme; proxy_read_timeout 60s; }'
+    expect(broken(text => text.replace('charset utf-8;', `charset utf-8;\n    ${forward}`)))
+      .toEqual(['nginx site=einzel.example.org ergebnis=passt'])
+  })
+
+  it('ein fester Wert in `proxy_set_header Connection` ist zu viel (SE1 e)', () => {
+    for (const value of ["'upgrade'", 'upgrade', '"keep-alive"']) {
+      expect(broken(text => text.replace('proxy_set_header Connection $http_connection;', `proxy_set_header Connection ${value};`)))
+        .toEqual(['nginx site=einzel.example.org ergebnis=zuviel regel=feste-verbindung'])
+    }
+    // GEGENPROBE: durchreichen (Vorlage), die übliche `map` oder gar keine Zeile.
+    expect(broken(text => text.replace('proxy_set_header Connection $http_connection;', 'proxy_set_header Connection $connection_upgrade;')))
+      .toEqual(['nginx site=einzel.example.org ergebnis=passt'])
+    expect(broken(text => text.replace('proxy_set_header Connection $http_connection;', '')))
       .toEqual(['nginx site=einzel.example.org ergebnis=passt'])
   })
 

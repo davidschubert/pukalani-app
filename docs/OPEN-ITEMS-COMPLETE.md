@@ -30,6 +30,50 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### SE1 (e) und WA1 (e) — Repo-Teil: zwei neue Regeln im nginx-Prüfer, Tor-Wort `mail-breaker` entfernt ✅ 2026-11-30
+
+**SE1 (e), Webserver.** Gelesen wurden die sechs nginx-Dateien des App-Servers
+(nur lesend über Ploi). `admin.pukalani.app` beantwortete `/favicon.ico`
+in einem leeren Block aus Plois Schablone selbst mit 404. Zwei Sites
+(`admin.pukalani.app`, `pukalani.app`) setzten `Connection 'upgrade'` fest. Die
+anderen vier Sites und die Vorlagen reichen `$http_connection` durch; eine
+`map` auf `$connection_upgrade` gibt es auf dem Server nicht. Gebaut:
+- `ops/nginx-check.mjs` und `scripts/ops/server-config-rules.mjs`: Regel
+  `eigene-favicon` (ein Block für `/favicon.ico` ohne `proxy_pass` ist
+  `zuviel`; der weiterreichende Block auf `pukalani.app` besteht) und Regel
+  `feste-verbindung` (ein `proxy_set_header Connection` mit festem Wert ist
+  `zuviel`; `$http_connection`, `$connection_upgrade` oder gar keine Zeile
+  bestehen). Tests in `packages/core/tests/serverConfigCheck.test.ts` mit
+  Gegenproben.
+- Die drei Site-Vorlagen sagen: beide Blöcke aus Plois Schablone löschen,
+  `Connection` durchreichen.
+- Das Einspiel-Rezept je Site (Ploi-Server 118713, Sites 392163 und 392338,
+  Block vorher und nachher, Rückweg) steht in `docs/plans/offen/SE1.md` (e).
+  Lokal geprüft: der neue Prüfer meldet für die heutigen Blöcke drei Befunde,
+  für die Fassung „nachher" `passt`.
+- Umleitungs-Blöcke und allgemeines Zugriffs-Log: NICHT geändert. Die Pflicht
+  `access_log off` gilt im Repo nur für Blöcke, die an die App weiterreichen;
+  ob auch reine Umleitungen still sein sollen, ist Davids Frage (SE1.md).
+
+**WA1 (e), Wächter-Tor.** Das Wort `mail-breaker` (ein `grep` im ganzen
+pm2-Log-Ordner) brauchte seit N16 nur noch der Probelauf `--pattern` von
+`scripts/ops/verify-mail-breaker.mjs`. Vorher geprüft: kein Workflow, kein
+anderes Skript und kein Runbook-Schritt schickte es. Entfernt aus
+`ops/app-watch-gate.sh`, `ops/app-watch-gate-attrappe.sh` (dort jetzt eine
+Probe, dass das Wort abgelehnt wird), dem Probelauf und den Tests; den roten
+Pfad von Blick 1 beweist `--from-dir` mit gestellten Antworten.
+`docs/runbooks/CI-SCHLUESSEL-TAUSCHEN.md` ohne die Zeile. Das Tor auf dem
+Server ist noch das alte — Rezept in `docs/plans/offen/WA1.md`.
+Die Attrappe lief danach 52/0 — nach einer Korrektur: ihre Probe „jede App hat
+geantwortet“ suchte `nicht erreichbar` und stolperte seit SE1 d über das
+Zähl-Wort „Termine nicht erreichbar 0“; sie sucht jetzt die echte Meldung
+`über ssh nicht erreichbar`.
+
+**Gelernt:** eine neue Regel im nginx-Prüfer wirkt erst mit dem nächsten
+Ausliefern auf dem Server, ein neues Tor sofort im Summen-Vergleich. Deshalb
+haben die zwei Rezepte entgegengesetzte Zeitpunkte: die nginx-Dateien gefahrlos
+VOR dem Merge, das Tor direkt NACH dem Merge.
+
 ### KH1 Instanz-Seiten auf dem Kontroll-Host — Konfiguration, Integrationen, Produkte und System laden auf `account.pukalani.app` ✅ 2026-11-30
 
 **Befund (Production, 2026-11-30, beim Umstellen von KM1):** auf

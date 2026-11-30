@@ -30,8 +30,8 @@
  * Lauf (`verify-app-signals.mjs`, derselbe Aufruf). Nur wenn KEINE App
  * gezählt werden konnte, endet dieser Blick mit Exit 2.
  * `--from-dir <ordner>`: gespeicherte Antworten (`<app>.txt`) statt ssh, für
- * Proben. `--pattern <ereignis>` (nur Probelauf) nimmt weiter das alte
- * Tor-Wort `mail-breaker`, das im ganzen Log-Ordner sucht.
+ * Proben — so ist auch der rote Pfad ohne echten Angriff beweisbar (das
+ * frühere Tor-Wort `mail-breaker` mit `--pattern` ist seit WA1 e weg).
  *
  * BLICK 2 — WIE VIELE MAILS GINGEN WIRKLICH RAUS? (`--resend`): die Notbremse
  * sieht nur, was ÜBER unsere Routen läuft, und erst ab 61 je Stunde — ein
@@ -102,11 +102,9 @@ const REPO = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const STRIKT = process.argv.includes('--strict')
 /** Fenster für Blick 1 — der tägliche Takt plus eine Stunde Überlappung. */
 const HOURS = Number(arg('--hours')) || 25
-/** Event-Name, nach dem im Log gesucht wird. Überschreibbar NUR für den
- *  Probelauf (`--pattern community.seo_read_failed --hours 999`), damit der
- *  rote Pfad ohne echten Angriff beweisbar ist — dieser Weg nimmt das alte
- *  Tor-Wort `mail-breaker` (ganzer Log-Ordner). */
-const PATTERN = arg('--pattern') || 'auth.mail_route_breaker'
+/** Das Ereignis der Notbremse (nur für die Überschrift; gezählt wird es in
+ *  `ops/app-watch-counts.mjs`). */
+const EVENT = 'auth.mail_route_breaker'
 /** Gespeicherte Antworten des Zähl-Skripts statt ssh (Proben, Tests). */
 const FROM_DIR = arg('--from-dir')
 /** Blick 2: ab diesem ANTEIL der Tagesgrenze (aus `GET /usage`) ist es kein
@@ -186,7 +184,7 @@ async function auffaelligeDomains(key, seit) {
 let befund = false
 
 // ── BLICK 1: Notbremse im Server-Log ─────────────────────────────────────
-if ((process.argv.includes('--ssh') || FROM_DIR) && PATTERN === 'auth.mail_route_breaker') {
+if (process.argv.includes('--ssh') || FROM_DIR) {
   // Das größte Fenster des Zähl-Skripts ist 168 h.
   const stunden = Math.min(168, Math.max(1, Math.round(HOURS)))
   const apps = readApps(readFileSync(join(REPO, 'ops', 'apps.conf'), 'utf8'))
@@ -202,7 +200,7 @@ if ((process.argv.includes('--ssh') || FROM_DIR) && PATTERN === 'auth.mail_route
     return { site: entry.site, text: lauf.error || (lauf.status !== 0 && lauf.status !== 5) ? null : lauf.stdout }
   })
   const blick = summarizeMailBreaker(antworten)
-  console.log(`Mail-Wächter, Blick 1 — Notbremse (${PATTERN}) in den letzten ${stunden} h, ${blick.counted} von ${apps.length} Apps gezählt${FROM_DIR ? '' : ` auf ${SERVER}`}\n`)
+  console.log(`Mail-Wächter, Blick 1 — Notbremse (${EVENT}) in den letzten ${stunden} h, ${blick.counted} von ${apps.length} Apps gezählt${FROM_DIR ? '' : ` auf ${SERVER}`}\n`)
   for (const { site, reason } of blick.unchecked) console.log(`… ${site}: nicht gezählt — ${UNCHECKED_TEXT[reason]}.`)
   if (blick.counted === 0) {
     // Ein kaputter Weg (ssh, Tor, Zähl-Skript), kein Befund — s. Kopf.
@@ -216,30 +214,6 @@ if ((process.argv.includes('--ssh') || FROM_DIR) && PATTERN === 'auth.mail_route
   }
   else {
     console.log('✔ Notbremse hat nicht gegriffen.')
-  }
-}
-else if (process.argv.includes('--ssh')) {
-  // PROBELAUF mit fremdem Ereignis-Namen: das alte Tor-Wort `mail-breaker`
-  // (`grep` auf die Event-Zeile in ~/.pm2/logs/*-error*.log seit dem
-  // Zeitpunkt, gekürzt auf „Zeitpunkt Ereignis"). Es sucht im GANZEN
-  // Log-Ordner, also auch in Dateien früherer Prozess-Nummern — für einen
-  // Probelauf ist das gewollt, der echte Blick oben tut es nicht mehr.
-  const seit = new Date(Date.now() - HOURS * 3_600_000).toISOString()
-  const lauf = spawnSync('ssh', gateSshArgs(SERVER, 'mail-breaker', seit, PATTERN), { encoding: 'utf8' })
-  if (lauf.error || lauf.status !== 0) {
-    console.error(`ssh fehlgeschlagen — ${lauf.error?.message || `Exit ${lauf.status}`}\n${lauf.stderr || ''}`)
-    process.exit(2)
-  }
-  const zeilen = lauf.stdout.split('\n').map(z => z.trim()).filter(Boolean)
-  console.log(`Mail-Wächter, Blick 1 — PROBELAUF (${PATTERN}) in den letzten ${HOURS} h auf ${SERVER}\n`)
-  if (zeilen.length) {
-    befund = true
-    console.log(`✗ ${zeilen.length} Mal gefunden:`)
-    for (const z of zeilen.slice(-20)) console.log(`  · ${z}`)
-    if (zeilen.length > 20) console.log(`  … und ${zeilen.length - 20} weitere`)
-  }
-  else {
-    console.log('✔ Nichts gefunden.')
   }
 }
 

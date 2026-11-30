@@ -101,10 +101,11 @@ describe('ops/app-watch-gate.sh — was abgelehnt wird', () => {
     ['ein leerer Wunsch', ' '],
     ['der Pfad allein', WATCH_GATE],
     ['ein fremdes Skript mit gleichem Pfad-Ende', '/tmp/app-watch-gate.sh.x sums'],
+    ['das alte Wort mail-breaker (seit WA1 e weg)', 'mail-breaker 2026-11-18T00:00:00.000Z'],
   ])('lehnt %s ab (Exit 64, „Abgelehnt: erlaubt sind …")', (_label, command) => {
     const { code, out } = gate(command)
     expect(code).toBe(GATE_REJECTED)
-    expect(out).toMatch(/^Abgelehnt: erlaubt sind site-env, site-project, stale-keys, instance-admins, mail-breaker, app-signals, nginx-check, cron-check, sums, node-version\.\n$/)
+    expect(out).toMatch(/^Abgelehnt: erlaubt sind site-env, site-project, stale-keys, instance-admins, app-signals, nginx-check, cron-check, sums, node-version\.\n$/)
   })
 
   it.each([
@@ -126,8 +127,6 @@ describe('ops/app-watch-gate.sh — was abgelehnt wird', () => {
     ['eine App außerhalb der Liste', 'app-signals fremd 25', 'steht nicht in der App-Liste'],
     ['eine Site statt einer App', 'app-signals platform.pukalani.app 25', 'ungültiger App-Name'],
     ['Stunden, die keine Zahl sind', 'app-signals help 25h', 'keine Zahl'],
-    ['einen Zeitpunkt in falscher Form', 'mail-breaker 2026-11-18', 'Form'],
-    ['ein Ereignis in falscher Form', 'mail-breaker 2026-11-18T04:17:00.000Z ../x', 'Ereignis'],
     ['eine fremde Angabe bei stale-keys', 'stale-keys --strict', 'nimmt nur'],
     ['eine Wurzel vom Aufrufer', 'stale-keys --dir /tmp', 'falsche Zahl'],
     ['zu viele Angaben', 'sums all', 'falsche Zahl'],
@@ -219,30 +218,6 @@ describe('ops/app-watch-gate.sh — die Worte', () => {
     expect(word('cron-check', { STUB_EXIT: '3' }).code).toBe(3)
   })
 
-  it('mail-breaker: nur „Zeitpunkt Ereignis" seit dem Zeitpunkt, nie der Rest der Zeile', () => {
-    const logs = join(root, '.pm2', 'logs')
-    mkdirSync(logs, { recursive: true })
-    writeFileSync(join(logs, 'platformpukalaniapp-error-0.log'), [
-      `{"level":"warn","time":"2026-11-17T01:00:00.000Z","event":"auth.mail_route_breaker","route":"/api/auth/signup","x":"${MARKER}"}`,
-      `{"level":"warn","time":"2026-11-18T03:00:00.000Z","event":"auth.mail_route_breaker","route":"/api/auth/signup","x":"${MARKER}"}`,
-      `{"level":"warn","time":"2026-11-18T03:30:00.000Z","event":"community.seo_read_failed","x":"${MARKER}"}`,
-      // Zeitpunkt NACH dem Ereignis: würde ungekürzt durchrutschen — das Tor lässt sie weg.
-      `{"event":"auth.mail_route_breaker","x":"${MARKER}","time":"2026-11-18T03:40:00.000Z"}`,
-      'kaputte Zeile "event":"auth.mail_route_breaker"',
-      '',
-    ].join('\n'))
-    writeFileSync(join(logs, 'adminpukalaniapp-out-0.log'), `{"time":"2026-11-18T03:50:00.000Z","event":"auth.mail_route_breaker","x":"${MARKER}"}\n`)
-    const normal = word('mail-breaker 2026-11-18T00:00:00.000Z')
-    expect(normal).toMatchObject({ code: 0, stdout: '2026-11-18T03:00:00.000Z auth.mail_route_breaker\n' })
-    const drill = word('mail-breaker 2026-11-01T00:00:00.000Z community.seo_read_failed')
-    expect(drill).toMatchObject({ code: 0, stdout: '2026-11-18T03:30:00.000Z community.seo_read_failed\n' })
-    expect(`${normal.out}${drill.out}`).not.toContain(MARKER)
-  })
-
-  it('mail-breaker: ohne Log-Dateien leer und Exit 0 (der Normalfall)', () => {
-    expect(word('mail-breaker 2026-11-18T00:00:00.000Z')).toMatchObject({ code: 0, stdout: '' })
-  })
-
   it('sums: je Datei eine Zeile in fester Form', () => {
     writeFileSync(join(root, 'ops', 'app-release.sh'), 'echo eins\n')
     const { code, stdout } = word('sums')
@@ -318,7 +293,7 @@ describe('ops/app-watch-gate.sh — die Worte', () => {
     // Mit Stellvertreter für pm2: ein echtes `pm2 jlist` auf dem eigenen Rechner würde dessen Dienst starten.
     const env = nodeWorld('[]')
     const before = spawnSync('find', [root], { encoding: 'utf8' }).stdout
-    for (const line of ['sums', 'node-version', 'site-env platform.pukalani.app', 'stale-keys strict', 'mail-breaker 2026-11-18T00:00:00.000Z', 'echo frei', 'scp -t /home/ploi/x']) word(line, env)
+    for (const line of ['sums', 'node-version', 'site-env platform.pukalani.app', 'stale-keys strict', 'echo frei', 'scp -t /home/ploi/x']) word(line, env)
     expect(spawnSync('find', [root], { encoding: 'utf8' }).stdout).toBe(before)
   })
 })

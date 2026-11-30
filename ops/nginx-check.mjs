@@ -65,6 +65,16 @@
 //                           bei einer neuen Site an): er beantwortet die
 //                           Anfrage im Webserver mit „nicht gefunden", und die
 //                           robots.txt der App kommt bei niemandem an (`zuviel`).
+//   eigene-favicon          dasselbe für `/favicon.ico` (SE1 e): Plois leerer
+//                           Block sucht die Datei im leeren `public/` der Site
+//                           und antwortet 404; das Symbol liefert die App. Ein
+//                           Block, der an die App weiterreicht, ist erlaubt.
+//   feste-verbindung        KEIN fester Wert in `proxy_set_header Connection`
+//                           (Plois Schablone: 'upgrade'): er macht aus jeder
+//                           Anfrage einen Upgrade-Wunsch. Die Vorlagen reichen
+//                           durch, was der Aufrufer schickt (`$http_connection`;
+//                           eine `map` auf `$connection_upgrade` gibt es auf
+//                           dem Server nicht). Ohne die Zeile ist es auch gut.
 //   Für den Server:
 //   auffangblock            ein `default_server`, der mit 444 antwortet —
 //                           unbekannte Namen enden dort, nicht in einer App.
@@ -99,6 +109,8 @@ export const RULES = [
   'zugriffs-log',
   'schutz-kopfzeilen',
   'eigene-robots',
+  'eigene-favicon',
+  'feste-verbindung',
   'auffangblock',
 ]
 
@@ -298,6 +310,8 @@ export function checkAppServer(server, { port, accessLog, tree }) {
     const allowed = isRootLocation(location) ? ROOT_LOCATION_MAX_SECONDS : LONG_ROUTE_MAX_SECONDS
     if (timeout === null || timeout < 1 || timeout > allowed) missing.add('frist')
     if (proxyPort(location) !== port) missing.add('port')
+    const connection = directives(body, 'proxy_set_header').filter(node => node.args[0]?.toLowerCase() === 'connection')
+    if (connection.some(node => !(node.args[1] ?? '').startsWith('$'))) extra.add('feste-verbindung')
   }
 
   const names = directives(server.children, 'server_name').flatMap(node => node.args)
@@ -324,6 +338,9 @@ export function checkAppServer(server, { port, accessLog, tree }) {
   const ownRobots = locationsOf(server.children).some(location =>
     location.args[location.args.length - 1] === '/robots.txt' && directives(location.children, 'proxy_pass').length === 0)
   if (ownRobots) extra.add('eigene-robots')
+  const ownFavicon = locationsOf(server.children).some(location =>
+    location.args[location.args.length - 1] === '/favicon.ico' && directives(location.children, 'proxy_pass').length === 0)
+  if (ownFavicon) extra.add('eigene-favicon')
 
   return { missing: [...missing], extra: [...extra] }
 }

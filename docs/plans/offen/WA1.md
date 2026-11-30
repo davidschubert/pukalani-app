@@ -19,11 +19,12 @@
   (zählbare Zeile `server.error` mit `source: process`), der Lauf
   `past-due-notice` meldet „schon im Gange" als übersprungen. Offen: Das
   Guthaben bei OpenRouter lässt sich nicht im Voraus prüfen (nur mit einem
-  Verwaltungs-Schlüssel) — gemeldet wird der erste abgelehnte Aufruf. Der
-  Mail-Blick liest seit dem 2026-11-18 nur noch die Dateien des laufenden
-  Prozesses (COMPLETE „N16"); das alte Tor-Wort `mail-breaker` braucht nur
-  noch der Probelauf — beim nächsten geplanten Einspielen des Wächter-Tors
-  (`ops/app-watch-gate.sh`) kann es entfallen. Auf dem Appwrite-Server liegen die
+  Verwaltungs-Schlüssel) — gemeldet wird der erste abgelehnte Aufruf. Das
+  alte Tor-Wort `mail-breaker` ist im Repo weg (2026-11-30, COMPLETE „WA1 e"):
+  aus `ops/app-watch-gate.sh`, der Attrappe, dem Probelauf
+  `--pattern` in `scripts/ops/verify-mail-breaker.mjs` und den Tests; den roten
+  Pfad beweist `--from-dir`. **Am Server offen: das Tor neu einspielen**
+  (Rezept unten). Auf dem Appwrite-Server liegen die
   Sicherungen `*.vorher-p22` (nach zwei Wochen löschen). Im Log-Ordner der
   Platform-App liegt noch die Datei einer früheren Prozess-Nummer mit rund
   263.000 Icon-Zeilen (nur Platz; mit dem Aufräumen am 2026-11-30 löschen).
@@ -35,3 +36,21 @@
   mitzulesen ist bewusst nicht gebaut (das Zähl-Skript liest nie nach
   Muster) — wer eine Schwelle aus (a) neu misst, bedenkt: ein Tag nach
   einem Node-Heben zählt weniger.
+
+**Einspiel-Rezept für das Wächter-Tor (Leitstand, nur mit Davids Ja).** Der
+Weg ist der aus `docs/runbooks/CI-SCHLUESSEL-TAUSCHEN.md`, Abschnitt „Das
+Wächter-Tor" (eigener Zugang `ploi@` auf app-prod, Ploi-Server-Id 118713;
+das Tor hat kein Ploi-Werkzeug). Die Attrappe `ops/app-watch-gate-attrappe.sh`
+lief am 2026-11-30 mit dieser Fassung grün.
+1. Sicherung `~/ops/app-watch-gate.sh.vorher-<datum>`, dann `scp` der neuen
+   Fassung, `chmod 755`, Probe `~/ops/app-watch-gate.sh sums` und
+   `… stale-keys` (Befehle im Runbook).
+2. `~/ops/app-watch-gate.sh mail-breaker 2026-11-18T00:00:00.000Z` endet jetzt
+   mit „Abgelehnt: erlaubt sind …" und Exit 64.
+3. **Zeitpunkt: direkt NACH dem Merge.** Der tägliche Blick „Liegen auf den
+   Servern die Dateien aus dem Repo?" vergleicht das Tor mit `main`; dazwischen
+   meldet er die Abweichung (Lauf 04:17 UTC). Danach
+   `gh workflow run production-watch.yml --ref main`, Job `server` grün.
+4. Rückweg: die Kopie `…vorher-<datum>` zurücklegen. Kein Prüf-Skript im
+   Repo schickt das Wort noch; der Blick meldet dann nur die Abweichung.
+
