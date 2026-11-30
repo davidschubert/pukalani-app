@@ -30,6 +30,59 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### AR1 (e) — esbuild: `@nuxt/ui` 4.13.1 schließt den Hinweis über `fontless`; MariaDB 10.11.20 läuft in der CI ✅ 2026-11-30
+
+**Was.** Die offenen Hinweise aus AR1 (e) neu gemessen (`pnpm audit`,
+Lockfile, `npm view`, Docker Hub, gegen 15:30 UTC). Lösbar war einer:
+`esbuild` 0.27.7 (niedrig, GHSA-g7r4-m6w7-qqqr) kam nur über `@nuxt/ui`
+4.12.2 → `@nuxt/fonts` 0.14 → `fontless` 0.2.1. `@nuxt/ui` 4.13.1
+(2026-11-23 15:37 UTC, über der Drei-Tage-Frist) verlangt `@nuxt/fonts`
+^1.2; gezogen wurde 1.2.1 (2026-11-25 20:48 UTC) mit `fontless` 1.4.0, das
+esbuild nicht mehr braucht. 1.2.2 (2026-11-29) war zu jung und blieb draußen.
+
+**Wie.** Katalog `'@nuxt/ui': ^4.13.1`, dann
+`pnpm install --lockfile-only --config.minimumReleaseAge=4320`. Der
+Lockfile-Diff nach Paketnamen: weg sind esbuild 0.27.7 (samt 25
+Plattform-Paketen), `fontless` 0.2.1, `@nuxt/fonts` 0.14.0, eine alte
+`tailwindcss`-4.3.3-Kopie samt `@tailwindcss/*` und `lightningcss` 1.32;
+neu sind `@nuxt/ui` 4.13.1, `@nuxt/fonts` 1.2.1, `fontless` 1.4.0,
+`fontaine` 1.1.0, `unifont` 1.0.3, `@nuxt/icon` 2.6.3, `motion-v` 2.13.0 und
+eine zweite `@nuxt/kit` (4.7.0, nur für `@nuxt/fonts`; `@nuxt/kit` steht
+bewusst nicht in `check:single-copy`, s. `@nuxt/image`). Jede neue Ausgabe
+ist älter als drei Tage. Nuxt UI 4.13 bringt zwei neue Standard-Symbole
+(`edit`, `trash`, Vorgabe Lucide); `check:icons` meldete sie, der Core
+überschreibt sie jetzt mit `i-ph-pencil-simple` und `i-ph-trash` (die Namen,
+die im Code schon stehen).
+
+**Beweis.** `pnpm audit` zeigt esbuild nicht mehr (2 mittel, 1 hoch statt
+dazu 1 niedrig). Per `node -p`: `@nuxt/ui` 4.13.1 in `apps/help`;
+`@tiptap/core` weiter genau 3.35.0, keine Peer-Warnung,
+`pnpm check:single-copy` grün. `pnpm check` (14 Schritte), `pnpm typecheck`
+und `pnpm test` lokal grün. Gebaut: `apps/help`, die Docs-Site und
+`apps/platform`; platform gegen die lokale Appwrite gestartet: `/api/health`
+`ok`, Schema `ok`, `/login` und `/register` auf `app.localhost` 200.
+
+**MariaDB 10.11.20 (Issue 373).** Das Image gibt es seit dem 2026-11-28
+08:36 UTC, der bewegliche Tag `mariadb:10.11` hat dieselbe Prüfsumme, und
+der E2E-Lauf auf `main` vom 2026-11-30 14:57 UTC schreibt
+`10.11.20-MariaDB` ins Protokoll und ist grün — ohne dass eine Datei
+geändert wurde. `ops/appwrite-backup-attrappe.sh` (zieht `mariadb:10.11`
+frisch im Wegwerf-Container) lief damit durch: 102 von 102, das
+Zurückspielen ergibt dieselben Zeilen und Dateien. Offen bleibt in AR1 (e)
+nur die Probe mit Kommentar-Votes.
+
+**Nebenbefund.** Der gestartete platform-Build schreibt zweimal
+`Failed to load messages for locale "en" … read only property 'imprint'`
+ins Log; ein Build von `main` ohne diese Änderung tut dasselbe — vorbestehend,
+nicht Teil dieser Runde.
+
+**Gelernt:** Ein Minor von Nuxt UI kann neue Standard-Symbole mitbringen;
+das sieht kein Typecheck, nur `check:icons` (und dessen Test im Core). Ein
+Kommentar mit einem Symbol-Namen zählt dort als Nutzung — im Kommentar den
+Namen nicht ausschreiben.
+
+---
+
 ### KH1 Instanz-Seiten auf dem Kontroll-Host — Konfiguration, Integrationen, Produkte und System laden auf `account.pukalani.app` ✅ 2026-11-30
 
 **Befund (Production, 2026-11-30, beim Umstellen von KM1):** auf
