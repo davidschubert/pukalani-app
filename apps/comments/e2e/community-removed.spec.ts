@@ -76,12 +76,15 @@ test.describe('Entfernt aus einer Community: nur noch die Hinweisseite', () => {
     // die Hinweisseite hat bewusst KEIN Community-Layout.
     const notice = page.locator('[data-removed-notice]')
 
-    await page.goto(`${poolUrl}/`)
+    // Nur bis `commit` laden: die Seite leitet sofort auf `/removed` um, und
+    // diese Umleitung bricht ein `goto` bis `load` ab (`net::ERR_ABORTED`,
+    // Nacht-Lauf 46343334127). Ob sie ankommt, prüfen die zwei Zeilen danach.
+    await page.goto(`${poolUrl}/`, { waitUntil: 'commit' })
     await expect(notice).toBeVisible({ timeout: 60_000 })
     await expect(page).toHaveURL(/\/removed\/?$/)
 
     // Eine Inhalts-Adresse direkt: derselbe Hinweis statt der Inhalte.
-    await page.goto(`${poolUrl}/discussions`)
+    await page.goto(`${poolUrl}/discussions`, { waitUntil: 'commit' })
     await expect(notice).toBeVisible({ timeout: 60_000 })
     await expect(page).toHaveURL(/\/removed\/?$/)
 

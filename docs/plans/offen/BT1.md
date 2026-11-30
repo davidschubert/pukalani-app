@@ -101,7 +101,8 @@ Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
   `/discussions` endete mit `net::ERR_ABORTED`, weil die Umleitung auf
   `/removed` den Aufruf unterbricht — ein Wettlauf im Test, nicht im
   Produkt (Pool, von BT1 a nicht berührt; auf `main` in derselben Nacht grün).
-  Nächster Schritt: dort nur bis `commit` laden und am Element warten.
+  Behoben mit BT1 (a) Silo-Domains: der Test lädt dort nur bis `commit` und
+  wartet am Element und an der Ziel-Adresse.
 - **(d) erledigt am 2026-11-28** (COMPLETE „BT1 (a) Studio-Site, (d)"):
   `networkidle` in den Erwähnungs-Beweisen ersetzt; `verify-custom-domain`
   steht unter (a); der einmalige Exit 141 von `rollbackScript.test.ts` ist

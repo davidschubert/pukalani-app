@@ -59,8 +59,10 @@ Server: die schon laufenden drei sind nachts eigens eingestellt
 - Bewiesen mit dem Nacht-Lauf auf dem Zweig (Run 46343334127): alle 76
   Beweise grün, darunter `verify-silo-domain` 36/36 (156 s) und
   `verify-domain-settle` 20/20; rot war dort nur ein Browser-Test im Pool
-  (`community-removed.spec.ts`, Wettlauf mit der Umleitung, in BT1 (c)
-  festgehalten).
+  (`apps/comments/e2e/community-removed.spec.ts`: `page.goto` bis `load`
+  wurde von der sofortigen Umleitung auf `/removed` abgebrochen,
+  `net::ERR_ABORTED`). Behoben im selben Pull Request: nur bis `commit`
+  laden, dann am Element und an der Ziel-Adresse warten.
 
 Offen in (a) bleibt nur `verify-custom-domain` (echte öffentliche DNS,
 Freigabe durch den Betreiber).
