@@ -30,6 +30,53 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### Dependabot 608 bis 610 — vue, Tiptap und `@types/node` über den Katalog gehoben ✅ 2026-11-30
+
+Die drei Pull Requests von Dependabot wurden nicht zusammengeführt, sondern
+nach dem eigenen Rezept nachgebaut (Katalog, Frist, echte Version):
+
+| PR | Vorschlag | übernommen |
+|---|---|---|
+| 610 | vue 3.5.45 → 3.5.46 | 3.5.46, alle `@vue/compiler-*`, `@vue/runtime-*`, `@vue/shared` mit |
+| 608 | `@tiptap/extension-mention` 3.34.0 → 3.35.0 | 3.35.0 für die ganze Tiptap-Liste unter `overrides` |
+| 609 | `@types/node` 24.19.2 → 26.6.11 | **24.19.4** — die Typen bleiben auf der Linie aus `.nvmrc` (24) |
+
+**Frist.** Gehoben am 2026-11-30 01:00 UTC, Grenze also 2026-11-27 01:00 UTC:
+vue 3.5.46 (2026-11-20), Tiptap 3.35.0 (2026-11-20) und `@types/node`
+24.19.4 (2026-11-25) liegen darüber. Tiptap 3.35.1 (2026-11-27 12:59 UTC)
+lag noch darunter und blieb draußen.
+
+**Wie.** Katalog und Tiptap-Liste in `pnpm-workspace.yaml`, dann
+`pnpm install --lockfile-only --config.minimumReleaseAge=4320`. Der erste
+Lauf ließ `@vue/compiler-core`, `-dom`, `-sfc`, `-ssr`, `@vue/shared` und
+`source-map-js` doppelt stehen (alte Auflösungen für Pakete mit eigener
+Range). Darum wie in „N19" für EINEN Lauf Einträge unter `overrides`
+(`@vue/*` 3.5.46, `source-map-js` 1.2.4), auflösen, Einträge entfernen, noch
+einmal auflösen. Danach ersetzt der Lockfile jede alte Version durch genau
+eine neue; dazu kommen nur `csstype` 3.2.4 und `source-map-js` 1.2.4, die
+vue 3.5.46 verlangt. `.github/dependabot.yml` schlägt `@types/node` nicht
+mehr über die Hauptversion vor (`ignore`, `version-update:semver-major`);
+der Sprung kommt mit dem Node-Wechsel selbst (DECISION-LOG 2026-11-18,
+`docs/runbooks/DEPLOYMENT.md` A4).
+
+**Beweis.** Per `node -p` gelesen: vue 3.5.46, `@vue/compiler-sfc` 3.5.46,
+`@tiptap/core` und `@tiptap/extension-mention` (in `packages/posts`) 3.35.0,
+`@types/node` 24.19.4; `pnpm why -r @tiptap/core` zeigt eine Version,
+`pnpm check:single-copy` grün. `pnpm test`, `pnpm typecheck` und
+`pnpm check` (14 Schritte) lokal grün. `apps/platform` (mit dem posts-Layer
+und damit dem Editor mit Erwähnungen) als Prod-Build gebaut und gegen die
+lokale Appwrite gestartet: `/api/health` `ok`, Schema `ok`, `/login` und
+`/register` auf `app.localhost` 200, keine Fehlerzeile im Server-Log. Die
+Editor-Seite selbst liegt hinter Anmeldung und Community und wurde nicht
+geklickt.
+
+**Gelernt:** Dependabot hebt einen Eintrag, nicht den Baum: sein Vorschlag
+für `extension-mention` allein hätte zwei Kopien von `@tiptap/core` gebracht,
+und der für vue ließ die alten Compiler-Pakete neben den neuen stehen. Der
+Lockfile-Diff nach Paketnamen (nicht nach Zeilen) zeigt so etwas sofort.
+
+---
+
 ### BT1 (f) Kleinreste — Soll-Stand mit Testphase und Zahlungsstand, Vorgabe `basic`, Symbole der internen Doku, Zeitbudget der Betreiber-App ✅ 2026-11-30
 
 Die drei Kleinreste aus dem roten Nacht-Lauf vom 2026-11-21 (COMPLETE „N21")

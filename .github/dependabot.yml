@@ -23,3 +23,9 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: chore
+    ignore:
+      # Die Typen folgen der Laufzeit (DECISION-LOG 2026-11-18): `@types/node`
+      # bleibt auf der Hauptversion aus `.nvmrc`. Ein Sprung darüber kommt erst
+      # mit dem Node-Wechsel selbst (`docs/runbooks/DEPLOYMENT.md` A4).
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
