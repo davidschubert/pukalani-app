@@ -74,8 +74,8 @@ describe.each([
 
 describe('Oberfläche: jede Aufrufstelle reicht den Fehler durch', () => {
   it.each([
-    ['Export in der Liste', '../app/pages/dashboard/users/index.vue', 'admin.users.exportReauthText'],
-    ['CSV in der Liste', '../app/pages/dashboard/users/index.vue', 'admin.users.csvReauthText'],
+    ['Export in der Liste', '../app/components/AdminPeopleDirectory.vue', 'admin.users.exportReauthText'],
+    ['CSV in der Liste', '../app/components/AdminPeopleDirectory.vue', 'admin.users.csvReauthText'],
     ['Export auf der Detailseite', '../app/pages/dashboard/users/[id].vue', 'admin.users.exportReauthText'],
     ['Rollen auf der Detailseite', '../app/pages/dashboard/users/[id].vue', 'admin.users.roleReauthText'],
     ['Lösch-Kopien', '../app/pages/dashboard/admin/gdpr-exports.vue', 'admin.gdprExports.reauthText'],
@@ -87,13 +87,13 @@ describe('Oberfläche: jede Aufrufstelle reicht den Fehler durch', () => {
   })
 
   it('der CSV-Export läuft über $fetch, nicht mehr per Navigation (sonst käme kein Hinweis an)', () => {
-    const source = read('../app/pages/dashboard/users/index.vue')
+    const source = read('../app/components/AdminPeopleDirectory.vue')
     expect(source).not.toContain('window.location.href')
     expect(source).toContain(`$fetch<Blob>('/api/admin/users/export-csv', { responseType: 'blob' })`)
   })
 
   it('Datei-Downloads entpacken den Fehler, bevor sie ihn lesen', () => {
-    for (const path of ['../app/pages/dashboard/users/index.vue', '../app/pages/dashboard/admin/gdpr-exports.vue']) {
+    for (const path of ['../app/components/AdminPeopleDirectory.vue', '../app/pages/dashboard/admin/gdpr-exports.vue']) {
       expect(read(path), path).toContain('await unwrapBlobError(rawError)')
     }
   })
@@ -111,7 +111,7 @@ describe('Oberfläche: jede Aufrufstelle reicht den Fehler durch', () => {
 
 describe('Oberfläche', () => {
   it.each([
-    ['Nutzerliste', '../app/pages/dashboard/users/index.vue'],
+    ['Nutzerliste', '../app/components/AdminPeopleDirectory.vue'],
     ['Nutzer-Detailseite', '../app/pages/dashboard/users/[id].vue'],
   ])('%s fragt nach einer frischen Anmeldung', (_name, path) => {
     const source = read(path)

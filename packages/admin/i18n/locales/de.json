@@ -579,6 +579,22 @@
     "auditUnavailable": {
       "title": "Nichts herausgegeben",
       "desc": "Das Protokoll ist gerade nicht erreichbar, deshalb wurde nichts herausgegeben. Bitte später noch einmal."
+    },
+    "poolPeople": {
+      "community": "Community",
+      "choose": "Community wählen",
+      "searchCommunity": "Community suchen…",
+      "chooseTitle": "Erst eine Community wählen",
+      "chooseText": "Hier liegen die Konten aller Communities. Du siehst nur die Mitglieder der Community, die du oben wählst.",
+      "noCommunitiesTitle": "Noch keine Community",
+      "noCommunitiesText": "Sobald jemand eine Community anlegt, kannst du sie hier wählen.",
+      "disabled": "{host} · stillgelegt",
+      "scopeNote": "Nur Mitglieder mit Zugang zu dieser Community. Sperren, Löschen und Export wirken auf das Konto in allen Communities und gibt es darum hier nicht.",
+      "truncated": "Die Community hat mehr Mitglieder, als diese Liste lädt. Es fehlen Einträge.",
+      "emptyTitle": "Noch keine Mitglieder",
+      "emptyText": "In dieser Community hat noch niemand Zugang.",
+      "role": "Rolle",
+      "joinedCommunity": "Dabei seit"
     }
   },
   "whatsNew": {

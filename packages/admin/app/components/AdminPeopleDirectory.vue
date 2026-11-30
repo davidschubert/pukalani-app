@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import type { DropdownMenuItem, TableColumn } from '@nuxt/ui'
-import type { AdminUserListResponse, AdminUserRow } from '../../../../shared/types/admin'
-import { userActionErrorCode, userActionErrorKeys } from '../../../../shared/userActionErrors'
+import type { AdminUserListResponse, AdminUserRow } from '../../shared/types/admin'
+import { userActionErrorCode, userActionErrorKeys } from '../../shared/userActionErrors'
 
-definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'users.manage', dashboardScope: 'operator', controlApi: '/api/admin/users' })
+/**
+ * Personen der INSTANZ (alle Konten des Projekts) — die Liste für Silo,
+ * Einzelbetrieb und Playground. Auf dem Kontroll-Host des Pools zeigt die
+ * Seite (`pages/dashboard/users/index.vue`) statt dessen `AdminPoolPeople`:
+ * dort gibt es nur die Personen EINER gewählten Community (KH2).
+ */
 
 const { t, te } = useI18n()
 const { formatRelativeTime } = useFormatRelativeTime()
