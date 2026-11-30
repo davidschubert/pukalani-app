@@ -94,8 +94,8 @@ catalogs:
       specifier: ^4.1.0
       version: 4.1.0
     stripe:
-      specifier: ^23.1.0
-      version: 23.1.0
+      specifier: ^23.2.0
+      version: 23.2.0
     tailwindcss:
       specifier: ^4.3.5
       version: 4.3.5
@@ -454,7 +454,7 @@ importers:
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
       stripe:
         specifier: 'catalog:'
-        version: 23.1.0(@types/node@24.19.4)
+        version: 23.2.0(@types/node@24.19.4)
       vue:
         specifier: 'catalog:'
         version: 3.5.46(typescript@6.0.3)
@@ -569,7 +569,7 @@ importers:
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
       stripe:
         specifier: 'catalog:'
-        version: 23.1.0(@types/node@24.19.4)
+        version: 23.2.0(@types/node@24.19.4)
       vue:
         specifier: 'catalog:'
         version: 3.5.46(typescript@6.0.3)
@@ -1200,7 +1200,7 @@ importers:
         version: 31.3.0
       stripe:
         specifier: 'catalog:'
-        version: 23.1.0(@types/node@24.19.4)
+        version: 23.2.0(@types/node@24.19.4)
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -7853,8 +7853,8 @@ packages:
   strip-literal@4.0.0:
     resolution: {integrity: sha512-PaqAvfUZKBwc/SLmNZtHmzK+v19Z4O4eS3cKPeGvbIv/U3pnyEq4Tuw3/4v/FwfM8VQaEawsyCcOQ0P+kpwWWw==}
 
-  stripe@23.1.0:
-    resolution: {integrity: sha512-fVUfMSfTPoukfoV//MUKAx2+YxyKmYaYtnAL9VkfnHfaPNQylFdWZMD+zgUFerI8rjbaiER8Vzj2XEUQ2AhAsQ==}
+  stripe@23.2.0:
+    resolution: {integrity: sha512-0W0J4yA9qFO2rnF61v8Y62OiO2SmAR+Cv04VJaFUMpCxiq8lG5bxEYbeSMSpMDR9ofFZGd+Z/iUIgSFbOolmUw==}
     engines: {node: '>=20'}
     peerDependencies:
       '@types/node': '>=20'
@@ -18240,7 +18240,7 @@ snapshots:
     dependencies:
       js-tokens: 10.0.0
 
-  stripe@23.1.0(@types/node@24.19.4):
+  stripe@23.2.0(@types/node@24.19.4):
     optionalDependencies:
       '@types/node': 24.19.4
 

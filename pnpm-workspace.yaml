@@ -267,7 +267,7 @@ catalog:
   # Checkout-Session mit Stripe Tax liefert `payment_method_types: ["card"]`.
   # Wer stripe importiert, deklariert es (apps/control tat es nicht — im
   # Worktree fand TypeScript dann die ALTE Kopie im Haupt-Checkout).
-  stripe: ^23.1.0
+  stripe: ^23.2.0
   '@playwright/test': ^1.65.1
   # MMDB-Leser für die City-Auflösung der Session-IPs (server/utils/geoCity.ts).
   # Bewusst `mmdb-lib` und nicht `maxmind`: reines JavaScript, keine nativen
