@@ -2,7 +2,7 @@
 import { AI_MODEL_NO_EU_ENDPOINT_CODE, AI_MODEL_UNKNOWN_CODE } from '../../../../../core/shared/aiModelEndpoints'
 import type { AiModelCheck } from '../../../../../core/shared/aiModelEndpoints'
 
-definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'system.manage', dashboardScope: 'operator' })
+definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'system.manage', dashboardScope: 'operator', controlApi: '/api/admin/config' })
 
 interface AppConfig {
   registrationEnabled: boolean

@@ -6,6 +6,7 @@ import type { CommandPaletteGroup, CommandPaletteItem, NavigationMenuItem } from
 import type { PukalaniSettingsTab } from '../../../core/shared/types/settings-tab'
 import { resolveSettingsTabs } from '../../../core/shared/types/settings-tab'
 import { applyDashboardNavPrefs, configFlagEnabled, parseDashboardNavPrefs } from '../../../core/shared/dashboardNav'
+import { INSTANCE_PAGE_DATA_API, instanceDataServedAt, visibleAdminTabs } from '../../shared/instancePages'
 
 const { t } = useI18n()
 const localePath = useLocalePath()
@@ -36,6 +37,8 @@ const {
 // nicht ungefragt eine zweite Glocke bekommen.
 const accountBell = computed(() =>
   (appConfig.pukalani as { chrome?: { accountBell?: boolean } }).chrome?.accountBell === true)
+
+const controlApiPrefixes = (appConfig.pukalani as { tenancy?: { controlApiPrefixes?: string[] } }).tenancy?.controlApiPrefixes ?? []
 
 const open = ref(false)
 
@@ -213,16 +216,21 @@ const bottomLinks = computed<NavigationMenuItem[]>(() => {
   if (firstCommunityTab) {
     items.push({ label: communityHullLabel.value, icon: 'i-ph-users-three', to: localePath(firstCommunityTab.to), onSelect: close })
   }
-  if (operatorHere && canManageUsers.value) {
+  // KH1: auf dem Kontroll-Host nur Instanz-Seiten, deren Daten-Route dort
+  // freigegeben ist (packages/admin/shared/instancePages.ts) — „Admin" führt
+  // dort auf den ersten erreichbaren Reiter statt ins gesperrte Protokoll.
+  const served = (page: string) => instanceDataServedAt(INSTANCE_PAGE_DATA_API[page] ?? '/api/', place, controlApiPrefixes)
+  const firstAdminTab = operatorHere ? visibleAdminTabs(place, controlApiPrefixes, can)[0] : undefined
+  if (operatorHere && canManageUsers.value && served('/dashboard/users')) {
     items.push({ label: t('admin.nav.people'), icon: 'i-ph-users', to: localePath('/dashboard/users'), onSelect: close })
   }
   for (const m of bottomModules.value) {
     items.push({ label: t(m.labelKey), icon: m.icon, to: localePath(m.to), onSelect: close })
   }
-  if (operatorHere && can('audit.read')) items.push({ label: t('admin.nav.admin'), icon: 'i-ph-shield-check', to: localePath('/dashboard/admin'), onSelect: close })
+  if (firstAdminTab) items.push({ label: t('admin.nav.admin'), icon: 'i-ph-shield-check', to: localePath(firstAdminTab.to), onSelect: close })
   // Storage sitzt bei der Infrastruktur (selten gebraucht), nicht bei den Produkten
-  if (operatorHere && can('storage.manage')) items.push({ label: t('admin.nav.storage'), icon: 'i-ph-folder', to: localePath('/dashboard/storage'), onSelect: close })
-  if (operatorHere && can('system.manage')) items.push({ label: t('admin.nav.system'), icon: 'i-ph-cpu', to: localePath('/dashboard/system'), onSelect: close })
+  if (operatorHere && can('storage.manage') && served('/dashboard/storage')) items.push({ label: t('admin.nav.storage'), icon: 'i-ph-folder', to: localePath('/dashboard/storage'), onSelect: close })
+  if (operatorHere && can('system.manage') && served('/dashboard/system')) items.push({ label: t('admin.nav.system'), icon: 'i-ph-cpu', to: localePath('/dashboard/system'), onSelect: close })
   // Raus aus dem Dashboard: zurück zur Startseite (ohne Capability — jeder)
   items.push({ label: t('admin.nav.homepage'), icon: 'i-ph-house', to: localePath('/'), onSelect: close })
   return items

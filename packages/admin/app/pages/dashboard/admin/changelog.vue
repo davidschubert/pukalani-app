@@ -3,7 +3,7 @@ import type { DropdownMenuItem, EditorToolbarItem, FormSubmitEvent, TableColumn 
 import { z } from 'zod'
 import type { ChangelogEntry, ChangelogListResponse } from '../../../../shared/types/admin'
 
-definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'changelog.manage', dashboardScope: 'operator' })
+definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'changelog.manage', dashboardScope: 'operator', controlApi: '/api/admin/changelog' })
 
 const { t, locale } = useI18n()
 const toast = useToast()

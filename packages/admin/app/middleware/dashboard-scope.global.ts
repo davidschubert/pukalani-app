@@ -1,4 +1,5 @@
 import { resolveDashboardPlace, scopeVisibleAt } from '../../../core/shared/dashboardNav'
+import { instanceDataServedAt } from '../../shared/instancePages'
 
 /**
  * ORTS-WÄCHTER für Dashboard-Seiten (Davids Entscheidung 2026-08-18):
@@ -32,5 +33,17 @@ export default defineNuxtRouteMiddleware((to) => {
   )
   if (!scopeVisibleAt(scope, place)) {
     throw createError({ status: 404, statusText: 'Not Found' })
+  }
+
+  // KONTROLL-HOST (KH1): eine Instanz-Seite, deren Daten-Route dort nicht in
+  // `controlApiPrefixes` steht, gibt es dort nicht — sonst stünde der
+  // Betreiber vor „Konnte nicht geladen werden". Regel und Liste:
+  // packages/admin/shared/instancePages.ts.
+  const controlApi = to.meta.controlApi
+  if (controlApi) {
+    const prefixes = (appConfig.pukalani as { tenancy?: { controlApiPrefixes?: string[] } }).tenancy?.controlApiPrefixes ?? []
+    if (!instanceDataServedAt(controlApi, place, prefixes)) {
+      throw createError({ status: 404, statusText: 'Not Found' })
+    }
   }
 })

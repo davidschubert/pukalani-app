@@ -30,6 +30,80 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### KH1 Instanz-Seiten auf dem Kontroll-Host — Konfiguration, Integrationen, Produkte und System laden auf `account.pukalani.app` ✅ 2026-11-30
+
+**Befund (Production, 2026-11-30, beim Umstellen von KM1):** auf
+`account.pukalani.app` zeigte `/de/dashboard/admin/config` einem Konto mit
+Label `admin` nur „Konnte nicht geladen werden". Die Seite ist laut
+`scopeVisibleAt('operator', 'control')` dort zu Hause, ihre Daten-Route
+`GET /api/admin/config` aber nicht: `01.control-center.ts` lässt nur
+`controlApiPrefixes` durch, `/api/admin/` stand nicht darin. Auf einem
+Mieter-Host antwortete die Route, die Seite dort aber 404 (Betreiber-Seite).
+Der Pool hatte damit KEINE Oberfläche für `app_config/global`.
+
+**Alle Instanz-Seiten geprüft** (Code und lokale Probe auf `app.localhost`):
+jede holt ihre Daten über `/api/admin/*`, jede scheiterte am Kontroll-Host —
+Protokoll (`/api/admin/audit`), Changelog (`/api/admin/changelog`),
+Konfiguration (`/api/admin/config`), Integrationen
+(`/api/admin/integrations`), Produkte (`/api/admin/products`),
+DSGVO-Exporte (`/api/admin/gdpr-exports`), Personen (`/api/admin/users`),
+Speicher (`/api/admin/storage`), System (`/api/admin/system`).
+
+**Fix, zwei Teile, eine Quelle:**
+- Die vier Instanz-EINSTELLUNGEN stehen jetzt einzeln in
+  `controlApiPrefixes` (`packages/core/app/app.config.ts`): config,
+  integrations, products, system. Jede verlangt `system.manage` (nur das
+  globale Label, nie eine Community-Rolle) und fasst nur Zeilen der Instanz
+  an. Kein Sammel-Eintrag `/api/admin/`.
+- Die übrigen fünf bleiben zu — sie lesen Konten, Dateien oder Einträge
+  ALLER Communities (Mieter-Isolation). Ihre Seiten verschwinden dort aus
+  Seitenleiste und Reitern und antworten 404, statt einen Fehler zu zeigen.
+  Das rechnet `packages/admin/shared/instancePages.ts` aus derselben
+  Präfix-Liste: jede Betreiber-Seite nennt ihre Daten-Route
+  (`definePageMeta({ controlApi })`), `dashboard-scope.global.ts` prüft sie,
+  „Admin" in der Seitenleiste führt dort auf den ersten erreichbaren Reiter
+  (Konfiguration). Wer künftig eine Route freigibt, bekommt die Seite mit.
+
+**Beweis:** `packages/core/tests/controlCenter.test.ts` (die vier offen, die
+übrigen `/api/admin/*` samt Mitläufern wie `/api/admin/configx` zu, gegen
+die ECHTE Liste), `packages/admin/tests/instancePages.test.ts` (genau vier
+Seiten am Kontroll-Host, Silo und Mandanten-Host unberührt, jede
+Betreiber-Seite nennt die Route aus der Liste). Lokale Probe mit
+Wegwerf-Admin auf `app.localhost:3046` (danach gelöscht): die vier Routen
+200, `audit`/`users`/`gdpr-exports`/`storage`/`changelog`/`search`/`stats`/
+`comments`, `/api/comments` und `/api/presence/heartbeat` 404; Seiten
+config/integrations/products/system 200 mit KI-Modell-Feld, die übrigen fünf
+404; „Admin" zeigt auf `/de/dashboard/admin/config`.
+
+**Offen geblieben:** wo der Pool-Betreiber Personen, Protokoll,
+DSGVO-Exporte und Speicher bedient (OPEN-ITEMS „KH2", Davids Frage).
+
+**Gelernt:** Eine Seite und ihre Daten-Route haben zwei getrennte
+Ortsregeln — `scopeVisibleAt` für die Seite, `controlApiPrefixes` für die
+Route —, und keine Prüfung verglich beide. Die Seite rechnet ihren Ort jetzt
+aus der Liste der Route statt aus einer eigenen.
+
+---
+
+### KM1 (c3) Pool und Ticket-Triage auf Haiku 5.5 ✅ 2026-11-30
+
+Der Leitstand hat `app_config.aiModel` des Pools (Projekt `account`, eine
+Zeile für `account.pukalani.app` und alle Community-Hosts) per
+`PATCH /api/admin/config` auf `demo.pukalani.app` auf
+`anthropic/claude-haiku-5.5` gesetzt (Davids Ja vom 2026-11-30), Antwort
+`aiModelCheck: 'ok'`. Gegen 11:00 UTC stellte er außerdem auf
+admin.pukalani.app `ticketsAiModel` über Ticket-Board → Board-Einstellungen
+von `anthropic/claude-haiku-4.5` auf `anthropic/claude-haiku-5.5`;
+`GET /api/tickets/settings` liefert danach `model: anthropic/claude-haiku-5.5`
+(Rückweg: „Auf Standard zurücksetzen"). Die Umschalt-Liste nannte als Weg die Config-Seite auf
+`account.pukalani.app` — die lud dort nicht (KH1). Offen bleibt das
+Beobachten (OPEN-ITEMS „KM1").
+
+**Gelernt:** Eine Umschalt-Liste, die eine Seite als Weg nennt, gehört vor
+dem Eintragen einmal geöffnet — der Weg stand im Plan, nie auf dem Bildschirm.
+
+---
+
 ### BT1 (a) Silo-Domains — `verify-silo-domain` und `verify-domain-settle` laufen nachts mit ✅ 2026-11-30
 
 Die zwei Skripte der eigenen Domains für Silo-Apps zogen von `hand` nach

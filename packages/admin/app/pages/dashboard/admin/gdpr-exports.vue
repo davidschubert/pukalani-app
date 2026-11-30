@@ -5,7 +5,7 @@
 // räumen zusätzlich mit ab).
 import type { TableColumn } from '@nuxt/ui'
 
-definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'users.manage', dashboardScope: 'operator' })
+definePageMeta({ layout: 'dashboard', middleware: ['auth', 'admin'], requiredCapability: 'users.manage', dashboardScope: 'operator', controlApi: '/api/admin/gdpr-exports' })
 
 interface GdprExportFile {
   $id: string
