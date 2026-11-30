@@ -30,6 +30,42 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### SE1 (d) Reste der alten Erinnerungs-Route am Server entfernt ✅ 2026-11-30
+
+**Was:** Der Leitstand hat am 2026-11-30 mit Davids Ja die drei Reste der
+2026-11-17 aus dem Code entfernten Erinnerungs-Route abgebaut (COMPLETE
+„N08"): die Einstellung `NUXT_EVENTS_SWEEP_KEY` aus der `.env` der
+Platform-App, die Zeile der Sorte `events-sweep` in der Tabelle
+`instance_secrets` (Projekt `account`) und das Ploi-Skript „P23:
+nginx-Zugriffs-Log 14 Tage". `~/events-sweep.log` war schon am Server-Termin
+desselben Tages gelöscht. Offen bleibt in SE1 (d) nur das Scharfstellen des
+Zeit-Laufs `event-reminders` für nicht erreichbare Communities (zählt seit
+2026-11-19 nur, COMPLETE „N17").
+
+**Gelernt:** Wird eine Route aus dem Code genommen, bleiben ihre Reste an
+drei Stellen außerhalb des Repos liegen (Server-`.env`, eine Zeile in der
+Datenbank, ein Skript im Ploi-Panel) — der Commit, der die Route löscht,
+nennt sie gleich als Liste für den Server-Termin, sonst sucht man sie zwei
+Wochen später zusammen.
+
+### SE1 (a) Cloudflare Web Analytics abgeschaltet — die Skript-Regel sperrt keinen fremden Zähler mehr ✅ 2026-11-30
+
+**Was:** Seit dem 2026-11-30 ist die Skript-Regel (CSP) auf allen sechs Apps
+scharf (COMPLETE „SE1 a" und „SE1 a, Rest"). Alle 26 Berichte von
+`marketing` kamen vom Web-Analytics-Beacon, den Cloudflare selbst in die
+Seiten von pukalani.app einfügte (`https://static.cloudflareinsights.com`).
+Er gehört bewusst NICHT in `knownScriptOrigins()`: Pukalani misst mit eigenem
+Analytics, ein fremder Zähler ohne Einwilligung ist unerwünscht. David hat am
+2026-11-30 Web Analytics im Cloudflare-Konto für alle Sites ausgeschaltet,
+auch für pukalani.app. Ab dann sollte die Zahl „Skript-Regel" für
+`marketing` im täglichen Blick auf 0 fallen. Nicht geprüft: Firefox und
+Safari.
+
+**Gelernt:** Ein vorgeschalteter Dienst (CDN) kann Skripte in die Seiten
+einfügen, die im Repo nirgends stehen — erst die scharfe Skript-Regel mit
+Berichten hat ihn sichtbar gemacht. Abgestellt wird so etwas beim Dienst,
+nicht durch eine Ausnahme in der Regel.
+
 ### KH2 Personen je Community auf dem Kontroll-Host — Protokoll, DSGVO-Exporte und Speicher bleiben gesperrt ✅ 2026-11-30
 
 **Entscheidung:** David am 2026-11-30 auf die Frage aus KH1, ob der

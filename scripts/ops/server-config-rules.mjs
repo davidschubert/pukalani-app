@@ -119,7 +119,7 @@ const RULE_WORDS = {
   'port': 'die Site zeigt nicht auf den Port aus ops/nginx-sites.conf',
   'feste-namen': 'server_name nennt keine festen Namen (oder der Block ist default_server)',
   'punkt-dateien': 'die Sperre für Dateien mit Punkt am Anfang fehlt',
-  'zugriffs-log': 'das Zugriffs-Log ist nicht so eingestellt wie in ops/nginx-sites.conf',
+  'zugriffs-log': 'das Zugriffs-Log ist nicht so eingestellt wie in ops/nginx-sites.conf — oder ein Umleitungs-Block (Port 80, www, before/) trägt kein `access_log off`',
   'schutz-kopfzeilen': 'der Webserver setzt eine Schutz-Kopfzeile selbst (add_header) — die sendet die App, hier käme sie doppelt; Zeile entfernen',
   'eigene-robots': 'der Webserver beantwortet /robots.txt selbst (eigener Block) — die robots.txt der App kommt so nicht an; Block entfernen',
   'eigene-favicon': 'der Webserver beantwortet /favicon.ico selbst (eigener Block ohne Weiterleitung) — das Symbol der App kommt so nicht an; Block entfernen',

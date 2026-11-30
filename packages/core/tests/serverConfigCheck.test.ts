@@ -93,6 +93,8 @@ interface Layout {
   tenants?: Record<string, string>
   list?: string
   catchAll?: boolean
+  /** Inhalt der Umleitungs-Datei unter ploi/pool.example.org/before/. */
+  redirect?: string
 }
 
 /** Baut einen Ordner wie /etc/nginx und fährt das echte Skript dagegen. */
@@ -106,9 +108,10 @@ function nginxCheck(layout: Layout = {}, args: string[] = []) {
   for (const [name, text] of Object.entries(layout.tenants ?? { 'kunde.example.net': KUNDE() })) {
     writeFileSync(join(root, 'ploi', 'pool.example.org', 'before', name), text)
   }
-  // Was Ploi neben eine Site legt und NICHT an die App weiterreicht, zählt nicht mit.
+  // Was Ploi neben eine Site legt und NICHT an die App weiterreicht, zählt nicht
+  // als Kundendomain — sein Zugriffs-Log prüft die Site selbst (SE1 e).
   writeFileSync(join(root, 'ploi', 'pool.example.org', 'before', 'ssl-redirect.conf'),
-    'server {\n listen 80;\n server_name .pool.example.org;\n return 301 https://$host$request_uri;\n}\n')
+    layout.redirect ?? 'server {\n listen 80;\n server_name .pool.example.org;\n access_log off;\n return 301 https://$host$request_uri;\n}\n')
   const list = join(dir, 'sites.conf')
   writeFileSync(list, layout.list ?? SITES)
   const result = spawnSync('node', [NGINX_CHECK, '--root', root, '--sites', list, ...args], { encoding: 'utf8' })
@@ -137,7 +140,9 @@ function ploiRewrite(text: string, site: string): string {
       'ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256;',
     ].join('\n'))
     .replace(/server_name ([^;]+);/, 'server_name $1 alias.example.org;')
-  return `server {\n##listen 80;\nserver_name ${site} alias.example.org;\nreturn 301 https://$host$request_uri;\n}\n${body}\n`
+  // Der Port-80-Block trägt `access_log off` (SE1 e) — schreibt Ploi ihn ohne
+  // die Zeile neu, meldet der Vergleich das zu Recht (Test unten).
+  return `server {\n##listen 80;\nserver_name ${site} alias.example.org;\naccess_log off;\nreturn 301 https://$host$request_uri;\n}\n${body}\n`
 }
 
 describe('ops/nginx-check.mjs — die Vorlagen bestehen ihren eigenen Vergleich', () => {
@@ -298,6 +303,68 @@ describe('ops/nginx-check.mjs — jede Pflicht-Zeile wird vermisst', () => {
     expect(nginxCheck({ sites: {}, list: only }).lines).toContain('nginx site=einzel.example.org ergebnis=fehlt regel=site-datei')
     expect(nginxCheck({ sites: { 'einzel.example.org': 'server {\n server_name einzel.example.org;\n return 404;\n}\n' }, list: only }).lines)
       .toContain('nginx site=einzel.example.org ergebnis=fehlt regel=proxy-block')
+  })
+})
+
+describe('ops/nginx-check.mjs — auch Umleitungs-Blöcke schreiben kein Zugriffs-Log (SE1 e)', () => {
+  const only = 'einzel.example.org einzel 3101 aus\n'
+  const REDIRECT_80 = 'server {\n    listen 80;\n    server_name einzel.example.org www.einzel.example.org;\n    return 301 https://einzel.example.org$request_uri;\n}\n'
+  const siteLines = (layout: Layout, site = 'einzel.example.org') =>
+    nginxCheck(layout).lines.filter(line => line.startsWith(`nginx site=${site} `))
+
+  it('ein Port-80-Block ohne `access_log off` in der Datei der Site: fehlt', () => {
+    expect(siteLines({ sites: { 'einzel.example.org': `${REDIRECT_80}${EINZEL()}` }, list: only }))
+      .toEqual(['nginx site=einzel.example.org ergebnis=fehlt regel=zugriffs-log'])
+  })
+
+  it('derselbe Block mit `access_log off`: passt', () => {
+    const quiet = REDIRECT_80.replace('    listen 80;\n', '    listen 80;\n    access_log off;\n')
+    expect(siteLines({ sites: { 'einzel.example.org': `${quiet}${EINZEL()}` }, list: only }))
+      .toEqual(['nginx site=einzel.example.org ergebnis=passt'])
+  })
+
+  it('`access_log off` nur in `location /` reicht nicht (die Zeile gehört an den Block)', () => {
+    const nested = 'server {\n    listen 80;\n    server_name einzel.example.org;\n    location / { access_log off; return 301 https://$host$request_uri; }\n}\n'
+    expect(siteLines({ sites: { 'einzel.example.org': `${nested}${EINZEL()}` }, list: only }))
+      .toEqual(['nginx site=einzel.example.org ergebnis=fehlt regel=zugriffs-log'])
+  })
+
+  it('eine Umleitungs-Datei unter before/ (www → Apex) zählt zur Site, ohne ihren Namen', () => {
+    const redirect = 'server {\n listen 443 ssl;\n server_name www.geheim-umleitung.example.org;\n return 301 https://pool.example.org$request_uri;\n}\n'
+    const { lines, out } = nginxCheck({ redirect })
+    expect(lines).toContain('nginx site=pool.example.org ergebnis=fehlt regel=zugriffs-log')
+    expect(lines).toContain('nginx kundendomains anzahl=1 passt=1')
+    expect(out).not.toContain('geheim-umleitung')
+    expect(nginxCheck({ redirect: redirect.replace(' listen 443 ssl;\n', ' listen 443 ssl;\n access_log off;\n') }).lines)
+      .toContain('nginx site=pool.example.org ergebnis=passt')
+  })
+
+  it('der Port-80-Block einer Kundendomain ohne die Zeile: Nummer statt Name', () => {
+    const tenants = { 'kunde.example.net': KUNDE().replace(/\n\s*# PFLICHT \(zugriffs-log, SE1 e\)[\s\S]*?access_log off;\n/, '\n') }
+    expect(tenants['kunde.example.net']).not.toBe(KUNDE())
+    const { lines } = nginxCheck({ tenants })
+    expect(lines).toContain('nginx kundendomain nr=1 ergebnis=fehlt regel=zugriffs-log')
+    expect(lines).toContain('nginx kundendomains anzahl=1 passt=0')
+  })
+
+  it('admin: das Betreiber-Log am Block der App bleibt erlaubt, die Umleitung davor trägt `off`', () => {
+    const snippet = readFileSync(join(TEMPLATES, 'zugriffs-log.snippet'), 'utf8').replaceAll('{{SITE}}', 'einzel.example.org')
+    const format = snippet.split('\n').find(line => line.startsWith('log_format '))!
+    const access = snippet.split('\n').find(line => line.trim().startsWith('access_log '))!
+    const quiet = REDIRECT_80.replace('    listen 80;\n', '    listen 80;\n    access_log off;\n')
+    const withLog = `${format}\n${quiet}${EINZEL().replace('access_log off;', access.trim())}`
+    const list = 'einzel.example.org einzel 3101 an\n'
+    expect(siteLines({ sites: { 'einzel.example.org': withLog }, list })).toEqual(['nginx site=einzel.example.org ergebnis=passt'])
+    // Das Betreiber-Log gilt nur dem Block der App — im Umleitungs-Block ist es zu viel.
+    const loudRedirect = withLog.replace('    access_log off;\n', `    ${access.trim()}\n`)
+    expect(siteLines({ sites: { 'einzel.example.org': loudRedirect }, list }))
+      .toEqual(['nginx site=einzel.example.org ergebnis=fehlt regel=zugriffs-log'])
+  })
+
+  it('schreibt Ploi den Port-80-Block ohne die Zeile neu, wird es rot', () => {
+    const rewritten = ploiRewrite(EINZEL(), 'einzel.example.org').replace('access_log off;\nreturn 301', 'return 301')
+    expect(siteLines({ sites: { 'einzel.example.org': rewritten }, list: only }))
+      .toEqual(['nginx site=einzel.example.org ergebnis=fehlt regel=zugriffs-log'])
   })
 })
 

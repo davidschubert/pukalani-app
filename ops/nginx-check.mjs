@@ -58,6 +58,13 @@
 //                           ein eigenes Log im Format `pukalani_kurz` (ohne
 //                           Query, ohne Referrer). Ohne eigene Zeile greift das
 //                           globale Log des Servers mit 52 Tagen Aufbewahrung.
+//                           Gilt seit SE1 e (Davids Entscheidung 2026-11-30)
+//                           für JEDEN `server`-Block der Site, auch für reine
+//                           Umleitungen (Port 80, www auf den Apex) und für
+//                           Umleitungs-Dateien unter ploi/<site>/before|after:
+//                           dort immer `access_log off` auf Ebene des Blocks,
+//                           das eigene Log der Liste gilt nur dem Block, der an
+//                           die App weiterreicht.
 //   schutz-kopfzeilen       KEIN `add_header` für eine Schutz-Kopfzeile: die
 //                           setzt seit SEC-006 die App für alle Antworten
 //                           gleich; im Webserver käme sie doppelt (`zuviel`).
@@ -258,6 +265,21 @@ function appServers(tree) {
   return directives(tree, 'server').filter(server => server.children && proxiedLocations(server).length > 0)
 }
 
+/** Alle übrigen `server`-Blöcke einer Datei (Umleitungen, Port 80, www → Apex). */
+function otherServers(tree) {
+  return directives(tree, 'server').filter(server => server.children && proxiedLocations(server).length === 0)
+}
+
+/**
+ * Ein Block, der NICHT an die App weiterreicht (SE1 e): genau eine Zeile
+ * `access_log off` auf Ebene des Blocks — sonst schreibt das globale Log des
+ * Servers Adresse und Anfragezeile jeder Umleitung mit.
+ */
+export function quietServerOk(server) {
+  const logs = directives(server.children, 'access_log')
+  return logs.length === 1 && logs[0].args[0] === 'off' && logs[0].args.length === 1
+}
+
 function seconds(value) {
   const hit = /^(\d{1,5})(s|m)?$/.exec(value ?? '')
   if (!hit) return null
@@ -416,6 +438,17 @@ export function compare({ root, sites, withNames = false }) {
       result.missing.forEach(rule => missing.add(rule))
       result.extra.forEach(rule => extra.add(rule))
     }
+    // Umleitungs-Blöcke der Site: in der Datei selbst und in den Dateien, die
+    // Ploi daneben legt und die NICHT an die App weiterreichen (z. B. www → Apex
+    // unter before/). Sie zählen zur Site; ihre Dateinamen erscheinen nie.
+    const quiet = [...otherServers(tree)]
+    for (const part of ['before', 'after']) {
+      for (const extraFile of listFiles(join(root, 'ploi', entry.site, part))) {
+        const extraTree = readTree(extraFile)
+        if (extraTree && appServers(extraTree).length === 0) quiet.push(...otherServers(extraTree))
+      }
+    }
+    if (quiet.some(server => !quietServerOk(server))) missing.add('zugriffs-log')
     if (missing.size === 0 && extra.size === 0) lines.push(`nginx site=${entry.site} ergebnis=passt`)
     for (const rule of orderRules([...missing])) lines.push(`nginx site=${entry.site} ergebnis=fehlt regel=${rule}`)
     for (const rule of orderRules([...extra])) lines.push(`nginx site=${entry.site} ergebnis=zuviel regel=${rule}`)
@@ -440,6 +473,8 @@ export function compare({ root, sites, withNames = false }) {
           result.missing.forEach(rule => missing.add(rule))
           result.extra.forEach(rule => extra.add(rule))
         }
+        // Der Port-80-Block derselben Datei (Vorlage pool-kundendomain).
+        if (otherServers(tree).some(server => !quietServerOk(server))) missing.add('zugriffs-log')
         if (missing.size === 0 && extra.size === 0) {
           tenantOk++
           continue

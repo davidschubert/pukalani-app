@@ -11,18 +11,6 @@ der Skript-Regel samt Zahl im täglichen Blick, die tote Erinnerungs-Route,
 das Zähl-Skript für umgelaufene Logs, die eigene Domain für Stripe-Rückwege
 und den Link im Kommentar-Bereich.
 
-- **(a) Skript-Regel (CSP): Cloudflare-Beacon auf pukalani.app abschalten.**
-  Seit dem 2026-11-30 ist die Skript-Regel auf ALLEN sechs Apps scharf
-  (COMPLETE „SE1 a" und „SE1 a, Rest"). Alle 26 Berichte von `marketing`
-  kamen vom Web-Analytics-Beacon, den Cloudflare selbst in die Seiten von
-  pukalani.app einfügt (`https://static.cloudflareinsights.com`). Er gehört
-  bewusst NICHT in `knownScriptOrigins()`: Pukalani misst mit eigenem
-  Analytics, ein fremder Zähler ohne Einwilligung ist unerwünscht. Die scharfe
-  Regel sperrt ihn jetzt, jeder Seitenaufruf mit Beacon zählt weiter als
-  „Skript-Regel" im täglichen Blick. **Nächster Schritt (Davids Klick):** im
-  Cloudflare-Dashboard für pukalani.app „Web Analytics" bzw. die
-  automatische Einfügung (RUM) ausschalten; danach fällt die Zahl auf 0.
-  Nicht geprüft: Firefox und Safari.
 - **(b) HSTS auch für Unter-Adressen.** Gesendet wird ein Jahr, je Host, ohne
   `includeSubDomains`. Für `pukalani.app` ginge der Zusatz erst, wenn JEDE
   Unter-Adresse der Zone sicher per HTTPS antwortet (auch die, die nicht diese
@@ -31,13 +19,8 @@ und den Link im Kommentar-Bereich.
 - **(c) Umlauf der pm2-Logs: erledigt.** Die Dateien früherer
   Prozess-Nummern sind am Server-Termin 2026-11-30 gelöscht (COMPLETE „WA1
   und SE1").
-- **(d) Erinnerungs-Lauf.** Die Route ist aus dem Code, `~/events-sweep.log`
-  ist am 2026-11-30 gelöscht. **Reste am Server (nur mit Davids Ja):** die
-  Einstellung `NUXT_EVENTS_SWEEP_KEY` in der `.env` der Platform-App; in der
-  Tabelle `instance_secrets` des Projekts möglicherweise eine Zeile der Sorte
-  `events-sweep` (seit 2026-11-17 aus dem Code, COMPLETE „N08" — niemand
-  liest sie mehr); im Ploi-Panel das Skript „P23: nginx-Zugriffs-Log 14
-  Tage".
+- **(d) Erinnerungs-Lauf.** Die Reste der alten Route am Server sind am
+  2026-11-30 entfernt (COMPLETE „SE1 d"). Offen nur noch:
   **Erinnerungen in nicht erreichbaren Communities: gebaut, zählt erst nur.**
   Seit dem 2026-11-19 erkennt der Zeit-Lauf `event-reminders` Termine
   stillgelegter und wegen Missbrauchs gesperrter Communities (COMPLETE
@@ -59,27 +42,68 @@ und den Link im Kommentar-Bereich.
   (Vorlage: der Zweig des geschlossenen Pull Requests 424). Über mehrere Tage
   „ohne Antwort" größer als 0 hieße: die Platform-App erreicht das Control
   Plane für diese Frage nicht — dann erst das klären.
-- **(e) Kleinigkeiten: erledigt bis auf eine Frage.** Am 2026-11-30 sind die
-  Sicherungen auf beiden Servern gelöscht und die nginx-Dateien von
-  `admin.pukalani.app` und `pukalani.app` nach Rezept eingespielt; der
-  Prüfer `ops/nginx-check.mjs` meldet auf dem Server für alle Sites „passt"
-  (COMPLETE „WA1 und SE1"). `admin.pukalani.app/favicon.ico` antwortet jetzt
-  mit 200 aus der App.
-  **Offen: Umleitungs-Blöcke und das allgemeine Zugriffs-Log (Davids
-  Entscheidung).** Die Pflicht `access_log off` gilt im Repo nur für Blöcke,
-  die an die App weiterreichen (`.claude/rules/ops-server.md`, Regel
-  `zugriffs-log`). Die reinen Umleitungs-Blöcke (Port 80 von `help`,
-  `portfolio`/`pukalani.studio` und `branding.supply`, `www.branding.supply`
-  auf den Apex, die `www.pukalani.app`-Umleitung in `before/` und der
-  Port-80-Block der Kundendomain-Vorlage) schreiben deshalb weiter ins
-  allgemeine Log (14 Tage, Adresse und ganze Anfragezeile). **Frage an
-  David:** sollen auch sie `access_log off;` tragen? Bei Ja: Vorlage
-  `pool-kundendomain.conf.template`, Regel in `ops/nginx-check.mjs`, dann je
-  Site über Ploi (Server `app-prod`, Ploi-Server-Id 118713): die heutige
-  Datei mit `get-nginx-config` lesen und außerhalb des Repos sichern,
-  ändern, mit `update-nginx-config` speichern (Ploi prüft mit `nginx -t` und
-  lädt neu), danach den Prüfer laufen lassen. Rückweg: die Sicherung
-  unverändert zurückschreiben.
+- **(e) Umleitungs-Blöcke ohne Zugriffs-Log: Repo erledigt, Server folgt.**
+  Davids Entscheidung 2026-11-30: „Ja, abschalten". Der Prüfer
+  `ops/nginx-check.mjs` verlangt jetzt `access_log off` auf Ebene JEDES
+  `server`-Blocks (Regel `zugriffs-log`), auch für reine Umleitungen und für
+  Umleitungs-Dateien unter `/etc/nginx/ploi/<site>/before|after/`. Einzige
+  Ausnahme bleibt das Betreiber-Log am Block der App von `admin.pukalani.app`
+  (`access_log /home/ploi/logs/nginx/admin.pukalani.app-access.log
+  pukalani_kurz;`, OPS-003). Die Vorlage `pool-kundendomain.conf.template`
+  trägt die Zeile im Port-80-Block.
+
+  **Einspielen auf dem Server (Leitstand, Server `app-prod`, Ploi-Server-Id
+  118713).**
+
+  *Reihenfolge.* Der alte Prüfer übersieht Umleitungs-Blöcke, eine
+  zusätzliche `access_log off;` ist für ihn unsichtbar. Der neue Prüfer
+  kommt mit dem nächsten Ausliefern auf den Server und meldet jede noch nicht
+  geänderte Datei als `fehlt regel=zugriffs-log`; der tägliche Blick
+  (`production-watch.yml`, 04:17 UTC, `verify-server-config.mjs --strict`)
+  wird davon rot. Deshalb die Dateien am selben Tag vor 04:17 UTC ändern, am
+  besten direkt nach dem Ausliefern, oder schon vor dem Merge.
+
+  *Betroffene Dateien und Blöcke* (Stand im Repo; welche Blöcke es auf dem
+  Server wirklich gibt, zeigt der Prüfer, siehe unten):
+
+  | Site (Ploi) | Datei auf dem Server | Block |
+  | --- | --- | --- |
+  | `help.pukalani.app` | Hauptdatei `/etc/nginx/sites-enabled/help.pukalani.app` | Port-80-Block (Umleitung auf https) |
+  | `portfolio.pukalani.app` | Hauptdatei `/etc/nginx/sites-enabled/portfolio.pukalani.app` | Port-80-Block |
+  | `portfolio.pukalani.app` (Kundendomain `pukalani.studio`) | `before/`-Include `/etc/nginx/ploi/portfolio.pukalani.app/before/pukalani.studio` (und, falls vorhanden, die Datei für `www.pukalani.studio`) | Port-80-Block |
+  | `branding.supply` | Hauptdatei `/etc/nginx/sites-enabled/branding.supply` | Port-80-Block |
+  | `branding.supply` | Hauptdatei oder `before/`-Include unter `/etc/nginx/ploi/branding.supply/before/` (wo Ploi die Weiterleitung abgelegt hat) | Block `www.branding.supply` → `branding.supply` |
+  | `pukalani.app` | `before/`-Include unter `/etc/nginx/ploi/pukalani.app/before/` | Block `www.pukalani.app` → `pukalani.app` |
+  | `platform.pukalani.app` | je Kundendomain ein `before/`-Include `/etc/nginx/ploi/platform.pukalani.app/before/<domain>` | Port-80-Block |
+  | `admin.pukalani.app`, `pukalani.app`, `platform.pukalani.app` | Hauptdatei | Port-80-Block, falls Ploi einen angelegt hat (nach dem Rezept vom 2026-11-30 meldete der Prüfer dort „passt", die Blöcke prüfte er damals aber nicht) |
+
+  Die Zeile steht im `server { … }`-Block selbst, nicht in einem
+  `location`-Block: `access_log off;`. Im App-Block von
+  `admin.pukalani.app` bleibt das Betreiber-Log unverändert.
+
+  *Schritte.*
+  1. Nach dem Ausliefern auf `app-prod` als `ploi` den neuen Prüfer mit
+     Namen laufen lassen:
+     `node /home/ploi/platform.pukalani.app/ops/nginx-check.mjs --namen`
+     — jede Zeile `ergebnis=fehlt regel=zugriffs-log` nennt eine Site; bei
+     einer Kundendomain steht `name=` dabei. Das ist die Arbeitsliste.
+  2. Je Site über Ploi: `get-nginx-config` lesen und außerhalb des Repos
+     sichern (nur Hauptdateien; `before/`-Includes einer Kundendomain über
+     `get-tenant-nginx-config` bzw. von Hand per ssh lesen und sichern).
+  3. In jedem gemeldeten Block `access_log off;` ergänzen, mit
+     `update-nginx-config` / `update-tenant-nginx-config` speichern (Ploi
+     prüft mit `nginx -t` und lädt neu). Eine Datei, die Ploi nicht über die
+     Schnittstelle anbietet: per ssh ändern, dann `sudo nginx -t` und
+     `sudo systemctl reload nginx`.
+  4. Prüfen wie der tägliche Blick: `~/ops/app-watch-gate.sh nginx-check` —
+     jede Site `ergebnis=passt`, `nginx kundendomains anzahl=N passt=N`.
+  5. Probe von außen: `curl -sI http://help.pukalani.app/` antwortet weiter
+     mit 301; danach steht im globalen Log (`/var/log/nginx/access.log`)
+     keine neue Zeile für diesen Aufruf.
+
+  *Rückweg:* die Sicherung unverändert zurückschreiben. Schreibt Ploi einen
+  Port-80-Block später neu (Zertifikat, Alias), meldet der Prüfer das am
+  nächsten Morgen.
 - **(f) Eigene Domain einer Einzel-Site.** Offen, wer mag: auf pukalani.studio
   einmal „Passwort vergessen" mit der eigenen Adresse auslösen — der Link muss
   mit `https://pukalani.studio` beginnen. Die Stripe-Rückwege sind nur mit
