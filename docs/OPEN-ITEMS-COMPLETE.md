@@ -260,6 +260,62 @@ dann auf, wenn deren Datei zum ersten Mal kalt läuft.
 
 ---
 
+### SE1 (a, Rest) Skript-Regel scharf auch auf marketing, help und platform ✅ 2026-11-30
+
+**Quellen.** Die Berichte (`csp.report`, Felder directive/blocked/source/area)
+aus allen vorhandenen App-Logs auf Production, am 2026-11-30 nur lesend
+ausgezählt:
+- **marketing** (pukalani.app), 26 Berichte: ALLE `blocked:
+  https://static.cloudflareinsights.com` (`script-src-elem` bzw.
+  `script-src`) auf `/`, `/products`, `/de`, `/faq`, `/imprint`, `/privacy`,
+  `/terms`, `/gdpr`, `/switch` — der Web-Analytics-Beacon, den Cloudflare
+  selbst einfügt. Bewusst NICHT in `knownScriptOrigins()` (eigenes
+  Analytics, kein fremder Zähler ohne Einwilligung); die scharfe Regel
+  sperrt ihn, und das ist gewollt. Abschalten in Cloudflare bleibt Davids
+  Klick (OPEN-ITEMS „SE1" a).
+- **help** (help.pukalani.app), 24 Berichte: `script-src`, `blocked: eval`
+  16× und `wasm-eval` 8×, Quelle die eigene Adresse, auf `/anleitung`, `/de`
+  und `/`. Auslöser: Nuxt Content fragt Navigation, Seiten und Suche im
+  Browser aus einer SQLite-Datenbank ab (`@sqlite.org/sqlite-wasm`,
+  `WebAssembly.instantiateStreaming`, danach `WebAssembly.instantiate`) —
+  zwei Versuche je Laden, daher zwei Sorten Bericht. Einen Schalter gegen
+  die Datenbank im Browser hat das Modul nicht (es prüft nur
+  `window.WebAssembly`).
+- **platform** (platform.pukalani.app), 1 Bericht: `script-src`, `blocked:
+  eval`, `/de`. Die App bedient jede Community, `area` nennt den Host nicht.
+  Lokal (Bühne) kein Verstoß aus eigenem Code ⇒ als Rauschen gewertet.
+
+**Gebaut.** Core-Schalter `pukalani.csp.wasm` (Vorgabe AUS): setzt
+`'wasm-unsafe-eval'` in `script-src`, in beiden Stufen — erlaubt NUR das
+Übersetzen von WebAssembly, nie `eval`/`new Function` für JavaScript
+(`ScriptCspOptions` in `core/shared/securityHeaders.ts`; Test: nie
+`'unsafe-eval'`, ohne Schalter kein `wasm`). `help` setzt ihn mit Grund;
+`marketing`, `help` und `platform` haben die Zeile `csp: { scripts:
+'report-only' }` nicht mehr.
+
+**Beweis.** Lokal je App ein Prod-Build mit scharfer Regel im Browser.
+help OHNE Schalter: die Suche zeigt „konnte nicht geladen werden", Konsole
+„Compiling or instantiating WebAssembly module violates … Content Security
+policy" — der Auslöser. MIT Schalter: Suche liefert Treffer, Wechsel per
+Klick nach `/de/anleitung/abrechnung` über die Browser-Datenbank, kein
+Verstoß (`securitypolicyviolation` leer), im Server-Log nur die Gegenprobe
+(Inline-Skript ohne Nonce: gesperrt). marketing: `/de`, `/faq`,
+`/de/wechseln`, `/privacy`, `/de/produkte/kurse`, Plausible über den eigenen
+Proxy geladen, kein Bericht; Gegenprobe: ein Skript von
+`static.cloudflareinsights.com` ⇒ gesperrt, Zeile `csp.report` in derselben
+Form wie auf Production. platform auf der Bühne (Probe-Community A, Konto
+Besitzer): Startseite, Login, Dashboard, per Klick Mitglieder, Events,
+Community — kein Verstoß, 0 Zeilen `csp.report`. Nicht geprüft: Firefox und
+Safari.
+
+**Gelernt:** Erst die Quelle je Bericht machte die drei Apps entscheidbar —
+die Zahl allein hätte help (eine echte Funktion) und marketing (ein
+fremder Zähler) gleich aussehen lassen. Und `eval` im Bericht heißt nicht
+immer JavaScript-`eval`: WebAssembly ohne `'wasm-unsafe-eval'` meldet sich
+ebenso.
+
+---
+
 ### SE1 (a) Skript-Regel scharf mit Nonce — portfolio, control, branding ✅ 2026-11-30
 
 **Zahlen.** Aus den täglichen Läufen des Produktions-Wächters seit dem

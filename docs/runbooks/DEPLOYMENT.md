@@ -234,10 +234,13 @@ Erst jetzt. Die Seite läuft, `main` ist sauber, es eilt nicht mehr.
 
 ### Die Skript-Regel sperrt etwas (SE1 a, seit 2026-11-30)
 
-Auf `portfolio`, `control` und `branding` ist die Skript-Regel SCHARF
+Auf allen sechs Apps ist die Skript-Regel SCHARF
 (`Content-Security-Policy` mit `script-src … 'nonce-…'`): der Browser führt
 kein Skript aus, das nicht von der eigenen Adresse, aus einer bekannten
-Quelle (Turnstile, Plausible) oder mit der Nonce der Antwort kommt.
+Quelle (Turnstile, Plausible) oder mit der Nonce der Antwort kommt. `help`
+erlaubt dazu WebAssembly (`pukalani.csp.wasm`, Nuxt Content). Auf
+pukalani.app sperrt sie bewusst den Analytics-Beacon, den Cloudflare
+einfügt (`static.cloudflareinsights.com`) — das ist kein Fehler.
 Anzeichen: ein Knopf oder ein Formular tut nichts, die Konsole des Browsers
 meldet „Refused to execute … Content Security Policy", der tägliche Blick
 zählt „Skript-Regel" größer 0 für diese App.
@@ -252,7 +255,8 @@ zählt „Skript-Regel" größer 0 für diese App.
    (`grep '"event":"csp.report"'`). Eine neue fremde Quelle gehört in
    `knownScriptOrigins()` (`packages/core/server/plugins/security-headers.ts`);
    ein Inline-Skript, das erst im Browser entsteht, gehört über `useHead` ins
-   SSR. Danach die Zeile aus Schritt 1 wieder entfernen.
+   SSR; `blocked: eval`/`wasm-eval` aus der eigenen Adresse kann WebAssembly
+   sein (dann `csp: { wasm: true }`, nie `'unsafe-eval'`). Danach die Zeile aus Schritt 1 wieder entfernen.
 3. **Beweis vor dem Scharf-Stellen:** nur ein Build zeigt es
    (`nuxi build` + `node .output/server/index.mjs`) — der Dev-Server sendet
    die Regel nicht.

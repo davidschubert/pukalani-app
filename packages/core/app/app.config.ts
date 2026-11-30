@@ -792,9 +792,13 @@ export default defineAppConfig({
      * Antwort, `report-only` = nur beobachten (Stufe 1). SCHUTZ, also im Core
      * AN; eine App, die beobachtend bleibt, schreibt den Grund dazu. Regeln:
      * `shared/securityHeaders.ts`, Rückweg je App: `docs/runbooks/DEPLOYMENT.md`, A3.
+     * `wasm`: `'wasm-unsafe-eval'` in `script-src` — NUR eine App, die im
+     * Browser nachweislich WebAssembly übersetzt (die Hilfe, Nuxt Content),
+     * mit Grund an der Stelle. Core-Vorgabe AUS; nie `'unsafe-eval'`.
      */
     csp: {
       scripts: 'enforce' as 'enforce' | 'report-only',
+      wasm: false as boolean,
     },
     /**
      * SEITEN KURZ FERTIG HALTEN (Q22, Davids Entscheidung R3 vom 2026-11-21):

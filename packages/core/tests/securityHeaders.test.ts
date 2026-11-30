@@ -128,6 +128,19 @@ describe('scharfe Skript-Regel (SE1 a)', () => {
     )
   })
 
+  it('wasm: nur `wasm-unsafe-eval`, nie `unsafe-eval` — in beiden Stufen, Vorgabe aus', () => {
+    expect(scriptCspEnforce([TURNSTILE_SCRIPT_ORIGIN], NONCE, { wasm: true })).toBe(
+      `script-src 'self' 'nonce-${NONCE}' 'wasm-unsafe-eval' https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; report-uri /api/telemetry/csp-report`,
+    )
+    expect(scriptCspReportOnly([], { wasm: true })).toBe(
+      `script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'self'; report-uri /api/telemetry/csp-report`,
+    )
+    for (const value of [scriptCspEnforce([], NONCE), scriptCspReportOnly([]), scriptCspEnforce([], NONCE, { wasm: true })]) {
+      expect(value).not.toMatch(/'unsafe-eval'/)
+    }
+    expect(scriptCspEnforce([], NONCE)).not.toMatch(/wasm/)
+  })
+
   it('eine Nonce in falscher Form landet nie im Kopf', () => {
     expect(() => scriptCspEnforce([], `x'; script-src *`)).toThrow()
     expect(() => addScriptNonce('<script></script>', '"><script>')).toThrow()

@@ -60,7 +60,7 @@ export function applyBaseSecurityHeaders(event: H3Event): void {
 export async function applyDocumentSecurityHeaders(
   response: { headers?: Record<string, string> },
   event: H3Event,
-  options: { scriptCsp: ScriptCspMode | 'off', extraScriptOrigins: string[] },
+  options: { scriptCsp: ScriptCspMode | 'off', extraScriptOrigins: string[], wasm?: boolean },
 ): Promise<void> {
   const value = await resolveFrameAncestors(event, getRequestURL(event).pathname)
   removeResponseHeader(event, 'x-powered-by')
@@ -69,14 +69,14 @@ export async function applyDocumentSecurityHeaders(
   delete headers['content-security-policy-report-only']
   const nonce = readCspNonce(event)
   if (options.scriptCsp === 'enforce' && nonce) {
-    headers['content-security-policy'] = `frame-ancestors ${value}; ${scriptCspEnforce(options.extraScriptOrigins, nonce)}`
+    headers['content-security-policy'] = `frame-ancestors ${value}; ${scriptCspEnforce(options.extraScriptOrigins, nonce, { wasm: options.wasm })}`
   }
   else {
     headers['content-security-policy'] = `frame-ancestors ${value}`
     // Scharf ohne Nonce heißt: `render:html` lief für diese Antwort nicht
     // (kein HTML aus Nuxts Renderer). Dann beobachten statt blind sperren.
     if (options.scriptCsp !== 'off') {
-      headers['content-security-policy-report-only'] = scriptCspReportOnly(options.extraScriptOrigins)
+      headers['content-security-policy-report-only'] = scriptCspReportOnly(options.extraScriptOrigins, { wasm: options.wasm })
     }
   }
   response.headers = headers
@@ -130,6 +130,12 @@ function scriptCspModeOf(): ScriptCspMode | 'off' {
   return resolveScriptCspMode(appConfig.pukalani?.csp?.scripts)
 }
 
+/** `pukalani.csp.wasm` der App (`ScriptCspOptions` in `shared/securityHeaders.ts`). Nur `true` schaltet ein. */
+function scriptCspWasmOf(): boolean {
+  const appConfig = useAppConfig() as { pukalani?: { csp?: { wasm?: unknown } } }
+  return appConfig.pukalani?.csp?.wasm === true
+}
+
 export default defineNitroPlugin((nitroApp) => {
   nitroApp.hooks.hook('request', (event) => {
     applyBaseSecurityHeaders(event)
@@ -142,6 +148,7 @@ export default defineNitroPlugin((nitroApp) => {
     await applyDocumentSecurityHeaders(response, event, {
       scriptCsp,
       extraScriptOrigins: scriptCsp === 'off' ? [] : knownScriptOrigins(),
+      wasm: scriptCspWasmOf(),
     })
   })
 })
