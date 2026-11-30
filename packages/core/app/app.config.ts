@@ -667,7 +667,27 @@ export default defineAppConfig({
        * 401 vor jedem Datenzugriff, und sie handelt nur an Konten dieses
        * Projekts über deren Adresse — Mandanten kennt sie nicht.
        */
-      controlApiPrefixes: ['/api/auth/', '/api/mail/resend-webhook', '/api/storage/', '/api/onboarding/', '/api/health', '/api/telemetry/', '/api/notifications', '/api/feedback', '/api/abuse', '/api/account/activity', '/api/account/handle', '/api/geo/cities', '/api/geo/countries', '/api/analytics/config', '/api/stats-script.js', '/api/stats-event', '/api/_nuxt_icon/'] as string[],
+      /**
+       * `/api/admin/config`, `/api/admin/integrations`, `/api/admin/products`,
+       * `/api/admin/system` (KH1, 2026-11-30) — VIER Instanz-Routen, nie
+       * `/api/admin/` im Ganzen.
+       *
+       * Sie GEHÖREN hierher, weil der Kontroll-Host der Ort der Instanz-Seiten
+       * des Pools ist (`scopeVisibleAt('operator', 'control')`): ohne die
+       * Einträge zeigte die Konfiguration dort nur „Konnte nicht geladen
+       * werden", und der Pool hatte KEINE Oberfläche für `app_config/global`
+       * (KI-Modell, Produkt-Schalter).
+       *
+       * Sicher ohne Mandanten-Scope: jede verlangt `system.manage` (nur das
+       * globale Label `admin`, nie eine Community-Rolle) und liest oder
+       * schreibt nur Zeilen der INSTANZ (`app_config`, `instance_secrets`,
+       * Produkt-Registry, Health/Versionen) — keine Zeile einer Community.
+       * ZU bleiben Protokoll, Changelog, DSGVO-Exporte, Personen, Speicher,
+       * Suche, Statistik und Moderation: sie lesen Konten, Dateien oder
+       * Inhalte ALLER Communities. Die Seiten folgen dieser Liste von selbst
+       * (packages/admin/shared/instancePages.ts).
+       */
+      controlApiPrefixes: ['/api/admin/config', '/api/admin/integrations', '/api/admin/products', '/api/admin/system', '/api/auth/', '/api/mail/resend-webhook', '/api/storage/', '/api/onboarding/', '/api/health', '/api/telemetry/', '/api/notifications', '/api/feedback', '/api/abuse', '/api/account/activity', '/api/account/handle', '/api/geo/cities', '/api/geo/countries', '/api/analytics/config', '/api/stats-script.js', '/api/stats-event', '/api/_nuxt_icon/'] as string[],
     },
     /**
      * Realtime-Gate (F14, 2026-08-01) — der EINE Schalter, mit dem eine App

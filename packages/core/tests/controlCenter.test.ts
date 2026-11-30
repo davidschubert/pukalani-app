@@ -184,6 +184,23 @@ describe('Erlaubte Pfade im Kundenbereich (fail-closed)', () => {
     expect(isAllowedControlPath('/api/mail', livePrefixes)).toBe(false)
   })
 
+  it('öffnet genau vier Instanz-Routen, nie `/api/admin/` im Ganzen (KH1) — gegen die ECHTE Liste', () => {
+    // Gefunden am 2026-11-30 auf account.pukalani.app: die Konfiguration
+    // (`/dashboard/admin/config`) zeigte nur „Konnte nicht geladen werden",
+    // weil `GET /api/admin/config` an dieser Wache 404 bekam.
+    const config = readFileSync(new URL('../app/app.config.ts', import.meta.url), 'utf8')
+    const livePrefixes = [...(/controlApiPrefixes:\s*\[([^\]]*)\]/.exec(config)?.[1] ?? '').matchAll(/'([^']+)'/g)].map(m => m[1]!)
+    for (const path of ['/api/admin/config', '/api/admin/integrations', '/api/admin/products', '/api/admin/products/posts', '/api/admin/system', '/api/admin/system/dependency-ticket']) {
+      expect(isAllowedControlPath(path, livePrefixes), path).toBe(true)
+    }
+    // Mieter-Daten (Konten, Dateien, Inhalte ALLER Communities) bleiben zu.
+    for (const path of ['/api/admin/audit', '/api/admin/users', '/api/admin/users/u1/export', '/api/admin/gdpr-exports', '/api/admin/storage', '/api/admin/changelog', '/api/admin/search', '/api/admin/stats', '/api/admin/comments', '/api/admin/configx', '/api/admin/system-internal', '/api/admin']) {
+      expect(isAllowedControlPath(path, livePrefixes), path).toBe(false)
+    }
+    // Kein Sammel-Eintrag, der die nächste Admin-Route ungefragt mit öffnet.
+    expect(livePrefixes.filter(p => p === '/api/admin/' || p === '/api/admin')).toEqual([])
+  })
+
   it('sperrt JEDEN anderen API-Pfad — dort wäre nichts mandanten-gescopt', () => {
     for (const path of ['/api/comments', '/api/pages/public/home', '/api/themes', '/api/stats', '/api/admin/themes', '/api/presence/heartbeat']) {
       expect(isAllowedControlPath(path, PREFIXES), path).toBe(false)
