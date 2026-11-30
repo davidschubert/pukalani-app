@@ -30,6 +30,68 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BT1 (f) Kleinreste — Soll-Stand mit Testphase und Zahlungsstand, Vorgabe `basic`, Symbole der internen Doku, Zeitbudget der Betreiber-App ✅ 2026-11-30
+
+Die drei Kleinreste aus dem roten Nacht-Lauf vom 2026-11-21 (COMPLETE „N21")
+und der rote Nacht-Lauf vom 2026-11-29.
+
+- **Soll-Stand der Bühne** (`scripts/buehne/baseline.mjs`): neben Status,
+  Plan, Publikum, Registrierung und Sperre gehören jetzt `trialEndsAt`,
+  `billingStatus` und `pastDueSince` dazu — alle leer, wie `pnpm buehne up`
+  die Zeile anlegt. Eine Testphase oder ein Zahlungsverzug blendet Hinweise
+  ein und kann sperren; das fiele sonst erst einem späteren, unbeteiligten
+  Skript auf. Datums-Spalten werden mit `null` zurückgestellt, nicht mit
+  `''`. Heute fasst kein Skript diese Felder an den zwei geteilten
+  Communities an (`verify-trial-notice`, `verify-past-due-notice`,
+  `verify-community-suspension` nehmen eigene). Die eigene Domain an der
+  Zeile bleibt bewusst draußen (gehört dem Skript, das sie setzt).
+- **Vorgabe der Spalte `plan`:** Migration `control-043` stellt die Vorgabe
+  von `communities.plan` von `free` auf `basic` (die Spalte kam mit
+  control-029 aus `tenants.plan`, control-013, samt Altnamen). Nur die
+  Vorgabe, keine Zeile; Manifest `latest: '043'`, die Probe bleibt bei
+  control-040. **Production fährt David** (Schritt in BT1).
+- **Symbol-Warnungen der Betreiber-App:** Ursache ist die interne Doku. Die
+  Betreiber-App rendert `docs/content/**` unter `/docs`; die Doku nutzt
+  `lucide` und `simple-icons`, Code-Blöcke mit Dateinamen zeigen Symbole aus
+  `vscode-icons`. Installiert waren in der Betreiber-App nur `ph` und
+  `circle-flags`, und der Abruf beim fremden Dienst ist aus (FE-002) — also
+  leere Symbole, im gebauten Stand genauso (der Server bündelt nur, was
+  installiert ist). Jetzt: `@iconify-json/lucide` und
+  `@iconify-json/simple-icons` auch in `apps/control` (beide schon im Baum;
+  `simple-icons` dafür in den Katalog), die Code-Block-Symbole der Doku auf
+  `ph` (`ui.prose.codeIcon` in `apps/control/app/app.config.ts`).
+  `pnpm check:icons` verlangt für `docs/content/**` das Paket jetzt auch in
+  der Betreiber-App (`RENDERED_ALSO_BY`) — vorher zählte nur die Doku-Site.
+- **Roter Nacht-Lauf vom 2026-11-29** (`apps/control/e2e/smoke.spec.ts:22`,
+  30 s an `page.waitForTimeout(1500)`): weder Symbole noch Bühnen-Aufbau —
+  die Login-Seite nutzt keines der fehlenden Symbole und hängt an keiner
+  Probe-Community. Ursache ist der KALTSTART: es war der erste Nacht-Lauf
+  dieser Datei auf `main` (der vom 2026-11-28 wurde abgebrochen), der erste
+  Browser-Besuch der Betreiber-App in der Nacht; deren Protokoll zeigt
+  „Vite discovered new dependencies at runtime" (Neu-Bündeln und Neuladen),
+  der Nachbartest brauchte 18,6 s. `apps/control/playwright.config.ts` war
+  als einzige der vier Apps auf Playwrights 30 s geblieben; jetzt 90 s wie
+  `tests.md` („KALTSTART") es verlangt. Der Test selbst bleibt unverändert.
+- **Beweis (lokal):** `control-043` gegen die lokale Appwrite: vorher
+  `free`, danach `basic`, zweiter Lauf „steht schon"; eine Probe-Zeile mit
+  `plan: null` liest danach `basic`. Soll-Stand gegen eine echte Zeile:
+  frisch keine Abweichung; mit Testphase, Verzug und geleertem Plan vier
+  Abweichungen, zurückgestellt, danach wieder keine. Betreiber-App aus dem
+  Worktree: „discovered local-installed 4 collections: circle-flags, lucide,
+  ph, simple-icons", die Symbol-Route liefert `lucide:rocket`,
+  `simple-icons:github`, `ph:file-ts`. Gegenprobe `check:icons` ohne die
+  zwei Pakete in `apps/control`: 34 Befunde. Tests:
+  `packages/core/tests/buehneBaseline.test.ts`,
+  `packages/core/tests/checkIcons.test.ts`.
+
+**Gelernt:** Ein Inhalt, den zwei Apps rendern, gehört im Wächter zu BEIDEN —
+`check:icons` ordnete `docs/content` nur der Doku-Site zu und war deshalb grün,
+während die Betreiber-App dieselben Seiten mit leeren Symbolen zeigte. Und ein
+Zeitbudget, das in drei Playwright-Configs steht, fällt in der vierten erst
+dann auf, wenn deren Datei zum ersten Mal kalt läuft.
+
+---
+
 ### BT1 (f) Browser-Tests am Pull Request — eine neue Bühnen-Datei ist vor `main` sichtbar ✅ 2026-11-29
 
 Die Browser-Tests der Bühne (`E2E_AUF_DER_BUEHNE` in `scripts/buehne/e2e.mjs`)

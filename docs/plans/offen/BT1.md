@@ -24,6 +24,8 @@ Erledigt am 2026-11-29 (COMPLETE „BT1 (g)"): Seitenlauf gegen Abweichungen
 für die Dashboards der Betreiber-App und von branding.supply.
 Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request"):
 die Browser-Tests der Bühne laufen am Pull Request mit, wenn er sie berührt.
+Erledigt am 2026-11-30 (COMPLETE „BT1 (f) Kleinreste"): Soll-Stand,
+Vorgabe der Spalte `plan`, Symbol-Warnungen, Zeitbudget der Betreiber-App.
 
 - **(a) Skripte, die noch von Hand laufen (7 von 87).** Seit dem 2026-11-28
   laufen 80 von 87 von selbst (`docs/referenz/LIVE-BEWEISE.md`). Offen:
@@ -87,35 +89,21 @@ die Browser-Tests der Bühne laufen am Pull Request mit, wenn er sie berührt.
   keine Aufgabe mehr (kehrt er wieder, nennt der Test die Zeile).
 - **(e) erledigt am 2026-11-22** (COMPLETE „BT1 (e)"): Übersicht und
   Statistik einer Pool-Community sieht über den Not-Zugang nur der Betreiber.
-- **(f) Reste aus dem roten Nacht-Lauf vom 2026-11-21** (COMPLETE „N21": ein
-  Beweis-Skript ließ beide Probe-Communities ohne Plan zurück; behoben, und
-  der Läufer prüft seitdem nach jedem Skript den Soll-Stand der Bühne).
-  Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request"):
-  die Browser-Tests der Bühne laufen am Pull Request mit, wenn der Zweig sie
-  berührt. Offen geblieben:
-  - **Der Soll-Stand umfasst fünf Felder** (Status, Plan, Publikum,
-    Registrierung, Sperre — `scripts/buehne/baseline.mjs`). Testphase
-    (`trialEndsAt`), Zahlungsstand (`billingStatus`, `pastDueSince`) und die
-    eigene Domain an der Zeile prüft er nicht; ein Skript, das dort etwas
-    stehen lässt, fiele weiter erst später auf. Erweitern, sobald ein Skript
-    diese Felder an den zwei geteilten Communities anfasst (heute nehmen die
-    Skripte dafür eigene Communities).
-  - **Die Spalte `plan` im Control Plane hat als Vorgabe noch den Altnamen
-    `free`** (control-013). Eine geleerte Spalte wird damit `free`; das
-    Programm liest das als `basic` (`normalizeTenantPlan`), es ist also kein
-    Fehler, aber im Protokoll und in der Datenbank steht ein Name, den es
-    sonst nicht mehr gibt. Vorgabe mit einer kleinen Migration auf `basic`
-    ziehen.
-  - **Warnungen der Betreiber-App im Bühnen-Lauf** (im Protokoll des roten
-    Laufs gesehen, nicht nachgestellt): die Symbol-Sammlungen `simple-icons`
-    und `vscode-icons` seien lokal nicht da, einzelne `lucide`-Symbole ließen
-    sich nicht laden. Ansehen, welche Seite sie verlangt und ob sie im
-    gebauten Stand ebenfalls fehlen (`pnpm check:icons` sieht es nicht).
-  - **Der erste geplante Nacht-Lauf auf `main` mit der neuen Prüfung** ist
-    der vom 2026-11-22. Auf dem Zweig war derselbe Lauf grün (67 von 67,
-    Browser-Tests 3 von 3). Zu tun ist nur etwas, wenn er rot ist — dann
-    öffnet er das Alarm-Issue von selbst; „Bühne verändert: …" in der
-    Tabelle nennt das Skript.
+- **(f) Reste aus dem roten Nacht-Lauf vom 2026-11-21** (COMPLETE „N21").
+  Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request")
+  und am 2026-11-30 (COMPLETE „BT1 (f) Kleinreste"): Soll-Stand mit Testphase
+  und Zahlungsstand, Vorgabe `basic` der Spalte `plan` (Migration
+  `control-043`), Symbol-Pakete der Betreiber-App für die interne Doku,
+  90-s-Budget der Browser-Tests der Betreiber-App (roter Nacht-Lauf vom
+  2026-11-29). Offen geblieben:
+  - **`control-043` auf Production fahren (Davids Klick).** Lokal bewiesen;
+    ändert nur die Vorgabe der Spalte, keine Zeile. Erst ansehen, dann
+    fahren:
+    `pnpm migrate --app control --env ~/.appwrite-secrets/migrations/admin.env --only control-043 --dry-run`,
+    danach dasselbe mit `--prod`. Ohne den Lauf ändert sich nichts am
+    Verhalten (`normalizeTenantPlan` liest `free` als `basic`), und
+    `/api/health` bleibt `ok` (die Schema-Probe zeigt weiter auf
+    control-040).
 - **(g) erledigt am 2026-11-29** (COMPLETE „BT1 (g)"): der Seitenlauf gegen
   Abweichungen läuft nachts auch über die Betreiber-Dashboards der
   Betreiber-App und von branding.supply; er fand dabei vier weitere Seiten mit
