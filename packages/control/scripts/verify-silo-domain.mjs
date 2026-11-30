@@ -154,6 +154,26 @@ function call(port, host, path, { method = 'GET', body, cookie, headers = {} } =
   })
 }
 
+/** Antwortet der Server unter dieser IP-Adresse? (node:http, ohne Namensauflösung) */
+function answersOn(address, port) {
+  return new Promise((resolve) => {
+    const req = request({ host: address, port, path: '/api/health', method: 'GET', timeout: 5000 }, (res) => {
+      res.resume()
+      resolve(true)
+    })
+    req.on('timeout', () => req.destroy())
+    req.on('error', () => resolve(false))
+    req.end()
+  })
+}
+
+/** Die Adresse der Silo-App als IP-Literal, unter dem sie wirklich antwortet. */
+async function literalAppUrl(port) {
+  if (await answersOn('127.0.0.1', port)) return `http://127.0.0.1:${port}`
+  if (await answersOn('::1', port)) return `http://[::1]:${port}`
+  throw new Error(`Silo-App auf :${port} antwortet weder unter 127.0.0.1 noch unter ::1`)
+}
+
 async function waitForServer(port, label) {
   for (let i = 0; i < 120; i++) {
     try {
@@ -402,7 +422,7 @@ try {
   }
 
   /**
-   * NUR FÜR DIESEN ABSCHNITT: `appUrl` auf die IPv4-Adresse.
+   * NUR FÜR DIESEN ABSCHNITT: `appUrl` auf eine IP-Adresse.
    *
    * ── EINE EIGENART DER TESTUMGEBUNG, KEIN BEFUND AM CODE ─────────────────
    * Der Rückruf geht über `fetch` an `websites.appUrl`. Im Nitro-DEV-Prozess
@@ -419,8 +439,14 @@ try {
    *
    * Danach wird `appUrl` sofort zurückgesetzt, damit Abschnitt 9 wieder gegen
    * denselben Rückfall-Host misst wie 1–5.
+   *
+   * WELCHE Adresse, wird GEMESSEN, nicht angenommen (BT1 a, 2026-11-30): auf
+   * dem Mac hört der Dev-Server auch auf IPv4, auf dem Linux-Runner der
+   * Bühne nur auf `::1` — dort scheiterte der Rückruf an `127.0.0.1` mit
+   * ECONNREFUSED. Genommen wird die erste Adresse, die `/api/health`
+   * beantwortet.
    */
-  await patchWebsite(site.$id, { appUrl: `http://127.0.0.1:${SILO_PORT}` })
+  await patchWebsite(site.$id, { appUrl: await literalAppUrl(SILO_PORT) })
 
   const activated = await call(CONTROL_PORT, 'localhost', `/api/control/websites/${site.$id}/domain/verify`, { method: 'POST', cookie })
   check('Prüfen führt bis `active` — der Rückruf in die Silo-App hat geklappt',

@@ -25,15 +25,19 @@ für die Dashboards der Betreiber-App und von branding.supply.
 Erledigt am 2026-11-29 (COMPLETE „BT1 (f) Browser-Tests am Pull Request"):
 die Browser-Tests der Bühne laufen am Pull Request mit, wenn er sie berührt.
 Erledigt am 2026-11-30 (COMPLETE „BT1 (f) Kleinreste"): Soll-Stand,
-Vorgabe der Spalte `plan`, Symbol-Warnungen, Zeitbudget der Betreiber-App.
+Vorgabe der Spalte `plan` (auf Production gefahren am 2026-11-30),
+Symbol-Warnungen, Zeitbudget der Betreiber-App.
+Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
+`verify-silo-domain` und `verify-domain-settle` laufen nachts mit.
 
-- **(a) Skripte, die noch von Hand laufen (7 von 87).** Seit dem 2026-11-28
-  laufen 80 von 87 von selbst (`docs/referenz/LIVE-BEWEISE.md`). Offen:
-  - Zwei Skripte der Einzel-Instanz brauchen eigens eingestellte Server
-    (`verify-silo-domain`, `verify-domain-settle`), `verify-custom-domain`
-    eine Betreiber-App im Trockenlauf mit eigenem Namens-Server und echte
-    öffentliche DNS-Einträge (die Freigabe durch den Betreiber kennt das
-    Skript noch nicht).
+- **(a) Skripte, die noch von Hand laufen (5 von 87).** Seit dem 2026-11-30
+  laufen 82 von 87 von selbst (`docs/referenz/LIVE-BEWEISE.md`). Offen:
+  - `verify-custom-domain` braucht eine Betreiber-App im Trockenlauf mit
+    eigenem Namens-Server — das gibt es nachts seit dem 2026-11-30 — und misst
+    in Abschnitt 5 gegen echte öffentliche DNS-Einträge (Weiterleitung an
+    1.1.1.1, ein Fremddienst); die Freigabe durch den Betreiber (BE-014) kennt
+    das Skript noch nicht. Der nächste Schritt wäre, Abschnitt 5 auf der Bühne
+    mit `○ übersprungen` zu führen und die Freigabe nachzuziehen.
     Bewusst von Hand bleiben vier mit Fremddiensten oder fremden Dateien
     (`verify-brand-context`, `verify-ugc-translation`: bezahlte KI;
     `verify-brand-tokens`: Werkzeug aus dem Netz; `verify-session-ip`:
@@ -95,15 +99,8 @@ Vorgabe der Spalte `plan`, Symbol-Warnungen, Zeitbudget der Betreiber-App.
   und Zahlungsstand, Vorgabe `basic` der Spalte `plan` (Migration
   `control-043`), Symbol-Pakete der Betreiber-App für die interne Doku,
   90-s-Budget der Browser-Tests der Betreiber-App (roter Nacht-Lauf vom
-  2026-11-29). Offen geblieben:
-  - **`control-043` auf Production fahren (Davids Klick).** Lokal bewiesen;
-    ändert nur die Vorgabe der Spalte, keine Zeile. Erst ansehen, dann
-    fahren:
-    `pnpm migrate --app control --env ~/.appwrite-secrets/migrations/admin.env --only control-043 --dry-run`,
-    danach dasselbe mit `--prod`. Ohne den Lauf ändert sich nichts am
-    Verhalten (`normalizeTenantPlan` liest `free` als `basic`), und
-    `/api/health` bleibt `ok` (die Schema-Probe zeigt weiter auf
-    control-040).
+  2026-11-29). `control-043` lief am 2026-11-30 auf Production (Davids Ja;
+  Vorgabe `free` → `basic`, `/api/health` Schema ok 7/7). Nichts mehr offen.
 - **(g) erledigt am 2026-11-29** (COMPLETE „BT1 (g)"): der Seitenlauf gegen
   Abweichungen läuft nachts auch über die Betreiber-Dashboards der
   Betreiber-App und von branding.supply; er fand dabei vier weitere Seiten mit

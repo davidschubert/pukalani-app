@@ -192,6 +192,23 @@ Skript ist `verify-business-confirmation` (B2B-App branding.supply gegen die
 Studio-Site als Gegenprobe). Ihre sechs E2E-Dateien laufen über
 `pnpm buehne e2e --portfolio-port 3005`.
 
+**Eigene Domains für Silo-Apps (seit 2026-11-30, BT1 a):** nachts sind die
+Server dafür eigens eingestellt, ohne einen weiteren Server zu starten
+(`scripts/ci/buehne-setup.mjs`, `.github/workflows/buehne.yml`):
+
+| Server | Einstellung | wofür |
+|---|---|---|
+| Betreiber-App | `NUXT_CUSTOM_DOMAIN_DRY_RUN=1`, `NUXT_CUSTOM_DOMAIN_DNS_SERVERS=127.0.0.1:5355` | ploi wird nie gerufen; DNS beantwortet der Stub, den `verify-silo-domain` startet (`.localhost` verlässt den Runner nie) |
+| Einzel-Instanz | Naht zur Betreiber-App; Schlüssel mit `platforms.read`/`platforms.write` | der Silo, dessen eigene Domain bis `active` geht (Web-Platform eintragen, wie ein lokaler Schlüssel) |
+| Studio-Site | Naht auf Port 3028; Schlüssel OHNE Projects-API | außerhalb von `verify-domain-settle` eine TOTE Naht (Fail-soft in `verify-silo-domain`), währenddessen das Control-Plane-Double; der Schlüssel ist der Produktionsfall |
+
+`verify-silo-domain` fährt mit `env: 'control'` und liest die zwei Silos aus
+`EINZEL_*` und `PORTFOLIO_*` (beide gibt der Läufer jetzt JEDEM Skript);
+`verify-domain-settle` fährt mit `env: 'portfolio'`, die „Konsole" ist ein
+zweiter Schlüssel nur für Web-Platforms (`SETTLE_CONSOLE_KEY`). Lokal:
+`pnpm buehne run --only verify-silo-domain --einzel-port N --portfolio-port M`
+mit so gestarteten Servern.
+
 **Die Design-Vorlage der drei Design-Skripte (seit 2026-11-19):**
 `verify-brand-kit`, `verify-brand-design` und `verify-brand-sessions`
 schreiben einen fertigen DNA-Mix direkt in die Ablage. Er steht an EINER
@@ -212,11 +229,8 @@ EIGENE Aufrufer-Adresse (`scripts/buehne/client-address.mjs` hängt
 laufen alle Skripte in dieselben Bremsen. Rot auf `main` oder nachts öffnet
 das Issue `buehne-alarm` (docs/runbooks/PRODUKTIONS-ALARM.md, Abschnitt 1b).
 
-**Von Hand bleiben** (Stand 2026-11-28, sieben von 87; der Grund steht je
-Skript in der Liste): zwei Skripte der Einzel-Instanz, die sie EIGENS
-eingestellt brauchen (`verify-silo-domain`: Trockenlauf-Betreiber-App, Naht,
-portfolio gegen eine tote Naht; `verify-domain-settle`: beschnittener
-Schlüssel);
+**Von Hand bleiben** (Stand 2026-11-30, fünf von 87; der Grund steht je
+Skript in der Liste):
 `verify-custom-domain` (Trockenlauf-Betreiber-App mit eigenem Namens-Server,
 dazu echte öffentliche DNS-Einträge); die mit Fremddiensten oder Dateien, die
 nicht im Repo liegen (`verify-brand-context` und `verify-ugc-translation`:

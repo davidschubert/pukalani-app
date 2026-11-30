@@ -49,7 +49,9 @@ und der rote Nacht-Lauf vom 2026-11-29.
   von `communities.plan` von `free` auf `basic` (die Spalte kam mit
   control-029 aus `tenants.plan`, control-013, samt Altnamen). Nur die
   Vorgabe, keine Zeile; Manifest `latest: '043'`, die Probe bleibt bei
-  control-040. **Production fährt David** (Schritt in BT1).
+  control-040. **Production fährt David** (Schritt in BT1). Am 2026-11-30
+  auf Production gelaufen (Davids Ja; Vorgabe `free` → `basic`,
+  `/api/health` Schema ok 7/7).
 - **Symbol-Warnungen der Betreiber-App:** Ursache ist die interne Doku. Die
   Betreiber-App rendert `docs/content/**` unter `/docs`; die Doku nutzt
   `lucide` und `simple-icons`, Code-Blöcke mit Dateinamen zeigen Symbole aus
