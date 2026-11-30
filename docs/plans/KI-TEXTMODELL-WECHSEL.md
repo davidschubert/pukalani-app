@@ -1,6 +1,6 @@
 # Günstigeres Textmodell – Probe und Entscheidung (KM1 c)
 
-> **Plan-Status (2026-11-25):** teils gebaut — offen: Schritt 4 für die übrigen Deployments (`reviewModel`, Ticket-Auswahl, UGC/Seiten nach eigenem Lauf); Schritt 1 bis 3 erledigt, branding.supply läuft seit 2026-11-25 mit Haiku 5.5 ([OPEN-ITEMS](../OPEN-ITEMS.md) „KM1“, COMPLETE „KM1 c2“).
+> **Plan-Status (2026-11-30):** teils gebaut — offen: Schritt 4 nur noch als Klick (`aiModel` auf admin.pukalani.app und im Pool, Umschalt-Liste in [KM1](offen/KM1.md)); Schritt 1 bis 3 erledigt, branding.supply läuft seit 2026-11-25 mit Haiku 5.5, `reviewModel` und Ticket-Auswahl stehen seit 2026-11-30 im Code auf 5.5 ([OPEN-ITEMS](../OPEN-ITEMS.md) „KM1“, COMPLETE „KM1 c2“).
 
 Stand: 2026-11-22. Die Probe-Vorrichtung steht im Repo
 (`scripts/ki-modell-probe.mjs`), ein echter Probelauf ist gefahren (lokal,
@@ -152,6 +152,29 @@ am 2026-11-24 trotzdem Ja gesagt.
 Daneben anzufassen: die Auswahl-Liste und der Hinweistext in den
 Ticket-Einstellungen (de + en), `verify-brand-context.mjs`,
 `market-library-compute.mjs` (Preise), `pnpm ops:ai-models` läuft danach.
+
+## Lauf vom 2026-11-30 (übrige Deployments, Code-Teil)
+
+Davids Ja am 2026-11-30: „ja km1 los und alles weitere auch". Alles lokal
+mit dem Entwicklungs-Schlüssel, zusammen rund 0,02 $.
+
+| Probe | Ergebnis | Kosten |
+| --- | --- | --- |
+| `verify-ugc-translation.mjs` (comments-Dev-Server, lokales `aiModel` = Haiku 5.5) | 35/35 grün: Beiträge, Kommentare, Umfrage-Optionen (gleiche Länge), Termin, Kurs, Lektion, „schon in der Zielsprache"; 7 Aufrufe, alle Haiku 5.5, kein Abbruch, kein `length` | < 0,001 $ |
+| `verify-page-languages.mjs` (control + platform aus dem Worktree) | 25/25 grün; der Übersetzen-Vorschlag kam von Haiku 5.5 | ≈ 0,0001 $ |
+| `ki-modell-probe.mjs --only brand-review --runs 5` (neue sechste Aufgabe: Stufe 1 der Marken-Review) | 10/10 bestanden. Urteil bei beiden Modellen in jedem Lauf gleich (`goalReached: false` für eine absichtlich schwache Floskel), keine Befunde; 4.5 brauchte 5 von 5 Mal die JSON-Reparatur, 5.5 nie. Ohne `temperature` schwankt bei 5.5 nur die Zahl der „fehlt"-Punkte (1 bis 3, 4.5: immer 2) | 4.5: 0,0029 $ · 5.5: 0,0004 $ je Aufruf |
+| `verify-brand-context.mjs` (Voreinstellung jetzt Haiku 5.5, „Denken aus" mit) | grün: eigenes brand.md 92, fremdes 3 | wenige Zehntel Cent |
+
+Danach umgestellt (per Ausliefern): `pukalani.brand.ai.reviewModel` auf
+Haiku 5.5 (der Marktvergleich erbt ihn für die Extraktion, sein Bericht
+folgt auf branding.supply schon seit 2026-11-25 dem `aiModel`), die
+Ticket-Auswahl bietet Haiku 5.5 zuerst an, `verify-brand-context.mjs` und
+die Kostenschätzung in `market-library-compute.mjs` sind nachgezogen.
+
+Was die Proben NICHT decken: Moderations-Hilfe und Ticket-Triage (Prompt in
+der Route, nur Rat für einen Menschen — Risiko laut Tabelle gering) und die
+Qualität der UGC-Übersetzung über „anders als das Original" hinaus. Die
+Seiten-Probe übersetzt nur eine kurze Seite.
 
 ## Was David entscheidet
 

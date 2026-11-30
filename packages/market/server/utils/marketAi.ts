@@ -5,7 +5,7 @@ import type { H3Event } from 'h3'
  *
  * ── DIE KETTE, UND WARUM SIE SO KURZ IST ──────────────────────────────────
  * `pukalani.market.ai.extractModel` mit dem Default aus dem brand-Layer
- * (`pukalani.brand.ai.reviewModel`, heute `anthropic/claude-haiku-4.5`). Kein
+ * (`pukalani.brand.ai.reviewModel`, seit KM1 c `anthropic/claude-haiku-5.5`). Kein
  * `app_config`-Zwischenschritt wie bei `getEffectiveAiConfig()`: der
  * Marktvergleich braucht keine Laufzeit-UMSCHALTUNG des Modells, wohl aber
  * eine Laufzeit-ABSCHALTUNG — und die hat er über `brandAiEnabled` (dasselbe

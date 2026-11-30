@@ -43,7 +43,7 @@
  *   NUXT_AI_KEY=… pnpm --filter @pukalani/brand verify:context
  *
  * ENV: `NUXT_AI_KEY` (Pflicht für den echten Lauf) · `NUXT_AI_BASE_URL`
- * (Default OpenRouter) · `NUXT_AI_MODEL` (Default `anthropic/claude-haiku-4.5`,
+ * (Default OpenRouter) · `NUXT_AI_MODEL` (Default `anthropic/claude-haiku-5.5`,
  * s. `DEFAULT_TEXT_MODEL`).
  */
 
@@ -59,15 +59,16 @@ const DRY = process.argv.includes('--dry-run')
 const KEY = process.env.NUXT_AI_KEY ?? ''
 const BASE_URL = (process.env.NUXT_AI_BASE_URL ?? 'https://openrouter.ai/api/v1').replace(/\/$/, '')
 /**
- * DAS TEXTMODELL DES LAYERS (KI1 d, 2026-11-17): `reviewModel` in
- * `packages/brand/app/app.config.ts` — dort steht, warum es derselbe String
- * ist wie der Core-Default `pukalani.ai.model`
- * (`packages/core/app/app.config.ts`). Die frühere Voreinstellung
+ * DAS TEXTMODELL DES LAYERS (KI1 d, 2026-11-17; KM1 c, 2026-11-30):
+ * `reviewModel` in `packages/brand/app/app.config.ts`. Seit KM1 ist das
+ * Haiku 5.5 — „Denken aus" geht dafür mit wie im Core-Transport
+ * (`AI_TEXT_MODELS_REASONING_OFF`), sonst füllen die Denk-Tokens die Decke
+ * von 800, bevor ein Urteil dasteht. Die frühere Voreinstellung
  * `google/gemini-2.5-flash` hat unter der Bindung (keine Speicherung,
  * Rechenort Europa) keinen Endpunkt mehr; ein Lauf damit scheiterte, statt zu
  * prüfen. Ändert sich das Modell dort, wird es hier nachgezogen.
  */
-const DEFAULT_TEXT_MODEL = 'anthropic/claude-haiku-4.5'
+const DEFAULT_TEXT_MODEL = 'anthropic/claude-haiku-5.5'
 const MODEL = process.env.NUXT_AI_MODEL ?? DEFAULT_TEXT_MODEL
 
 /** Ab hier gilt ein Absatz als „im Ton" (§2.13). */
@@ -89,6 +90,7 @@ function fail(message) {
 const { KAILUA_COFFEE_EXAMPLE } = await jiti.import(join(ROOT, 'shared/examples/kailuaCoffee.ts'))
 const { KAILUA_COFFEE_DESIGN } = await jiti.import(join(ROOT, 'shared/examples/kailuaCoffeeDesign.ts'))
 const { buildBrandFoundation } = await jiti.import(join(ROOT, 'shared/brandFoundation.ts'))
+const { AI_TEXT_MODELS_REASONING_OFF } = await jiti.import(join(ROOT, '../core/server/utils/aiComplete.ts'))
 const { renderBrandContextMarkdown } = await jiti.import(join(ROOT, 'shared/brandContext.ts'))
 const { formatBrandSlotList } = await jiti.import(join(ROOT, 'shared/brandSlotFormat.ts'))
 
@@ -207,6 +209,7 @@ async function complete(system, user, { json = false } = {}) {
         only: ['amazon-bedrock/eu-west-1', 'google-vertex/europe'],
         allow_fallbacks: false,
       },
+      ...(AI_TEXT_MODELS_REASONING_OFF.includes(MODEL) ? { reasoning: { effort: 'none' } } : {}),
       ...(json ? { response_format: { type: 'json_object' } } : {}),
     }),
   })
