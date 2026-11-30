@@ -13,8 +13,8 @@ import { test, expect, type APIResponse } from '@playwright/test'
  * bleibt HSTS aus (`isLocalRequestHost`).
  *
  * DEV ODER BUILD: die Suite läuft gegen den Dev-Server (auch in der CI,
- * `.claude/rules/tests.md`); die beobachtende Skript-CSP sendet aber nur ein
- * Build. Der Test liest deshalb aus dem HTML, wogegen er läuft (Vites
+ * `.claude/rules/tests.md`); die Skript-CSP (seit SE1 a scharf, mit Nonce)
+ * sendet aber nur ein Build. Der Test liest deshalb aus dem HTML, wogegen er läuft (Vites
  * Client-Skript steht nur im Dev-HTML), und prüft für BEIDE Fälle eine
  * Aussage — fehlt sie im Dev, ist das ebenso eine Zusage wie ihr Dasein im
  * Build.
@@ -42,19 +42,27 @@ test.describe('Schutz-Kopfzeilen (SEC-006)', () => {
     expect(res.status()).toBe(200)
     expectBaseOnce(res, '/')
     expect(values(res, 'x-frame-options')).toEqual([])
-    expect(values(res, 'content-security-policy')).toEqual([`frame-ancestors 'self'`])
 
     const html = await res.text()
-    const reportOnly = values(res, 'content-security-policy-report-only')
+    const csp = values(res, 'content-security-policy')
     if (html.includes('/@vite/client')) {
-      expect(reportOnly, 'Dev-Server: keine Skript-CSP').toEqual([])
+      expect(csp, 'Dev-Server: nur frame-ancestors').toEqual([`frame-ancestors 'self'`])
+      expect(values(res, 'content-security-policy-report-only'), 'Dev-Server: keine Skript-CSP').toEqual([])
     }
     else {
-      expect(reportOnly).toHaveLength(1)
-      expect(reportOnly[0]).toMatch(/^script-src 'self' 'unsafe-inline'/)
-      expect(reportOnly[0]).toContain('https://challenges.cloudflare.com')
-      // Seit SE1 a nennt die Regel ihre eigene Annahme-Route (relativ).
-      expect(reportOnly[0]).toMatch(/; report-uri \/api\/telemetry\/csp-report$/)
+      // Seit SE1 a SCHARF (Core-Vorgabe `pukalani.csp.scripts: 'enforce'`):
+      // EINE Kopfzeile, Nonce statt unsafe-inline, keine Beobachtung daneben.
+      expect(csp).toHaveLength(1)
+      expect(csp[0]).toMatch(/^frame-ancestors 'self'; script-src 'self' 'nonce-[A-Za-z0-9+/]{22}==' /)
+      expect(csp[0]).not.toContain('unsafe-inline')
+      expect(csp[0]).toContain('https://challenges.cloudflare.com')
+      expect(csp[0]).toMatch(/; report-uri \/api\/telemetry\/csp-report$/)
+      expect(values(res, 'content-security-policy-report-only')).toEqual([])
+      const nonce = /'nonce-([^']+)'/.exec(csp[0]!)![1]!
+      // Jedes Skript im HTML trägt GENAU diese Nonce.
+      const tags = html.match(/<script\b[^>]*>/gi) ?? []
+      expect(tags.length).toBeGreaterThan(0)
+      for (const tag of tags) expect(tag, tag).toContain(`nonce="${nonce}"`)
     }
   })
 

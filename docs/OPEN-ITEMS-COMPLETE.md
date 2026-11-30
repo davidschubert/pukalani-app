@@ -30,6 +30,58 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### SE1 (a) Skript-Regel scharf mit Nonce — portfolio, control, branding ✅ 2026-11-30
+
+**Zahlen.** Aus den täglichen Läufen des Produktions-Wächters seit dem
+2026-11-17 (Schritt „In die App hinein", Zeile „Skript-Regel", Fenster 25 h,
+dazu die Läufe von Hand; gelesen mit `gh run view --log`): `portfolio`,
+`control` (admin.pukalani.app) und `branding` (branding.supply) an JEDEM Tag
+0. `platform` einmal 1 (22.11.), `help` eine Spitze vom 19. bis 22.11. (bis
+11 je Tag, danach 0), `marketing` (pukalani.app) an fast jedem Tag 1 bis 9.
+Die Einordnung je Bericht (echter Verstoß, Erweiterung, Rauschen) war aus
+den Läufen NICHT möglich: sie nennen nur die Zahl, die Quelle steht im
+Fehler-Log der App auf dem Server. Erweiterungen sortiert die Annahme-Route
+schon vorher aus, gezählt werden also nur Berichte, die sie nicht als
+Erweiterung erkennt. Deshalb scharf nur, wo die Zahl über den ganzen
+Zeitraum 0 war; die drei anderen beobachten weiter (Gründe in ihrer
+`app.config.ts` und in `docs/plans/offen/SE1.md`).
+
+**Gebaut.** Schalter `pukalani.csp.scripts` (`enforce` | `report-only`),
+Core-Vorgabe `enforce` (Schutz ist im Core an). Scharf heißt EINE Kopfzeile
+`Content-Security-Policy: frame-ancestors …; script-src 'self' 'nonce-…'
+<bekannte Quellen>; object-src 'none'; base-uri 'self'; report-uri …` — kein
+`'unsafe-inline'`, kein `'strict-dynamic'` (die Quellen-Liste
+`knownScriptOrigins()` bleibt die eine Stelle). Die Nonce entsteht je Antwort
+im Haken `render:html` und kommt NUR an Kopf, Body-Anfang und Body-Ende
+(Nuxt-Payload, `window.__NUXT__`, importmap, Farbmodus, Plausible-Start), nie
+an das App-HTML, in dem Inhalt von Konten steht. Ohne Nonce (kein
+`render:html`) fällt die Antwort auf Beobachten zurück. Der Seiten-Cache
+legt HTML und Kopfzeilen zusammen ab, ein Treffer passt also (60 s dieselbe
+Nonce, nur auf Seiten ohne Konten). Rückweg je App: eine Zeile
+`csp: { scripts: 'report-only' }`, Runbook `docs/runbooks/DEPLOYMENT.md`, A3
+„Die Skript-Regel sperrt etwas".
+
+**Beweis.** `packages/core/tests/securityHeaders.test.ts` an einer echten
+h3-App: genau eine Kopfzeile, Nonce im Kopf gleich der im HTML, App-HTML ohne
+Nonce, jede Antwort eine neue, Rückfall ohne Nonce. Lokal je App ein
+Prod-Build (`nuxi build` + `node --env-file=.env .output/server/index.mjs`)
+im Browser, ohne eine Meldung der Regel in der Konsole: portfolio Startseite
+(Plausible über den eigenen Proxy geladen), Login, Erstgespräch, Dashboard
+und Personen per Klick; control Startseite, Login, Dashboard, Communities;
+branding Startseite, Login, Dashboard, Warteliste, Brand-Check. Turnstile mit
+den öffentlichen Testschlüsseln: Skript geladen, Token erhalten, kein
+Verstoß. Gegenprobe im selben Fenster: ein Inline-Skript ohne Nonce und ein
+Skript von `example.com` ⇒ beide gesperrt (`disposition: enforce`). Stripe
+lädt kein Skript (nur Weiterleitung), Symbole und Realtime (`wss`) berührt
+`script-src` nicht. Nicht geprüft: Firefox und Safari.
+
+**Gelernt:** Der Wächter sagt nur „wie viele", nicht „was" — ohne den Blick
+ins Fehler-Log lässt sich eine kleine Zahl nicht von einem echten Verstoß
+trennen, darum wurde nur scharf gestellt, wo sie durchgehend 0 war. Und eine
+Nonce darf nie per Suchen-und-Ersetzen über die GANZE Seite gehen: im
+gerenderten App-HTML stünde ein eingeschleustes `<script>` dann mit gültiger
+Nonce da.
+
 ### BT1 (f) Browser-Tests am Pull Request — eine neue Bühnen-Datei ist vor `main` sichtbar ✅ 2026-11-29
 
 Die Browser-Tests der Bühne (`E2E_AUF_DER_BUEHNE` in `scripts/buehne/e2e.mjs`)

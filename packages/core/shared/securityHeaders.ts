@@ -85,6 +85,34 @@ export function baseSecurityHeaders(
 const SAFE_ORIGIN = /^https?:\/\/[\w.[\]-]+(:(\d+|\*))?$/
 
 /**
+ * WIE STRENG DIE SKRIPT-REGEL EINER APP IST (SE1 a, seit 2026-11-30).
+ *
+ * `enforce`: der Browser FÜHRT NUR AUS, was von der eigenen Herkunft, einer
+ * bekannten fremden Quelle oder aus einem Inline-Skript mit der Nonce DIESER
+ * Antwort kommt — `Content-Security-Policy`, kein `'unsafe-inline'`.
+ * `report-only`: die Beobachtung von Stufe 1 (`'unsafe-inline'`, der Browser
+ * meldet nur). SCHUTZ ist im Core AN (CLAUDE.md, Config-Gates): eine App, die
+ * beobachtend bleibt, schreibt das samt Grund in ihre `app.config.ts`.
+ */
+export type ScriptCspMode = 'enforce' | 'report-only'
+
+export const SCRIPT_CSP_MODES: readonly ScriptCspMode[] = ['enforce', 'report-only']
+
+/** Unbekannter oder fehlender Wert ⇒ `enforce` (Schutz fällt nicht still weg). */
+export function resolveScriptCspMode(value: unknown): ScriptCspMode {
+  return value === 'report-only' ? 'report-only' : 'enforce'
+}
+
+/** Die Teile hinter `script-src`, die beide Stufen teilen. */
+function scriptCspTail(): string {
+  return `object-src 'none'; base-uri 'self'; report-uri ${CSP_REPORT_PATH}`
+}
+
+function safeOrigins(extraScriptOrigins: string[]): string[] {
+  return [...new Set(extraScriptOrigins.filter(o => SAFE_ORIGIN.test(o)))]
+}
+
+/**
  * `Content-Security-Policy-Report-Only` für SSR-Seiten — Stufe 1, nur
  * BEOBACHTEN.
  *
@@ -104,7 +132,52 @@ const SAFE_ORIGIN = /^https?:\/\/[\w.[\]-]+(:(\d+|\*))?$/
  * versteht es.
  */
 export function scriptCspReportOnly(extraScriptOrigins: string[]): string {
-  const origins = [...new Set(extraScriptOrigins.filter(o => SAFE_ORIGIN.test(o)))]
-  const scriptSrc = ["'self'", "'unsafe-inline'", ...origins].join(' ')
-  return `script-src ${scriptSrc}; object-src 'none'; base-uri 'self'; report-uri ${CSP_REPORT_PATH}`
+  const scriptSrc = ["'self'", "'unsafe-inline'", ...safeOrigins(extraScriptOrigins)].join(' ')
+  return `script-src ${scriptSrc}; ${scriptCspTail()}`
+}
+
+/**
+ * Die SCHARFE Skript-Regel (Stufe 3): `'self'`, die Nonce dieser Antwort und
+ * die bekannten fremden Quellen. Bewusst OHNE `'strict-dynamic'`: damit
+ * zählten `'self'` und die Quellen-Liste in neuen Browsern nicht mehr, und
+ * jedes Skript, das ein erlaubtes Skript nachlädt, liefe ohne Prüfung der
+ * Herkunft. So bleibt die Liste (`knownScriptOrigins()`) die EINE Stelle,
+ * die sagt, woher Skripte kommen dürfen. `report-uri` bleibt: ein geblockter
+ * Versuch landet in derselben Zählung wie vorher.
+ *
+ * Steht als ZWEITE Anweisung neben `frame-ancestors` in derselben Kopfzeile
+ * (`applyDocumentSecurityHeaders`) — eine Kopfzeile, nicht zwei.
+ */
+export function scriptCspEnforce(extraScriptOrigins: string[], nonce: string): string {
+  if (!CSP_NONCE.test(nonce)) throw new Error('scriptCspEnforce: Nonce hat nicht die erwartete Form')
+  const scriptSrc = ["'self'", `'nonce-${nonce}'`, ...safeOrigins(extraScriptOrigins)].join(' ')
+  return `script-src ${scriptSrc}; ${scriptCspTail()}`
+}
+
+/** Base64 aus 16 Zufalls-Bytes: 24 Zeichen, Ende `==`. Nichts anderes landet im Kopf. */
+const CSP_NONCE = /^[A-Za-z0-9+/]{22}==$/
+
+/** Eine frische Nonce je Antwort (16 Bytes aus dem Zufall der Plattform). */
+export function createCspNonce(): string {
+  const bytes = new Uint8Array(16)
+  globalThis.crypto.getRandomValues(bytes)
+  let binary = ''
+  for (const b of bytes) binary += String.fromCharCode(b)
+  return btoa(binary)
+}
+
+/**
+ * Jedem `<script`-Tag in einem HTML-STÜCK die Nonce geben, das noch keine
+ * trägt.
+ *
+ * NUR für die Stücke, die Nuxt und Unhead SELBST schreiben (Kopf, Anfang und
+ * Ende des Body: Payload, `window.__NUXT__`, Farbmodus, Analytics-Start) —
+ * NIE für das gerenderte App-HTML (`htmlContext.body`). Darin steht Inhalt von
+ * Konten; ein `<script>`, das dort durch eine Lücke hineinkäme, bekäme sonst
+ * die Nonce mit, und die Regel schützte vor genau dem nicht, wofür es sie
+ * gibt.
+ */
+export function addScriptNonce(chunk: string, nonce: string): string {
+  if (!CSP_NONCE.test(nonce)) throw new Error('addScriptNonce: Nonce hat nicht die erwartete Form')
+  return chunk.replace(/<script(?=[\s>])(?![^>]*\snonce=)/gi, `<script nonce="${nonce}"`)
 }
