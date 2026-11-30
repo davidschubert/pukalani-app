@@ -30,6 +30,43 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### I18N1 „Failed to load messages … read only property" im Server-Log — Upstream-Fix als pnpm-Patch ✅ 2026-12-01
+
+**Was:** Ein Prod-Build von `apps/platform` schrieb bei JEDER Server-Anfrage
+`Failed to load messages for locale "en" TypeError: Cannot assign to read
+only property 'imprint' of object '[object Object]'` ins Log (auf `/de/…`
+dasselbe für `de`). Gefunden am 2026-11-30 beim Start-Test der
+Abhängigkeits-Session (PR #654), mit dem Lockfile von `main` genauso.
+**Ursache:** ein Fehler in `@nuxtjs/i18n` 10.6.0 bei `experimental.preload`
+(TK1, gilt für JEDE App über den Core). Der Server-Cache friert die
+Nachrichten ein; das Preload-Plugin legt den Katalog, den vue-i18n per
+Referenz hält (also das eingefrorene Objekt), in
+`event.context.nuxtI18n.messages`; das nächste `loadMessages` derselben
+Anfrage (Sprach-Erkennung der Route) kopierte den Cache per `deepCopy` in
+sich selbst und scheiterte am ersten Blatt. `imprint` ist nur der letzte
+Schlüssel der platform-Texte (`legal.imprint`), kein Layer-Konflikt.
+**Folgen:** keine fehlenden Texte. Die Texte stehen schon vor dem
+scheiternden Aufruf in vue-i18n; `/login` war vollständig englisch,
+`/de/login` vollständig deutsch, kein roher Schlüssel. Es war Lärm im Log,
+der echte Fehler überdeckt. Production fährt denselben Build und dieselbe
+Version, das Log dort wurde nicht eingesehen.
+**Lösung:** der Upstream-Fix 384227b5 (nuxt-modules/i18n#4153, in 10.7.0:
+„Remove redundant message copy with `experimental.preload`") als pnpm-Patch
+`patches/@nuxtjs__i18n@10.6.0.patch`, eingetragen unter `patchedDependencies`
+in `pnpm-workspace.yaml`. 10.7.0 selbst verlangt `@nuxt/kit ^4.7.0`,
+`unhead ^3.5.2` und `vue-router ^5.5.1`, also Nuxt 4.7 (gekoppelter Bump,
+`.claude/rules/deps-build.md`); das bleibt Issue #651, dort fällt der Patch
+weg (pnpm bricht bei einem ungenutzten Patch ab).
+**Beweis:** Prod-Build gestartet (`app.localhost`), `/login`, `/de/login`,
+`/register`, `/de/register` je zweimal: vorher je Anfrage eine Zeile, danach
+keine. Wächter `packages/core/tests/i18nPreloadFrozenCache.test.ts` (liest die
+installierte Server-Datei, Gegenprobe mit der ungepatchten Datei rot).
+**Gelernt:** eine Fehlermeldung mit einem Schlüsselnamen zeigt nicht auf die
+Sprachdatei mit diesem Schlüssel: `deepCopy` arbeitet mit einem Stapel und
+trifft zuerst den LETZTEN Schlüssel. Und der Patch hält den Lockfile nur
+klein, wenn man ihn von Hand einträgt (`patch_hash` in die bestehenden
+Einträge); `pnpm install` löste die Peers des Wurzel-Pakets dabei neu auf.
+
 ### SE1 (d) Reste der alten Erinnerungs-Route am Server entfernt ✅ 2026-11-30
 
 **Was:** Der Leitstand hat am 2026-11-30 mit Davids Ja die drei Reste der
