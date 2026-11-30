@@ -1,13 +1,15 @@
 <script setup lang="ts">
-// Geteiltes Gerüst der Rechtsseiten (Impressum · Datenschutz · AGB).
+// Gerüst der Betreiber-Bedingungen (Abschnitte aus i18n). Impressum,
+// Datenschutz, AGB und Widerruf kommen seit 2026-12-01 als Markdown-Datei über
+// `LegalMarkdownPage.vue`.
 //
 // Diese Seiten sind ENTWÜRFE: die Struktur steht, die verbindlichen Texte
 // kommen von David bzw. seiner Rechtsberatung. Deshalb ist der Entwurfs-Hinweis
 // nicht kleingedruckt, sondern der erste Block — und die Seiten sind bis dahin
 // `noindex`: ein Impressum-Platzhalter im Suchindex wäre schlimmer als keiner.
 const props = defineProps<{
-  /** i18n-Basis unter marketing.legal (imprint | privacy | terms | operator) */
-  scope: 'imprint' | 'privacy' | 'terms' | 'operator'
+  /** i18n-Basis unter marketing.legal */
+  scope: 'operator'
   /** Anzahl der Abschnitte im jeweiligen Scope */
   sectionCount: number
 }>()
@@ -101,19 +103,6 @@ useSeoMeta({
             description: 'text-base/relaxed opacity-100',
           }"
         />
-
-        <!-- Von der verbindlichen Datenschutzerklärung zur technischen
-             Erklärseite verlinken (und nur dort). Route-NAME statt Pfad-String
-             (Regel in MarketingFooter.vue): EN liegt sie unter /gdpr. -->
-        <p v-if="scope === 'privacy'" class="mt-5">
-          <ULink
-            :to="localePath({ name: 'dsgvo' })"
-            class="inline-flex items-center gap-1.5 font-bold text-primary-600"
-          >
-            {{ t('marketing.legal.privacy.seeAlso') }}
-            <UIcon name="i-ph-arrow-right-bold" class="size-4" />
-          </ULink>
-        </p>
       </template>
     </UPageHero>
 

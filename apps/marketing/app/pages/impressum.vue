@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// Impressumspflicht (§ 5 DDG): auf der Marketing-Domain SELBST erreichbar —
-// ein Link auf app.pukalani.app wäre bei eigenständiger Domain angreifbar.
-// Struktur steht, verbindliche Texte kommen von David/Rechtsberatung (Entwurf).
+// Impressum: auf der Marketing-Domain SELBST erreichbar, nicht nur verlinkt.
+// Text 1:1 aus Davids Dateien unter apps/marketing/legal/ (Entwurf zur
+// anwaltlichen Prüfung, siehe LegalMarkdownPage.vue).
+import de from '../../legal/impressum-de.md?raw'
+import en from '../../legal/legal-notice-en.md?raw'
+
 definePageMeta({ layout: 'site' })
 defineI18nRoute({ paths: { en: '/imprint', de: '/impressum' } })
 </script>
 
 <template>
-  <LegalPage scope="imprint" :section-count="6" />
+  <LegalMarkdownPage :source="{ de, en }" />
 </template>

@@ -26,7 +26,7 @@
  */
 
 /** Reihenfolge ist Absicht: dieselbe wie bisher im Fuß. */
-export const BRAND_LEGAL_LINK_IDS = ['imprint', 'privacy', 'terms'] as const
+export const BRAND_LEGAL_LINK_IDS = ['imprint', 'privacy', 'terms', 'withdrawal'] as const
 
 export type BrandLegalLinkId = typeof BRAND_LEGAL_LINK_IDS[number]
 

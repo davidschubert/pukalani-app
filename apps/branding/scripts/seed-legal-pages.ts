@@ -1,5 +1,6 @@
 /**
- * DAS GERÜST DER DREI RECHTSSEITEN VON branding.supply (BS1 R1, 2026-09-07).
+ * DIE RECHTSSEITEN VON branding.supply (Gerüst seit BS1 R1, 2026-09-07; seit
+ * 2026-12-01 Davids Entwürfe aus Dateien — Abschnitt „DAVIDS ENTWÜRFE“ unten).
  *
  *   pnpm --filter branding seed:legal     # gegen apps/branding/.env
  *
@@ -12,7 +13,7 @@
  * öffentliche Bewertung fremder Marken (Plan §2, §9 Frage 2). Ein Vorlagentext
  * über fremde Communities auf der eigenen Seite wäre schlechter als keiner.
  *
- * ── WAS HIER STEHT UND WAS AUSDRÜCKLICH NICHT ────────────────────────────
+ * ── WAS HIER STAND UND WAS AUSDRÜCKLICH NICHT (bis 2026-12-01) ───────────
  * Für Impressum und AGB NUR das Gerüst: Überschriften plus je ein
  * `[AUSFÜLLEN: …]`-Marker, der sagt, was dort hingehört (Datenschutz: s. den
  * Absatz „Vorläufige Fassung statt Gerüst" weiter unten). **Kein erfundener Rechtstext, keine geratene Anschrift,
@@ -68,10 +69,28 @@
  * liegt. Die Regel dahinter bleibt dieselbe: ersetzt wird nur, was nachweislich
  * unverändert aus dem Repo stammt — ein im Dashboard geändertes Zeichen, und
  * die Zeile bleibt unberührt.
+ *
+ * ── DAVIDS ENTWÜRFE AUS DEN DATEIEN (2026-12-01) ─────────────────────────
+ * Impressum, Datenschutz, AGB und die neue Widerrufsseite kommen seit
+ * 2026-12-01 aus Davids Markdown-Dateien unter `apps/branding/legal/` — 1:1,
+ * nur die erste Zeile (`# Titel`) fällt weg, weil die Seite ihren Titel aus
+ * der Spalte `title` zeigt. Die Dateien sind „Entwurf zur anwaltlichen
+ * Prüfung“; offene Angaben stehen dort in eckigen Klammern. Auf Production
+ * kommen sie mit
+ *
+ *   pnpm --filter branding seed:legal --replace-scaffold=imprint,privacy,terms
+ *
+ * (die Widerrufsseite legt schon der Lauf ohne Schalter an). Ersetzt wird wie
+ * bisher nur Gerüst oder nachweislich unveränderter Repo-Text — dazu zählt
+ * jetzt auch die vorläufige Datenschutz-Fassung aus `legalPrivacyInterim.ts`.
+ * Wer eine dieser Dateien später durch eine neue Fassung ersetzt, trägt die
+ * Prüfsumme der alten in `LEGAL_FILE_SUPERSEDED_SHA256` ein, sonst bleibt die
+ * Zeile auf der Instanz unberührt.
  */
 import '../../../scripts/lib/assert-target.mjs'
 import { Client, ID, Query, TablesDB } from 'node-appwrite'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { PRIVACY_INTERIM_BODY, PRIVACY_INTERIM_SUPERSEDED_SHA256 } from './legalPrivacyInterim.ts'
 
 const endpoint = process.env.NUXT_PUBLIC_APPWRITE_ENDPOINT
@@ -88,186 +107,53 @@ const LOCALES = ['de', 'en'] as const
 type Locale = (typeof LOCALES)[number]
 
 interface Scaffold {
-  slug: 'imprint' | 'privacy' | 'terms'
+  slug: 'imprint' | 'privacy' | 'terms' | 'withdrawal'
   sortOrder: number
   title: Record<Locale, string>
   body: Record<Locale, string>
 }
 
-/** Der Entwurfs-Hinweis steht auch IM Text — die Zeile überlebt jeden Umzug. */
-const DRAFT_NOTE: Record<Locale, string> = {
-  de: '> **Entwurf, in anwaltlicher Prüfung.** Diese Seite trägt die Struktur, aber noch keinen verbindlichen Text. Jede Zeile mit [AUSFÜLLEN: …] ist eine offene Stelle.',
-  en: '> **Draft, under review by our lawyers.** This page carries the structure, but no binding text yet. Every line with [FILL IN: …] is an open spot.',
+const TITLE_LINE = /^#\s+(.+)\n+/
+
+/** Eine Datei aus `apps/branding/legal/`: Titel aus der ersten Zeile, Rest 1:1. */
+function legalFile(name: string): { title: string, body: string } {
+  const text = readFileSync(new URL(`../legal/${name}`, import.meta.url), 'utf8')
+  const match = TITLE_LINE.exec(text)
+  if (!match) throw new Error(`${name}: erste Zeile ist kein „# Titel“`)
+  return { title: match[1]!.trim(), body: text.slice(match[0].length).trimEnd() }
 }
 
+function fromFiles(de: string, en: string): Pick<Scaffold, 'title' | 'body'> {
+  const fileDe = legalFile(de)
+  const fileEn = legalFile(en)
+  return { title: { de: fileDe.title, en: fileEn.title }, body: { de: fileDe.body, en: fileEn.body } }
+}
+
+const imprint = fromFiles('impressum-de.md', 'legal-notice-en.md')
+const privacy = fromFiles('datenschutz-de.md', 'privacy-en.md')
+const terms = fromFiles('agb-de.md', 'terms-en.md')
+const withdrawal = fromFiles('widerruf-de.md', 'withdrawal-en.md')
+
+// Titel NEUER Zeilen. Vorhandene Zeilen behalten ihren Titel (s. unten: der
+// Schalter fasst nur den Text an); die bisherigen drei Titel bleiben deshalb
+// auch hier, die Widerrufsseite nimmt den Titel aus der Datei.
 const SCAFFOLDS: Scaffold[] = [
-  {
-    slug: 'imprint',
-    sortOrder: 100,
-    title: { de: 'Impressum', en: 'Imprint' },
-    body: {
-      de: `${DRAFT_NOTE.de}
-
-## Anbieter
-
-[AUSFÜLLEN: Name und ladungsfähige Anschrift des Anbieters von branding.supply — nicht raten, aus dem Bestand von pukalani.studio übernehmen]
-
-## Kontakt
-
-[AUSFÜLLEN: E-Mail-Adresse und, falls vorhanden, Telefonnummer]
-
-## Vertreten durch
-
-[AUSFÜLLEN: vertretungsberechtigte Person(en), falls eine Gesellschaft Anbieter ist]
-
-## Register und Umsatzsteuer
-
-[AUSFÜLLEN: Register und Nummer, Umsatzsteuer-Identifikationsnummer — nur falls vorhanden; siehe A1-Frage 5 zur Umsatzsteuer bei einem US-Anbieter mit DACH-Ausrichtung]
-
-## Verantwortlich für den Inhalt
-
-[AUSFÜLLEN: Name und Anschrift der inhaltlich verantwortlichen Person — § 18 Abs. 2 MStV, offene Anwaltsfrage aus A1]
-
-## Vertreter in der Union (Art. 27 DSGVO)
-
-[AUSFÜLLEN: offen — Antwort des Anwalts (Plan §9 Frage 3). Der Abschnitt steht benannt hier, damit die Antwort ein eingesetzter Satz ist und kein Umbau.]
-
-## Verbraucherstreitbeilegung (§ 36 VSBG)
-
-[AUSFÜLLEN: offen — Antwort des Anwalts (Plan §9 Frage 3). Wird erst mit dem bezahlten Angebot (Paket Z1) wirklich einschlägig.]`,
-      en: `${DRAFT_NOTE.en}
-
-## Provider
-
-[FILL IN: name and full postal address of the provider of branding.supply — do not guess, take it from the existing pukalani.studio imprint]
-
-## Contact
-
-[FILL IN: email address and, if available, phone number]
-
-## Represented by
-
-[FILL IN: the people authorised to represent the company, if a company is the provider]
-
-## Register and VAT
-
-[FILL IN: register and number, VAT identification number — only if they exist; see open question A1-5 about VAT for a US provider selling into the DACH region]
-
-## Responsible for the content
-
-[FILL IN: name and address of the person responsible for the content — § 18 (2) MStV, open question from A1]
-
-## Representative in the Union (Art. 27 GDPR)
-
-[FILL IN: open — waiting for our lawyer's answer (plan §9 question 3). The section is named here so the answer becomes one inserted sentence, not a rebuild.]
-
-## Consumer dispute resolution (§ 36 VSBG)
-
-[FILL IN: open — waiting for our lawyer's answer (plan §9 question 3). Only becomes relevant with the paid offering (package Z1).]`,
-    },
-  },
-  {
-    slug: 'privacy',
-    sortOrder: 110,
-    title: { de: 'Datenschutz', en: 'Privacy' },
-    // KEIN Gerüst mehr: die vorläufige Fassung, die sagt, was die Site heute
-    // tut — Text, Belegregel und Datum in `legalPrivacyInterim.ts`.
-    body: PRIVACY_INTERIM_BODY,
-  },
-  {
-    slug: 'terms',
-    sortOrder: 120,
-    title: { de: 'AGB', en: 'Terms' },
-    body: {
-      de: `${DRAFT_NOTE.de}
-
-## Geltungsbereich
-
-[AUSFÜLLEN: für welches Angebot diese Bedingungen gelten und wer Vertragspartner ist]
-
-## Was branding.supply leistet
-
-[AUSFÜLLEN: Brand Foundation, Brand-Check, Marktvergleich — und ausdrücklich, dass Entwürfe von einem Sprachmodell erzeugt werden und keine Beratung ersetzen]
-
-## Konto und Zugang
-
-[AUSFÜLLEN: Anlage, Sperre, Löschung; Zugang zur Beta über Warteliste und Einladungscode]
-
-## Beta-Konten
-
-[AUSFÜLLEN: Davids Entscheidung 6 (Plan §9) — Beta-Konten bleiben dauerhaft frei, je KONTO und nicht als unbegrenzte Zahl von Brandings; die bestehenden Tages-Kontingente bleiben; der Betreiber kann die Zusage je Konto bei Missbrauch widerrufen]
-
-## Preise und Zahlung
-
-[AUSFÜLLEN: erst mit Paket Z1 — Name des Kaufgegenstands und Betrag stehen noch aus (Plan §9.2). Bis dahin ist das Angebot unentgeltlich.]
-
-## Widerrufsbelehrung für digitale Inhalte
-
-[AUSFÜLLEN: erst mit Paket Z1 — § 356 Abs. 5 BGB, Verzicht beim Start der Ausführung (Plan §9 Frage 4)]
-
-## Verfügbarkeit und Datenverlust
-
-[AUSFÜLLEN: was in einer Beta zugesagt wird und was nicht]
-
-## Laufzeit und Kündigung
-
-[AUSFÜLLEN: beidseitig, und was mit den Inhalten danach geschieht]
-
-## Haftung
-
-[AUSFÜLLEN: Anwalt]
-
-## Änderungen dieser Bedingungen
-
-[AUSFÜLLEN: wie eine neue Fassung angekündigt wird. Technisch ist der Weg vorbereitet: wir halten am Konto fest, WELCHER Fassung jemand zugestimmt hat (pukalani.auth.termsVersion).]`,
-      en: `${DRAFT_NOTE.en}
-
-## Scope
-
-[FILL IN: which offering these terms cover and who the contracting party is]
-
-## What branding.supply delivers
-
-[FILL IN: brand foundation, brand check, market comparison — and explicitly that drafts are produced by a language model and do not replace advice]
-
-## Account and access
-
-[FILL IN: creation, suspension, deletion; beta access through the waiting list and an invite code]
-
-## Beta accounts
-
-[FILL IN: David's decision 6 (plan §9) — beta accounts stay free permanently, per ACCOUNT and not as an unlimited number of brandings; the existing daily quotas remain; the operator may revoke the promise per account in case of abuse]
-
-## Prices and payment
-
-[FILL IN: only with package Z1 — the name of the purchased item and the amount are still open (plan §9.2). Until then the offering is free of charge.]
-
-## Right of withdrawal for digital content
-
-[FILL IN: only with package Z1 — § 356 (5) BGB, waiver when execution starts (plan §9 question 4)]
-
-## Availability and data loss
-
-[FILL IN: what a beta promises and what it does not]
-
-## Term and termination
-
-[FILL IN: for both sides, and what happens to the content afterwards]
-
-## Liability
-
-[FILL IN: lawyer]
-
-## Changes to these terms
-
-[FILL IN: how a new version is announced. The technical side is ready: we record on the account WHICH version someone agreed to (pukalani.auth.termsVersion).]`,
-    },
-  },
+  { slug: 'imprint', sortOrder: 100, title: { de: 'Impressum', en: 'Imprint' }, body: imprint.body },
+  { slug: 'privacy', sortOrder: 110, title: { de: 'Datenschutz', en: 'Privacy' }, body: privacy.body },
+  { slug: 'terms', sortOrder: 120, title: { de: 'AGB', en: 'Terms' }, body: terms.body },
+  { slug: 'withdrawal', sortOrder: 130, title: withdrawal.title, body: withdrawal.body },
 ]
+
+/**
+ * Prüfsummen früherer Fassungen der Dateien unter `apps/branding/legal/`, je
+ * Slug und Sprache (s. Kopf). Heute leer: die Dateien vom 2026-12-01 sind die
+ * ersten.
+ */
+const LEGAL_FILE_SUPERSEDED_SHA256: Partial<Record<Scaffold['slug'], Record<Locale, string[]>>> = {}
 
 const tablesDB = new TablesDB(new Client().setEndpoint(endpoint).setProject(projectId).setKey(apiKey))
 
-console.log(`Rechtsseiten-Gerüst für branding.supply — ${projectId} @ ${endpoint}`)
+console.log(`Rechtsseiten für branding.supply — ${projectId} @ ${endpoint}`)
 
 /**
  * `--replace-scaffold=privacy[,imprint,…]` — s. Kopf. Unbekannte Slugs sind ein
@@ -290,14 +176,16 @@ function isScaffold(body: unknown): boolean {
 }
 
 /**
- * Trägt die Zeile WORTGLEICH eine frühere Fassung aus dem Repo? Heute gibt es
- * frühere Fassungen nur für `privacy` (s. Kopf); für jeden anderen Slug ist
- * die Antwort nein.
+ * Trägt die Zeile WORTGLEICH eine frühere Fassung aus dem Repo? Für `privacy`
+ * zählen die vorläufige Fassung aus `legalPrivacyInterim.ts` und ihre
+ * Vorgänger, für jeden Slug die Prüfsummen in `LEGAL_FILE_SUPERSEDED_SHA256`.
  */
-function isSupersededRepoText(slug: string, locale: 'de' | 'en', body: unknown): boolean {
-  if (slug !== 'privacy' || typeof body !== 'string') return false
+function isSupersededRepoText(slug: Scaffold['slug'], locale: Locale, body: unknown): boolean {
+  if (typeof body !== 'string') return false
   const hash = createHash('sha256').update(body, 'utf8').digest('hex')
-  return PRIVACY_INTERIM_SUPERSEDED_SHA256[locale].includes(hash)
+  if (LEGAL_FILE_SUPERSEDED_SHA256[slug]?.[locale].includes(hash)) return true
+  if (slug !== 'privacy') return false
+  return body === PRIVACY_INTERIM_BODY[locale] || PRIVACY_INTERIM_SUPERSEDED_SHA256[locale].includes(hash)
 }
 
 let created = 0
@@ -378,4 +266,4 @@ for (const locale of LOCALES) {
 }
 
 console.log(`\nFertig: ${created} angelegt, ${replaced} ersetzt, ${skipped} übersprungen.`)
-console.log('Füllen und prüfen: /dashboard/pages — die Texte kommen mit Paket R2, geprüft wird in R3.')
+console.log('Prüfen: /dashboard/pages — die Texte sind Davids Entwürfe zur anwaltlichen Prüfung (R3).')
