@@ -125,10 +125,10 @@ catalog:
   # @unhead/vue 2 + vue-router 5.1 (und darüber pinia 3) in den Baum, während
   # Nuxt 4.5 auf unhead 3 + vue-router 5.2 steht. 10.6 verlangt @nuxt/kit
   # ^4.5.1, unhead ^3.2.3, vue-router ^5.2.0, h3 ^1.15.11 — dieselbe Linie.
-  # 10.7.0 verlangt @nuxt/kit ^4.7.0, unhead ^3.5.2, vue-router ^5.5.1 ⇒ NUR
-  # zusammen mit Nuxt 4.7 heben, dann den Patch unter `patchedDependencies`
-  # (I18N1) streichen.
-  '@nuxtjs/i18n': ^10.6.0
+  # 10.7.0 (2026-12-01, Issue 651) verlangt @nuxt/kit ^4.7.0, unhead ^3.5.2,
+  # vue-router ^5.5.1 und kam darum MIT Nuxt 4.7. Es enthält den Fix aus I18N1
+  # (eingefrorener Preload-Cache), der Patch auf 10.6.0 ist damit entfallen.
+  '@nuxtjs/i18n': ^10.7.0
   eslint: ^10.16.0
   # In-Memory-Zip für das Brand-Kit-Bündel (BK1 K6, Konzept §2.17). Pur, ohne
   # Abhängigkeiten, läuft in Node und im Browser — gebraucht wird nur
@@ -165,7 +165,9 @@ catalog:
   # Nitro-Fixes; Nitro 2.13.6): routeRules/Middleware-Umgehungen, SSR-Fehler-
   # Lecks, Dev-Server-Dateizugriff; cache/swr/isr speichert nur noch GET/HEAD
   # ohne Set-Cookie/private/no-store. Zog vue 3.5.45 + vue-router 5.4 nach.
-  nuxt: ^4.6.4
+  # 4.7.0 (2026-12-01, mit @nuxtjs/i18n 10.7.0, Issue 651): bleibt auf h3
+  # ^1.15.11 und nitropack ^2.14, verlangt vue ^3.5.46 und vue-router ^5.5.1.
+  nuxt: ^4.7.0
   # 4.12.0 (UL1-Nachtrag 2026-11-08): Paginierung + Toast-Region holen ihre aria-Labels aus dem Sprachpaket. Zog unhead doppelt — nach jedem Bump check:single-copy. 4.11.0 brachte USplitter (Werkstatt-Zonen im brand-Layer).
   # 4.12.2 (2026-11-18) = Sicherheitsrelease vom 2026-11-16, GHSA-x9jw-j844-v24h
   # („critical", betroffen < 4.12.2): Markdown aus fremder Hand beim Server-
@@ -285,16 +287,3 @@ catalog:
   # drittanbieterfrei, Kachel-Abrufe passieren erst nach einem bewussten Klick.
   leaflet: ^1.9.4
   '@types/leaflet': ^1.9.20
-
-# I18N1 (2026-12-01): @nuxtjs/i18n 10.6.0 schreibt mit `experimental.preload`
-# bei JEDER Server-Anfrage „Failed to load messages for locale … Cannot assign to
-# read only property" ins Log. Das Preload-Plugin legt das eingefrorene Objekt
-# aus dem Nachrichten-Cache in `event.context.nuxtI18n.messages`, und das
-# nächste `loadMessages` derselben Anfrage kopiert per `deepCopy` hinein. Der
-# Patch ist der Upstream-Fix 384227b5 (nuxt-modules/i18n#4153, in 10.7.0):
-# die Kopie entfällt, die Seite liest die Texte weiter aus dem Preload-Plugin.
-# ENTFERNEN beim Heben auf 10.7.0 (verlangt Nuxt 4.7, siehe Katalog-Kommentar,
-# Issue #651); pnpm bricht bei einem ungenutzten Patch ab. Wächter für das
-# Verhalten: `packages/core/tests/i18nPreloadFrozenCache.test.ts`.
-patchedDependencies:
-  '@nuxtjs/i18n@10.6.0': patches/@nuxtjs__i18n@10.6.0.patch
