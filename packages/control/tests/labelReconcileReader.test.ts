@@ -75,12 +75,19 @@ function fakeTablesDB(rows: FakeRow[], communities: FakeCommunity[] = []) {
       if (!q.attribute) return true
       if (q.method === 'equal') return (q.values ?? []).includes(row[q.attribute])
       if (q.method === 'greaterThan') return String(row[q.attribute] ?? '') > String(q.values?.[0])
+      if (q.method === 'greaterThanEqual') return String(row[q.attribute] ?? '') >= String(q.values?.[0])
       return true
     }))
-    const order = parsed.find(q => q.method === 'orderDesc')
-    if (order?.attribute) {
-      const key = order.attribute
-      result = [...result].sort((a, b) => String(b[key]).localeCompare(String(a[key])))
+    // Mehrere Sortierungen: die erste entscheidet, die nächste bei Gleichstand.
+    const orders = parsed.filter(q => (q.method === 'orderDesc' || q.method === 'orderAsc') && q.attribute)
+    if (orders.length > 0) {
+      result = [...result].sort((a, b) => {
+        for (const o of orders) {
+          const cmp = String(a[o.attribute!]).localeCompare(String(b[o.attribute!]))
+          if (cmp !== 0) return o.method === 'orderDesc' ? -cmp : cmp
+        }
+        return 0
+      })
     }
     const cursor = parsed.find(q => q.method === 'cursorAfter')?.values?.[0]
     if (cursor) result = result.slice(result.findIndex(row => row.$id === cursor) + 1)
@@ -118,9 +125,13 @@ describe('createLabelReconcileReader', () => {
     expect(page.rows).toHaveLength(150)
     expect(page.nextCursor).toBeNull()
     expect(page.rows[0]).toEqual({ rowId: 'r0000', communityId: 'cA', userId: 'u0' })
-    // Jede Abfrage trägt ein Limit; ab der zweiten Seite einen Cursor.
+    // Jede Abfrage trägt ein Limit und ordnet nach `$id`; ab der zweiten Seite
+    // ein VERGLEICH auf `$id` statt eines Appwrite-Cursors (die Lesestelle wird
+    // über Neustarts aufgehoben, die Zeile dahinter kann gelöscht sein).
     expect(calls.every(q => q.some(s => s.includes('"limit"')))).toBe(true)
-    expect(calls.slice(1).every(q => q.some(s => s.includes('"cursorAfter"')))).toBe(true)
+    expect(calls.every(q => q.some(s => s.includes('"method":"orderAsc","attribute":"$id"')))).toBe(true)
+    expect(calls.slice(1).every(q => q.some(s => s.includes('"method":"greaterThan","attribute":"$id"')))).toBe(true)
+    expect(calls.some(q => q.some(s => s.includes('"cursorAfter"')))).toBe(false)
   })
 
   it('kappt am Deckel nicht still: es gibt einen Cursor für den nächsten Lauf', async () => {
@@ -133,6 +144,14 @@ describe('createLabelReconcileReader', () => {
     expect(second.rows).toHaveLength(50)
     expect(second.rows[0]?.rowId).toBe('r0200')
     expect(second.nextCursor).toBeNull()
+  })
+
+  it('eine inzwischen gelöschte Zeile als Lesestelle bricht nichts: es geht dahinter weiter', async () => {
+    const rows = removedRows(5).filter(r => r.$id !== 'r0002')
+    const { tablesDB } = fakeTablesDB(rows)
+    const reader = createLabelReconcileReaderFor(tablesDB, 'db')
+    const page = await reader.listRemoved('pool', { limit: 10, after: 'r0002' })
+    expect(page.rows.map(r => r.rowId)).toEqual(['r0003', 'r0004'])
   })
 
   it('hasAccess: nur eine `active`-Zeile für genau dieses Paar zählt', async () => {
@@ -185,8 +204,8 @@ describe('listActiveInDisabled (SI1 b, Lücke 2)', () => {
       { $id: 'cOffSilo', projectId: 'silo', status: 'disabled' },
     ])
     const reader = createLabelReconcileReaderFor(tablesDB, 'db')
-    const list = await reader.listActiveInDisabled('pool', { limit: 100 })
-    expect(list).toEqual({ rows: [{ rowId: 'm1', communityId: 'cOff', userId: 'u1' }], truncated: false })
+    const list = await reader.listActiveInDisabled('pool', { limit: 100, after: null })
+    expect(list).toEqual({ rows: [{ rowId: 'm1', communityId: 'cOff', userId: 'u1' }], truncated: false, next: null })
     // Erst die Communities (Status + Projekt), dann die Mitglieder (Status + Projekt).
     expect(tables).toEqual(['communities', 'community_members'])
     expect(calls[0]).toEqual(expect.arrayContaining([
@@ -204,7 +223,7 @@ describe('listActiveInDisabled (SI1 b, Lücke 2)', () => {
   it('keine stillgelegte Community ⇒ keine Mitglieder-Abfrage', async () => {
     const { tablesDB, tables } = fakeTablesDB([], [{ $id: 'cOn', projectId: 'pool', status: 'active' }])
     const reader = createLabelReconcileReaderFor(tablesDB, 'db')
-    expect(await reader.listActiveInDisabled('pool', { limit: 10 })).toEqual({ rows: [], truncated: false })
+    expect(await reader.listActiveInDisabled('pool', { limit: 10, after: null })).toEqual({ rows: [], truncated: false, next: null })
     expect(tables).toEqual(['communities'])
   })
 
@@ -214,12 +233,55 @@ describe('listActiveInDisabled (SI1 b, Lücke 2)', () => {
     }))
     const { tablesDB } = fakeTablesDB(rows, [{ $id: 'cOff', projectId: 'pool', status: 'disabled' }])
     const reader = createLabelReconcileReaderFor(tablesDB, 'db')
-    const exact = await reader.listActiveInDisabled('pool', { limit: 30 })
+    const exact = await reader.listActiveInDisabled('pool', { limit: 30, after: null })
     expect(exact.rows).toHaveLength(30)
     expect(exact.truncated).toBe(false)
-    const capped = await reader.listActiveInDisabled('pool', { limit: 20 })
+    const capped = await reader.listActiveInDisabled('pool', { limit: 20, after: null })
     expect(capped.rows).toHaveLength(20)
     expect(capped.truncated).toBe(true)
+    // Die Lesestelle: im angefangenen Block hinter der letzten Zeile.
+    expect(capped.next).toEqual({ communityAfter: null, rowAfter: 'm019' })
+    const rest = await reader.listActiveInDisabled('pool', { limit: 20, after: capped.next })
+    expect(rest.rows.map(r => r.rowId)).toEqual(Array.from({ length: 10 }, (_, i) => `m${String(i + 20).padStart(3, '0')}`))
+    expect(rest).toMatchObject({ truncated: false, next: null })
+  })
+
+  it('Lesestelle über mehrere Blöcke zu je 100 Communities: kein Zeilen-Vergleich über die Blockgrenze', async () => {
+    // 150 stillgelegte Communities ⇒ zwei Blöcke; je eine aktive Zeile, deren
+    // Id im ZWEITEN Block KLEINER ist als im ersten (Ids folgen nicht der Community).
+    const communities: FakeCommunity[] = Array.from({ length: 150 }, (_, i) => ({ $id: `c${String(i).padStart(3, '0')}`, projectId: 'pool', status: 'disabled' }))
+    const rows: FakeRow[] = communities.map((c, i) => ({
+      $id: i < 100 ? `z${String(i).padStart(3, '0')}` : `a${String(i).padStart(3, '0')}`,
+      communityId: c.$id, runtimeProjectId: 'pool', runtimeUserId: `u${i}`, status: 'active',
+    }))
+    const { tablesDB } = fakeTablesDB(rows, communities)
+    const reader = createLabelReconcileReaderFor(tablesDB, 'db')
+    const seen: string[] = []
+    let after: { communityAfter: string | null, rowAfter: string | null } | null = null
+    for (let run = 0; run < 10; run++) {
+      const list = await reader.listActiveInDisabled('pool', { limit: 40, after })
+      seen.push(...list.rows.map(r => r.rowId))
+      after = list.next
+      if (!after) break
+    }
+    expect(new Set(seen).size).toBe(150)
+    expect(seen).toHaveLength(150)
+  })
+
+  it('Block genau am Deckel voll: der nächste Block beginnt von vorn', async () => {
+    const communities: FakeCommunity[] = Array.from({ length: 101 }, (_, i) => ({ $id: `c${String(i).padStart(3, '0')}`, projectId: 'pool', status: 'disabled' }))
+    const rows: FakeRow[] = [
+      { $id: 'z1', communityId: 'c000', runtimeProjectId: 'pool', runtimeUserId: 'u1', status: 'active' },
+      { $id: 'a1', communityId: 'c100', runtimeProjectId: 'pool', runtimeUserId: 'u2', status: 'active' },
+    ]
+    const { tablesDB } = fakeTablesDB(rows, communities)
+    const reader = createLabelReconcileReaderFor(tablesDB, 'db')
+    const first = await reader.listActiveInDisabled('pool', { limit: 1, after: null })
+    expect(first.rows.map(r => r.rowId)).toEqual(['z1'])
+    expect(first.next).toEqual({ communityAfter: 'c099', rowAfter: null })
+    const second = await reader.listActiveInDisabled('pool', { limit: 1, after: first.next })
+    expect(second.rows.map(r => r.rowId)).toEqual(['a1'])
+    expect(second.next).toBeNull()
   })
 })
 
@@ -237,7 +299,7 @@ describe('listDemoted / moderatesNow (SI1 b, Lücke 1)', () => {
     expect(ROLES_WITHOUT_MODERATOR_LABEL).not.toContain('moderator')
   })
 
-  it('fragt `active` + Projekt + Rollen ohne Moderation + Fenster, neueste zuerst', async () => {
+  it('fragt `active` + Projekt + Rollen ohne Moderation + Fenster, älteste zuerst', async () => {
     const { tablesDB, calls } = fakeTablesDB([
       { $id: 'm1', communityId: 'cA', runtimeProjectId: 'pool', runtimeUserId: 'u1', status: 'active', role: 'viewer', $updatedAt: '2026-11-17T10:00:00.000Z' },
       { $id: 'm2', communityId: 'cA', runtimeProjectId: 'pool', runtimeUserId: 'u2', status: 'active', role: 'viewer', $updatedAt: '2026-11-10T10:00:00.000Z' },
@@ -250,32 +312,34 @@ describe('listDemoted / moderatesNow (SI1 b, Lücke 1)', () => {
     const list = await reader.listDemoted('pool', { limit: 100, since: '2026-11-16T10:00:00.000Z' })
     expect(list).toEqual({
       rows: [
-        { rowId: 'm6', communityId: 'cB', userId: 'u6' },
         { rowId: 'm1', communityId: 'cA', userId: 'u1' },
+        { rowId: 'm6', communityId: 'cB', userId: 'u6' },
       ],
       truncated: false,
+      resumeSince: null,
     })
     const q = calls[0]!
     expect(q).toEqual(expect.arrayContaining([
       expect.stringContaining('"status","values":["active"]'),
       expect.stringContaining('"runtimeProjectId","values":["pool"]'),
-      expect.stringContaining('"method":"greaterThan","attribute":"$updatedAt","values":["2026-11-16T10:00:00.000Z"]'),
-      expect.stringContaining('"method":"orderDesc","attribute":"$updatedAt"'),
+      expect.stringContaining('"method":"greaterThanEqual","attribute":"$updatedAt","values":["2026-11-16T10:00:00.000Z"]'),
+      expect.stringContaining('"method":"orderAsc","attribute":"$updatedAt"'),
       expect.stringContaining('"limit"'),
     ]))
     const roleQuery = JSON.parse(q.find(x => x.includes('"attribute":"role"'))!) as { values: string[] }
     expect([...roleQuery.values].sort()).toEqual([...ROLES_WITHOUT_MODERATOR_LABEL].sort())
   })
 
-  it('Deckel: `truncated` statt still abschneiden', async () => {
+  it('Deckel: `truncated` mit der Zeit der letzten gelesenen Zeile als Lesestelle', async () => {
     const rows: FakeRow[] = Array.from({ length: 5 }, (_, i) => ({
       $id: `m${i}`, communityId: 'cA', runtimeProjectId: 'pool', runtimeUserId: `u${i}`, status: 'active', role: 'viewer', $updatedAt: `2026-11-17T0${i}:00:00.000Z`,
     }))
     const { tablesDB } = fakeTablesDB(rows)
     const reader = createLabelReconcileReaderFor(tablesDB, 'db')
     const list = await reader.listDemoted('pool', { limit: 3, since: '2026-11-16T00:00:00.000Z' })
-    expect(list.rows.map(r => r.rowId)).toEqual(['m4', 'm3', 'm2'])
+    expect(list.rows.map(r => r.rowId)).toEqual(['m0', 'm1', 'm2'])
     expect(list.truncated).toBe(true)
+    expect(list.resumeSince).toBe('2026-11-17T02:00:00.000Z')
   })
 
   it('moderatesNow: nur eine `active`-Zeile MIT Moderations-Rolle', async () => {

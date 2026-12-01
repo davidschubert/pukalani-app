@@ -34,17 +34,41 @@ export interface RemovedMembershipPage {
 }
 
 /**
- * Eine Liste OHNE Fortsetzung (SI1 b): die zwei Fragen nach `active`-Zeilen
- * lesen höchstens `limit` Zeilen; `truncated` sagt, dass dahinter mehr lag
- * (der Lauf schreibt dann eine Log-Zeile — nie still abschneiden).
+ * Lesestelle der Liste „`active` in stillgelegten Communities" (SI1 b, seit
+ * 2026-12-01). Die Liste liest erst die stillgelegten Communities nach `$id`,
+ * dann deren Zeilen nach `$id`: `communityAfter` = die letzte Community, deren
+ * Zeilen GANZ gelesen sind; `rowAfter` = die letzte gelesene Zeile im
+ * angefangenen Block dahinter. Beides sind Vergleichswerte (`$id >`), kein
+ * Appwrite-Cursor — eine inzwischen gelöschte Zeile bricht nichts.
+ */
+export interface DisabledListCursor {
+  communityAfter: string | null
+  rowAfter: string | null
+}
+
+/**
+ * Eine der zwei `active`-Listen (SI1 b). `truncated` sagt, dass ein Deckel
+ * gegriffen hat (der Lauf schreibt eine Log-Zeile — nie still abschneiden);
+ * die Lesestelle für den nächsten Lauf steht daneben.
  */
 export interface MembershipList {
   rows: RemovedMembership[]
   truncated: boolean
 }
 
+export interface DisabledMembershipList extends MembershipList {
+  /** `null` = alles gelesen, der nächste Lauf beginnt vorn. */
+  next: DisabledListCursor | null
+}
+
+export interface DemotedMembershipList extends MembershipList {
+  /** Nur bei `truncated`: `$updatedAt` der letzten gelesenen Zeile — ab dort
+   *  liest der nächste Lauf weiter (aufsteigend, mit `>=`). */
+  resumeSince: string | null
+}
+
 export interface LabelReconcileReader {
-  /** `status='removed'` dieses Runtime-Projekts, höchstens `limit` Zeilen ab `after`. */
+  /** `status='removed'` dieses Runtime-Projekts nach `$id`, höchstens `limit` Zeilen mit `$id > after`. */
   listRemoved: (runtimeProjectId: string, page: { limit: number, after: string | null }) => Promise<RemovedMembershipPage>
   /**
    * Gibt es für genau dieses Paar eine Zeile MIT Zugang? Zugang heißt seit
@@ -55,14 +79,15 @@ export interface LabelReconcileReader {
   /**
    * SI1 b, Lücke 2: `active`-Zeilen dieses Runtime-Projekts in STILLGELEGTEN
    * Communities (`communities.status='disabled'`) — das Stilllegen hat ihre
-   * Umstellung auf `removed` nicht geschafft.
+   * Umstellung auf `removed` nicht geschafft. Ab der Lesestelle `after`.
    */
-  listActiveInDisabled: (runtimeProjectId: string, page: { limit: number }) => Promise<MembershipList>
+  listActiveInDisabled: (runtimeProjectId: string, page: { limit: number, after: DisabledListCursor | null }) => Promise<DisabledMembershipList>
   /**
    * SI1 b, Lücke 1: `active`-Zeilen dieses Runtime-Projekts mit einer Rolle
-   * OHNE Moderations-Label, geändert nach `since` (ISO-Zeit), neueste zuerst.
+   * OHNE Moderations-Label, geändert ab `since` (ISO-Zeit), ÄLTESTE zuerst —
+   * nur so ist „bis hierher gelesen" eine Lesestelle (seit 2026-12-01).
    */
-  listDemoted: (runtimeProjectId: string, page: { limit: number, since: string }) => Promise<MembershipList>
+  listDemoted: (runtimeProjectId: string, page: { limit: number, since: string }) => Promise<DemotedMembershipList>
   /** Trägt die Zeile dieses Paars JETZT eine Rolle MIT Moderations-Label (und ist `active`)? */
   moderatesNow: (runtimeProjectId: string, communityId: string, userId: string) => Promise<boolean>
 }
