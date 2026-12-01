@@ -4,5 +4,12 @@
   },
   "home": {
     "subtitle": "Landscape and ocean photography from the islands of Hawaiʻi — prints and commissions."
+  },
+  "legal": {
+    "title": "Legal",
+    "imprint": "Imprint",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "withdrawal": "Withdrawal"
   }
 }
