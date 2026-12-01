@@ -1075,7 +1075,8 @@ die App sendet sie nicht; den letzten Stand von
 App legt beim Bauen neben jede Datei eine `.br` und eine `.gz`
 (`nitro.compressPublicAssets` im Core) — steht das noch dort, entfernt etwas
 davor die Kopfzeile; mit `curl -sI -H 'Accept-Encoding: br, gzip'
-https://<host>/_nuxt/<datei>.js` nachsehen. „robots": antwortet die App
+https://<host>/_nuxt/<datei>.js` nachsehen. Geprüft wird das Einstiegs-Skript
+(`<script … src>`): Dateien unter 1 KB packt Nitro nie (AL661). „robots": antwortet die App
 (`curl -s https://<host>/robots.txt`)? Kommt statt ihrer Datei eine
 Fehlerseite des Webservers, hat die nginx-Datei der Site einen eigenen Block
 für `/robots.txt` (Ploi legt ihn bei einer neuen Site an) — entfernen,
