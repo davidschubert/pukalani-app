@@ -10,8 +10,8 @@ catalogs:
       specifier: ^1.2.14
       version: 1.2.14
     '@iconify-json/lucide':
-      specifier: ^1.2.155
-      version: 1.2.155
+      specifier: ^1.2.160
+      version: 1.2.160
     '@iconify-json/ph':
       specifier: ^1.2.2
       version: 1.2.2
@@ -494,7 +494,7 @@ importers:
         version: 1.2.14
       '@iconify-json/lucide':
         specifier: 'catalog:'
-        version: 1.2.155
+        version: 1.2.160
       '@iconify-json/ph':
         specifier: 'catalog:'
         version: 1.2.2
@@ -606,7 +606,7 @@ importers:
     dependencies:
       '@iconify-json/lucide':
         specifier: 'catalog:'
-        version: 1.2.155
+        version: 1.2.160
       '@iconify-json/ph':
         specifier: 'catalog:'
         version: 1.2.2
@@ -1061,7 +1061,7 @@ importers:
     dependencies:
       '@iconify-json/lucide':
         specifier: 'catalog:'
-        version: 1.2.155
+        version: 1.2.160
       '@iconify-json/simple-icons':
         specifier: 'catalog:'
         version: 1.2.103
@@ -2825,8 +2825,8 @@ packages:
   '@iconify-json/circle-flags@1.2.14':
     resolution: {integrity: sha512-svZ6j9ZaHc69eWdO5cY0wiaEo0A9kiiXM8diPx/0JkcBmKhW6Mt5e3OBOSkGBhOOwqV3q6q7DBbDGIwg6Nzz8g==}
 
-  '@iconify-json/lucide@1.2.155':
-    resolution: {integrity: sha512-pntdVKUFkr/NA+R5wVvRlpRFCr+wY8xKU1wFjywvOr5taNq8Y6MTfHTZ6v7P5M0pe3LQYUO2rYzKCgIfAhdcDA==}
+  '@iconify-json/lucide@1.2.160':
+    resolution: {integrity: sha512-811QWUxsgfjFZewGJG45+TG62TNaeGMhsQr6XGiheTJpoe9Dc/vY2RHPLjOE1EuZ6vt70060MBkqz0whJG9I3w==}
 
   '@iconify-json/ph@1.2.2':
     resolution: {integrity: sha512-PgkEZNtqa8hBGjHXQa4pMwZa93hmfu8FUSjs/nv4oUU6yLsgv+gh9nu28Kqi8Fz9CCVu4hj1MZs9/60J57IzFw==}
@@ -9456,7 +9456,7 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify-json/lucide@1.2.155':
+  '@iconify-json/lucide@1.2.160':
     dependencies:
       '@iconify/types': 2.0.0
 
