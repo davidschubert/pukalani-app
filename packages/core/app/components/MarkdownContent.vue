@@ -185,6 +185,22 @@ const Content = () => {
 }
 </script>
 
+<!--
+  FEHLERGRENZE (Nuxt 4.7): ein Beitrag, an dem Parser oder Darstellung
+  scheitern, wird zu seinem ROHTEXT statt zur 500-Seite für den ganzen Feed.
+  Der Rohtext ist eine Vue-Interpolation, also escapt — die Sicherheitsgrenze
+  „kein v-html" gilt auch im Ersatz. Warum nur um Bausteine: CoreErrorBoundary.
+-->
 <template>
-  <Content />
+  <CoreErrorBoundary name="core:markdown-content">
+    <Content />
+    <template #error>
+      <p
+        class="whitespace-pre-line leading-relaxed"
+        data-markdown-fallback
+      >
+        {{ source }}
+      </p>
+    </template>
+  </CoreErrorBoundary>
 </template>
