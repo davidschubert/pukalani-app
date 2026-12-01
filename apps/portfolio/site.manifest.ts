@@ -19,10 +19,10 @@ export default {
     // denselben Seiten-Pfad — zwei Dateien dafuer wuerden einander
     // ueberlagern (Begruendung im Kopf von packages/domains/nuxt.config.ts).
     'domains',
-    // Rechtsseiten als CMS (2026-08-08): Impressum/Datenschutz entstehen als
-    // Entwurfs-Vorlagen (`pnpm --filter portfolio seed:legal`; das Skript
-    // gehört dem Layer: packages/pages/scripts/seed-legal-pages.ts) und
-    // werden im Dashboard gefüllt und veröffentlicht — der Footer verlinkt
+    // Rechtsseiten als CMS (2026-08-08): seit 2026-12-01 kommen Impressum,
+    // Datenschutz, AGB und Widerruf aus Davids Dateien unter
+    // apps/portfolio/legal/ (`pnpm --filter portfolio seed:legal`, Skript
+    // apps/portfolio/scripts/seed-studio-legal.ts) — der Footer verlinkt
     // nur Veröffentlichtes.
     'pages',
     // `brand` STAND HIER (P1b) und ist mit dem Rückbau vom 2026-08-31 raus:

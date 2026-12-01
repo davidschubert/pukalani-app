@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { pageExcerpt } from '../../../../packages/pages/shared/pageExcerpt'
+import { PAGE_DRAFT_ROBOTS, pageHasDraftNotice } from '../../../../packages/pages/shared/pageDraftNotice'
 import type { PublicPage } from '../../../../packages/pages/shared/types/page'
 
 /**
@@ -41,6 +42,17 @@ useBrandTitle(() => page.value?.title ?? '', {
 })
 
 /**
+ * ENTWURF (2026-12-01): dieselbe App-Ansage wie in der Layer-Fassung
+ * (`pukalani.pages.draftNotice`, `shared/pageDraftNotice.ts`) — Hinweis als
+ * erster Block plus `noindex`. Nur der TITEL der Ansage: ihr Fließtext ist für
+ * branding.supply geschrieben (Anrede „du“, nennt die Site), die Studio-Seite
+ * siezt. Was offen ist, sagt Davids Text selbst in seinem ersten Absatz.
+ */
+const appConfig = useAppConfig() as { pukalani?: { pages?: { draftNotice?: unknown } } }
+const isDraftNotice = computed(() => pageHasDraftNotice(appConfig.pukalani?.pages?.draftNotice, slug.value))
+useSeoMeta({ robots: () => (isDraftNotice.value ? PAGE_DRAFT_ROBOTS : undefined) })
+
+/**
  * DAS DATUM DIESER SEITE, NICHT DAS DER SITE.
  *
  * Die Fußzeile trägt `CONTACT.lastUpdatedHuman` — den Stand der im CODE
@@ -76,6 +88,9 @@ const updatedHuman = computed<string | null>(() => {
     <article v-if="page" class="container cms-page">
       <header class="page-head">
         <h1>{{ page.title }}</h1>
+        <p v-if="isDraftNotice" class="cms-page__draft" data-page-draft-notice>
+          {{ t('pages.draftNotice.title') }}
+        </p>
       </header>
       <div class="prose cms-page__body">
         <MarkdownContent :source="page.body" />
@@ -91,6 +106,17 @@ const updatedHuman = computed<string | null>(() => {
 .cms-page {
   /* Fließtext-Spalte wie auf den Wissen-Seiten — Rechtstexte sind lang. */
   max-width: 52rem;
+}
+.cms-page__draft {
+  margin-top: 1rem;
+  display: inline-block;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .cms-page__body {
   margin-top: clamp(1.5rem, 3vw, 2.5rem);
