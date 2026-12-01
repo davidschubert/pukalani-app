@@ -261,8 +261,9 @@ describe('der Hinweis hat einen Leser und Texte in beiden Sprachen', () => {
   })
 
   it('die Vorlage reicht Methode und Adresse an den Haken', () => {
-    const config = readFileSync(resolve(REPO, 'packages/core/nuxt.config.ts'), 'utf8')
-    expect(config).toContain('method: String(context.options?.method')
-    expect(config).toContain('url: typeof context.request')
+    // Seit Nuxt 4.7 in build/fetchTemplate.ts; ausgeführt in fetchTemplate.test.ts.
+    const template = readFileSync(resolve(REPO, 'packages/core/build/fetchTemplate.ts'), 'utf8')
+    expect(template).toContain('method: String(context.options?.method')
+    expect(template).toContain('url: typeof context.request')
   })
 })

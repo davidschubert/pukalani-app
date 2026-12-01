@@ -20,7 +20,9 @@ import { beforeAll, describe, expect, it } from 'vitest'
  * trotzdem da; der Fehler war Lärm im Log, der echte Fehler überdeckt.
  *
  * Behoben durch den Upstream-Fix 384227b5 (nuxt-modules/i18n#4153, ab
- * 10.7.0), bis dahin als pnpm-Patch (`patches/@nuxtjs__i18n@10.6.0.patch`).
+ * 10.7.0, seit 2026-12-01 mit Nuxt 4.7 im Baum, Issue 651); vorher lag er als
+ * pnpm-Patch auf 10.6.0. Der Wächter bleibt: er fällt, wenn eine künftige
+ * Ausgabe die Kopie zurückbringt.
  * Die Server-Datei lässt sich ohne Nuxt-Build nicht laden (`#app`,
  * `#build/…`), darum liest der Wächter sie wie die TK1-Wächter in
  * `i18nCatalogLater.test.ts`.
