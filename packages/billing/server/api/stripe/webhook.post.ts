@@ -10,6 +10,7 @@ import {
 } from '../../../shared/types/billing'
 import { checkoutOutcome, invoiceSubscriptionId, isNewPaymentFailure, isStale, paymentFailureAudience, subscriptionForEvent, subscriptionToPatch, subscriptionToVerifiedUpdate, toSubscriptionStatus, type CheckoutOutcome, type SubscriptionPatch } from '../../utils/webhookMapping'
 import { WEBHOOK_ALLOWLIST } from '../../../shared/webhookEvents'
+import { classifyWebhookSignatureFailure, webhookSignatureWarning } from '../../utils/webhookSignatureFailure'
 import { softFail } from '../../../../core/server/utils/softFail'
 
 /**
@@ -60,13 +61,18 @@ export default defineEventHandler(async (event) => {
   try {
     stripeEvent = stripe.webhooks.constructEvent(raw, signature, secret)
   }
-  catch {
+  catch (error) {
     // NICHT stumm: seit F55 gibt es ZWEI Secret-Quellen (DB vor Env), und
     // „falsch gepaartes whsec_" ist damit ein realistischer Zustand. Die
     // HERKUNFT erklärt den Fehler, ohne das Secret zu nennen — ohne diese
     // Zeile wäre der Ausfall nur im Stripe-Dashboard sichtbar, während die
     // Statuskarte grün leuchtet (Audit F55, MEDIUM 3).
-    warnMisconfiguredOnce('webhookSignature', `[billing] Stripe-Webhook-Signatur ungültig — gespeichertes Secret (Quelle: ${secretSource}) passt nicht zum sendenden Endpunkt. Endpunkt über /dashboard/stripe neu anlegen ersetzt das Secret.`)
+    // Seit stripe-node 23.2 sagt der Fehler auch WARUM (Geheimnis oder
+    // Inhalt) — als fester Grund, nie als Stripes Text (enthält das Ende des
+    // Secrets): `webhookSignatureFailure.ts`. EIN Merker JE GRUND, damit ein
+    // Fremder mit Müll-Signatur die echte Meldung nicht verdeckt.
+    const reason = classifyWebhookSignatureFailure(error)
+    warnMisconfiguredOnce(`webhookSignature:${reason}`, webhookSignatureWarning(reason, secretSource))
     throw createError({ status: 400, statusText: 'Invalid webhook' })
   }
 

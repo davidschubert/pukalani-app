@@ -83,6 +83,39 @@ Läufe, die jeweils „die andere Hälfte übersprungen" melden dürfen, beweise
 zusammen nichts, solange keiner von beiden sagen muss, welche Hälfte er zu
 sehen hat.
 
+### SE1 (e) — Umleitungs-Blöcke ohne Zugriffs-Log: Prüfer und Server ✅ 2026-11-30
+
+**Was:** Davids Entscheidung 2026-11-30: „Ja, abschalten". Auch Blöcke, die
+nur umleiten (Port 80 auf https, `www` auf den Apex, Umleitungs-Dateien
+einer Kundendomain), schreiben keine Zeile mehr ins globale Zugriffs-Log des
+Servers.
+
+- **Repo (Pull Request 653).** `ops/nginx-check.mjs` verlangt mit der Regel
+  `zugriffs-log` in JEDEM `server`-Block, der nicht an die App weiterreicht,
+  genau eine Zeile `access_log off` auf Ebene des Blocks — auch in den
+  Dateien unter `/etc/nginx/ploi/<site>/before|after/`. Ausnahme bleibt das
+  Betreiber-Log im App-Block von `admin.pukalani.app` (OPS-003). Die Vorlage
+  `ops/nginx/pool-kundendomain.conf.template` trägt die Zeile im
+  Port-80-Block; Regel: `.claude/rules/ops-server.md`.
+- **Server (Leitstand, `app-prod`, Ploi-Server 118713).** Per Ploi-Skript als
+  root in jedem `server`-Block ohne `proxy_pass` und ohne eigenes
+  `access_log` die Zeile `access_log off;` nach `server_name` eingefügt: 11
+  Dateien (Hauptdateien unter `sites-available` und Umleitungs-Dateien unter
+  `ploi/<site>/before/`), 17 Blöcke. Vorher gesichert, `nginx -t` ok, Reload
+  ok.
+- **Beweis:** danach meldete der Prüfer für alle 6 Sites `ergebnis=passt`
+  und für die Kundendomains 2/2.
+
+**Gelernt:** Eine Prüfregel, die nur auf Blöcke mit `proxy_pass` schaut,
+sieht die Umleitungs-Blöcke nicht — und die schreiben trotzdem Adresse und
+Anfragezeile jedes Aufrufs ins globale Log. Ein neuer Prüfer, der strenger
+ist als der Server, muss am selben Tag wie das Ausliefern eingespielt werden,
+sonst wird der tägliche Blick rot; die Arbeitsliste liefert der Prüfer selbst
+(`--namen`).
+
+---
+
+
 ### KK1 (c), BP1 (b), IN1 (d), SV1 (d) — kleine Reste: halbes Ausblenden sichtbar, Protokoll-Zähler gemessen, Datei-Ablagen bewertet ✅ 2026-12-01
 
 **Was:** Die Teile aus vier Einzelheiten-Dateien, die nicht auf David warten.
