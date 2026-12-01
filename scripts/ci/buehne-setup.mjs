@@ -9,7 +9,8 @@
  * Nur nachts kommen drei weitere Projekte dazu: `--einzel-port N` (Projekt
  * `comments`, die Einzel-Instanz), `--branding-port N` (Projekt `branding`,
  * branding.supply) und `--portfolio-port N` (Projekt `portfolio`, die
- * Studio-Site).
+ * Studio-Site); `--pool-platforms` gibt dem Schlüssel des Pool-Projekts die
+ * Scopes für Web-Platforms (eigene Domain bis `active`).
  *
  * Die Projekt-Ids sind NICHT frei wählbar: der Migrations-Runner vergleicht
  * sie mit `appwriteProjects` im `site.manifest.ts` der App (`apps/control`
@@ -56,6 +57,12 @@ const brandingPort = arg('branding-port', '')
 // NUR NACHTS: die Studio-Site (`apps/portfolio`) als fünftes Projekt (BT1 a) —
 // ihre Browser-Tests und die Gegenprobe von `verify-business-confirmation`.
 const portfolioPort = arg('portfolio-port', '')
+// NUR NACHTS (BT1 a, `verify-custom-domain` Abschnitt 12): der Schlüssel des
+// Pool-Projekts darf Web-Platforms eintragen — der Platform-Server schaltet
+// damit eine eigene Domain bis `active` frei. Auf Production darf er das
+// nicht (F54, die Domain bleibt dort in `pending_platform`, bis jemand sie in
+// der Konsole einträgt); am Pull Request bleibt er deshalb wie dort.
+const poolPlatforms = args.includes('--pool-platforms')
 
 const CONTROL_PROJECT = 'admin'
 const POOL_PROJECT = 'account'
@@ -84,7 +91,7 @@ for (const appDir of ['apps/control', 'apps/platform', ...(einzelPort ? ['apps/c
 
 const consoleSteps = await openConsole(endpoint)
 const controlKey = await consoleSteps.provisionProject(CONTROL_PROJECT)
-const poolKey = await consoleSteps.provisionProject(POOL_PROJECT)
+const poolKey = await consoleSteps.provisionProject(POOL_PROJECT, { extraScopes: poolPlatforms ? PLATFORM_SCOPES : [] })
 // Die Einzel-Instanz darf Web-Platforms eintragen (BT1 a, `verify-silo-domain`
 // Abschnitt 8): ihr Schlüssel spielt den lokalen Schlüssel mit allen Scopes.
 const einzelKey = einzelPort ? await consoleSteps.provisionProject(EINZEL_PROJECT, { extraScopes: PLATFORM_SCOPES }) : ''
