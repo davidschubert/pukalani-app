@@ -300,6 +300,13 @@ export interface EventTranslateResponse {
  */
 export interface EventModerationResponse {
   rows: EventRow[]
+  /**
+   * Ids der Termine, die `hidden` sind, aber noch ein Leserecht tragen (ein
+   * halb gescheitertes Ausblenden, KK1 c). Die Seite bietet dort „Ausblenden
+   * abschließen" an; ausgerechnet wird es nur auf dem Server, weil nur er die
+   * Schreibweisen von „veröffentlicht" dieser Community kennt.
+   */
+  hideIncomplete: string[]
   /** Anzahl OFFENER Meldungen je Event-Id (targetType 'event') */
   reportCounts: Record<string, number>
   /**

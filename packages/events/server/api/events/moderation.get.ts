@@ -1,4 +1,5 @@
 import { Query } from 'node-appwrite'
+import { hideIsRepair } from '../../../shared/eventModerationPolicy'
 import { EVENTS_TABLE, type EventModerationResponse, type EventRow } from '../../../shared/types/event'
 
 /**
@@ -52,8 +53,18 @@ export default defineEventHandler(async (event): Promise<EventModerationResponse
     resolveAvatars(event, res.rows.map(row => row.organizerId)),
   ])
 
+  // HALB AUSGEBLENDET (KK1 c): `hidden`, aber das Leserecht steht noch — der
+  // Entzug in `[id]/hide.post.ts` ist zweimal gescheitert. Nur der Server kennt
+  // die Schreibweisen von „veröffentlicht" dieser Community; die Seite bekommt
+  // deshalb die fertige Liste und bietet dort „Ausblenden abschließen" an
+  // (derselbe Aufruf von `hide`, der für `hidden` nur den Entzug nachholt).
+  const hideIncomplete = res.rows
+    .filter(row => hideIsRepair(row.status) && withoutPublishedRead(row.$permissions, event).length !== row.$permissions.length)
+    .map(row => row.$id)
+
   return {
     rows: res.rows,
+    hideIncomplete,
     reportCounts: Object.fromEntries(reports.counts),
     avatarUrls: Object.fromEntries(avatars),
   }
