@@ -50,6 +50,12 @@ Standort-Datenbank). Einteilung `scripts/buehne/beweise.mjs`, Tabelle in
   Eindeutigkeit nach der neuen Regel: ein bloßer Eintrag sperrt niemanden
   (B darf dieselbe Domain eintragen und gibt sie wieder ab), erst nach dem
   Nachweis von A gibt es `409 domain_taken` — für beide Formen.
+  Nachts läuft die Platform mit der Eintrittskarte `write` (PK1 E1c/E1b-2):
+  das Skript meldet sich darum je Host an (`createHostSessions`) und liest
+  den Modus an `/api/health` — mit `write` bleiben Verwaltung und `/api/**`
+  auf der Pukalani-Adresse (zwei Prüfungen dazu, Abgeben dort), sonst geht
+  alles auf die eigene Domain wie bisher. Die Umleitung mit Pfad und Query
+  misst es an einer öffentlichen Seite.
   `CUSTOM_DOMAIN_PUBLIC_DNS=0` (aus der Einteilung, mit `DNS_STUB_PORT=5355`)
   lässt den Namens-Stub nichts an 1.1.1.1 weiterreichen und führt Abschnitt 5
   als `○ übersprungen`; von Hand ohne die Variable läuft er wie bisher.
@@ -77,14 +83,21 @@ der lokale Pool-Schlüssel keine Web-Platforms eintragen darf
 gibt); Abschnitt 5 von Hand gegen 1.1.1.1 grün. `verify-brand-sessions`
 gegen einen Server ohne Bild- und Text-Ersatz 346/0 mit
 `BRAND_EXPECT_MODEL=none` (alle vier „ohne Modell ⇒ 503"), vorher ohne
-Vorgabe 342/0.
+Vorgabe 342/0. Der erste Nacht-Lauf auf dem Zweig (Run 46727820098) zeigte
+`verify-brand-sessions` im zweiten Durchgang 346/0, `verify-custom-domain`
+aber 17/51: überall 401 — das Cookie des Kontroll-Hosts gilt mit `write` auf
+keinem anderen Host. Lokal mit `NUXT_SITE_CARD_MODE=write` nachgestellt und
+behoben (47/53, rot nur Abschnitt 12 am lokalen Schlüssel); im Modus `off`
+44/51 mit demselben Rest.
 
 **Gelernt:** Ein Beweis, der nur von Hand läuft, veraltet still — die Regel
 hinter dem Eintragen änderte sich zweimal (Testphase, Freigabe; Eindeutigkeit
 erst nach dem Nachweis), und das Skript prüfte weiter die alte. Und: zwei
 Läufe, die jeweils „die andere Hälfte übersprungen" melden dürfen, beweisen
 zusammen nichts, solange keiner von beiden sagen muss, welche Hälfte er zu
-sehen hat.
+sehen hat. Und: ein Skript, das lokal grün ist, sieht nachts eine andere
+Platform — der Modus der Eintrittskarte gehört lokal nachgestellt, bevor ein
+Skript in den Nacht-Lauf zieht.
 
 ### SI1 (b) — Lesestellen: der Label-Abgleich findet alte Herabstufungen und liest hinter jedem Deckel weiter ✅ 2026-12-01
 
