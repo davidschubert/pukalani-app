@@ -91,6 +91,9 @@ export const BEWEISE = [
   { skript: 'packages/brand/scripts/verify-brand-events-sweep.mjs', lauf: 'nacht', env: 'branding', dauer: 1, braucht: ['appwrite', 'branding'] },
   { skript: 'packages/brand/scripts/verify-brand-intro-call.mjs', lauf: 'nacht', env: 'branding', dauer: 3, braucht: ['appwrite', 'branding', 'mailpit'] },
   { skript: 'packages/brand/scripts/verify-brand-kit.mjs', lauf: 'nacht', env: 'branding', dauer: 8, braucht: ['appwrite', 'branding'] },
+  // Nachts ZWEI Durchgänge (BT1 a, 2026-12-01): hier mit gestellten Antworten
+  // (`BRAND_EXPECT_MODEL=stub` aus `buehne.yml`), nach den Browser-Tests gegen den neu
+  // gestarteten Server ohne Bild- und Text-Ersatz (`none`, die vier „ohne Modell ⇒ 503").
   { skript: 'packages/brand/scripts/verify-brand-sessions.mjs', lauf: 'nacht', env: 'branding', dauer: 90, braucht: ['appwrite', 'branding'] },
   { skript: 'packages/brand/scripts/verify-brand-share.mjs', lauf: 'nacht', env: 'branding', dauer: 3, braucht: ['appwrite', 'branding'] },
   { skript: 'packages/brand/scripts/verify-workshop-hydration.mjs', lauf: 'nacht', env: 'branding', dauer: 40, braucht: ['appwrite', 'branding', 'browser'] },
@@ -164,7 +167,10 @@ export const BEWEISE = [
   { skript: 'packages/onboarding/scripts/verify-community-suspension.mjs', lauf: 'nacht', env: 'control', dauer: 175, braucht: ['appwrite', 'platform', 'control'] },
   { skript: 'packages/onboarding/scripts/verify-control-exit.mjs', lauf: 'buehne', env: 'control', dauer: 2, braucht: ['appwrite', 'platform', 'control'] },
   { skript: 'packages/onboarding/scripts/verify-control-host.mjs', lauf: 'buehne', env: 'keine', dauer: 1, braucht: ['platform'] },
-  { skript: 'packages/onboarding/scripts/verify-custom-domain.mjs', lauf: 'hand', env: 'control', grund: 'Braucht eine Betreiber-App im Trockenlauf mit eigenem Namens-Server (NUXT_CUSTOM_DOMAIN_DRY_RUN, NUXT_CUSTOM_DOMAIN_DNS_SERVERS), die die Bühne nicht startet, misst in Abschnitt 5 gegen echte öffentliche DNS-Einträge (Weiterleitung an 1.1.1.1, ein Fremddienst) und kennt die Freigabe durch den Betreiber (BE-014) noch nicht.' },
+  // Nachts seit 2026-12-01 (BT1 a): Trockenlauf und Namens-Server 127.0.0.1:5355 wie für
+  // `verify-silo-domain`; Abschnitt 5 (echte öffentliche DNS über 1.1.1.1) ist dort `○
+  // übersprungen` und läuft weiter von Hand (ohne CUSTOM_DOMAIN_PUBLIC_DNS).
+  { skript: 'packages/onboarding/scripts/verify-custom-domain.mjs', lauf: 'nacht', env: 'control', dauer: 250, braucht: ['appwrite', 'platform', 'control'], vars: { DNS_STUB_PORT: '5355', CUSTOM_DOMAIN_PUBLIC_DNS: '0' } },
   { skript: 'packages/onboarding/scripts/verify-dashboard-access.mjs', lauf: 'buehne', env: 'control', dauer: 5, braucht: ['appwrite', 'platform', 'control'] },
   { skript: 'packages/onboarding/scripts/verify-member-invites.mjs', lauf: 'nacht', env: 'control', dauer: 68, braucht: ['appwrite', 'platform', 'control', 'mailpit'] },
   { skript: 'packages/onboarding/scripts/verify-members-map.mjs', lauf: 'buehne', env: 'control', dauer: 2, braucht: ['appwrite', 'platform', 'control'] },

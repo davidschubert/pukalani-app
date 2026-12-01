@@ -236,6 +236,29 @@ function skip(label, reason) {
 }
 
 /**
+ * WELCHE HÄLFTE DIESER LAUF ZEIGEN MUSS (BT1 a, 2026-12-01).
+ *
+ * Ohne Vorgabe nimmt das Skript, was der Server zeigt, und meldet die andere
+ * Hälfte als übersprungen. Die Bühne fährt es nachts ZWEIMAL — einmal gegen
+ * den Server mit gestellten Antworten (`BRAND_EXPECT_MODEL=stub`), einmal
+ * nach einem Neustart ohne Bild- und Text-Ersatz (`none`). Mit Vorgabe ist
+ * die falsche Hälfte ROT statt übersprungen: sonst sähe ein Server, der mit
+ * den falschen Schaltern startet, in beiden Läufen grün aus und keiner der
+ * zwei Läufe hätte die 503 gemessen.
+ */
+const EXPECT_MODEL = process.env.BRAND_EXPECT_MODEL || ''
+if (EXPECT_MODEL && EXPECT_MODEL !== 'stub' && EXPECT_MODEL !== 'none') {
+  console.error(`✗ BRAND_EXPECT_MODEL="${EXPECT_MODEL}" — erlaubt sind \`stub\`, \`none\` oder leer`)
+  process.exit(1)
+}
+function expectHalf(withModel, what) {
+  if (!EXPECT_MODEL) return
+  const want = EXPECT_MODEL === 'stub'
+  check(`dieser Server zeigt die verlangte Hälfte: ${what} ${want ? 'mit' : 'ohne'} Modell (BRAND_EXPECT_MODEL=${EXPECT_MODEL})`,
+    withModel === want, withModel ? 'der Server antwortet mit Modell' : 'der Server antwortet ohne Modell')
+}
+
+/**
  * EINEN LAUF IM HINTERGRUND ABWARTEN (LL1 b–d, seit 2026-11-17/18) — wie in
  * verify-brand-design.mjs. Lesung, Entwürfe und Dokument-Prüfung antworten
  * `202` und rechnen hinter der Antwort; der Ausgang steht an der Lauf-Zeile,
@@ -1920,6 +1943,7 @@ try {
    */
   const run1Start = await call(readPath, { method: 'POST', cookie: account.cookie })
   const readingStub = run1Start.status === 202
+  expectHalf(readingStub, 'die Lesung')
   const run1 = readingStub ? await awaitRun(inspBase, account.cookie) : run1Start
   if (!readingStub) {
     check('ohne Vision-Modell antwortet der Lauf ruhig mit 503 `vision_unavailable`',
@@ -2220,6 +2244,7 @@ try {
 
   const run1Dna = await call(dnaPath, { method: 'POST', cookie: account.cookie })
   const dnaStub = run1Dna.status === 200
+  expectHalf(dnaStub, 'der DNA-Vorschlag')
   if (!dnaStub) {
     check('ohne Text-Modell antwortet der Lauf ruhig mit 503 `dna_unavailable`',
       run1Dna.status === 503 && run1Dna.json?.reason === 'dna_unavailable',
@@ -2980,6 +3005,7 @@ try {
   const briefPath = `${base}/mark/brief`
   const runBrief = await call(briefPath, { method: 'POST', cookie: account.cookie })
   const briefStub = runBrief.status === 200
+  expectHalf(briefStub, 'das Briefing')
   if (!briefStub) {
     check('ohne Text-Modell antwortet der Lauf ruhig mit 503 `mark_brief_unavailable`',
       runBrief.status === 503 && runBrief.json?.reason === 'mark_brief_unavailable',
@@ -3381,6 +3407,7 @@ try {
    */
   const draftStart1 = await call(draftsBase, { method: 'POST', cookie: account.cookie })
   const draftsStub = draftStart1.status === 202
+  expectHalf(draftsStub, 'die Entwürfe')
   const draftRun1 = draftsStub ? await awaitRun(draftsBase, account.cookie) : draftStart1
   if (!draftsStub) {
     check('ohne Bild-Modell antwortet der Lauf ruhig mit 503 `image_unavailable`',

@@ -30,6 +30,62 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BT1 (a) eigene Domain im Pool, zweiter Durchgang — `verify-custom-domain` nachts, `verify-brand-sessions` mit und ohne Modell ✅ 2026-12-01
+
+Die zwei Beweis-Skripte, die von Hand liefen, ohne es zu müssen, laufen im
+Nacht-Lauf der Bühne mit. Damit laufen 83 von 87 Skripten von selbst; die
+vier übrigen bleiben bewusst von Hand (bezahlte KI, Werkzeug aus dem Netz,
+Standort-Datenbank). Einteilung `scripts/buehne/beweise.mjs`, Tabelle in
+`docs/referenz/LIVE-BEWEISE.md`.
+
+- **`verify-custom-domain`** (von `hand` nach `nacht`): das Skript kannte die
+  Sperren seit control-040 nicht und war darum rot (lokal 26/46, alles ab dem
+  Eintragen an `403 trial_not_included`). Neu: Abschnitt 2b/2c prüft der
+  Reihe nach Testphase (`trial_not_included`) und fehlende Freigabe
+  (`approval_required`), jeweils mit „nichts geschrieben"; danach setzt es
+  die Freigabe wie den Plan als Eingabe in die Zeile — und die Testphase auf
+  `null`, nicht auf ein vergangenes Datum: eine abgelaufene Testphase macht
+  der stündliche `trial-sweep` der Betreiber-App nur-lesend (beim lokalen
+  Lauf kam so mitten im Skript `plan_required`). Abschnitt 6 misst die
+  Eindeutigkeit nach der neuen Regel: ein bloßer Eintrag sperrt niemanden
+  (B darf dieselbe Domain eintragen und gibt sie wieder ab), erst nach dem
+  Nachweis von A gibt es `409 domain_taken` — für beide Formen.
+  `CUSTOM_DOMAIN_PUBLIC_DNS=0` (aus der Einteilung, mit `DNS_STUB_PORT=5355`)
+  lässt den Namens-Stub nichts an 1.1.1.1 weiterreichen und führt Abschnitt 5
+  als `○ übersprungen`; von Hand ohne die Variable läuft er wie bisher.
+- **Pool-Schlüssel mit Web-Platform-Scopes, nur nachts**
+  (`scripts/ci/buehne-setup.mjs --pool-platforms`): Abschnitt 12 schaltet
+  eine eigene Domain bis `active` frei, und das trägt der Platform-Server mit
+  seinem eigenen Schlüssel ein. Am Pull Request bleibt der Schlüssel wie auf
+  Production (ohne Projects-API, F54).
+- **`verify-brand-sessions` zweimal:** der Zweig „ohne Modell ⇒ 503" (Lesung,
+  DNA-Vorschlag, Briefing, Entwürfe) war nicht kaputt, er lief nur nie. Nach
+  den Browser-Tests startet `buehne.yml` branding.supply neu, ohne
+  `BRAND_DEV_STUB_VISION`/`_DNA`/`_MARK`/`_IMAGE` (Urteil, Check, Markt-Bot und
+  Probe-Seiten bleiben gestellt), und fährt das Skript noch einmal. Neu im
+  Skript: `BRAND_EXPECT_MODEL` (`stub` | `none`) verlangt die Hälfte — die
+  falsche ist dann rot statt übersprungen, sonst sähen zwei Läufe gegen
+  einen falsch gestarteten Server beide grün aus.
+- Zeitgrenze des Bühnen-Jobs 60 → 75 min (Nacht-Läufe 37–44 min, dazu rund
+  8 min).
+
+Lokal bewiesen (Bühne `--suffix btoa`, Betreiber-App im Trockenlauf mit
+Namens-Server 127.0.0.1:5355): `verify-custom-domain` 44/51 mit
+`○ übersprungen` für Abschnitt 5 — die sieben roten alle in Abschnitt 12, weil
+der lokale Pool-Schlüssel keine Web-Platforms eintragen darf
+(`general_unauthorized_scope`, genau der Scope, den die CI jetzt nachts
+gibt); Abschnitt 5 von Hand gegen 1.1.1.1 grün. `verify-brand-sessions`
+gegen einen Server ohne Bild- und Text-Ersatz 346/0 mit
+`BRAND_EXPECT_MODEL=none` (alle vier „ohne Modell ⇒ 503"), vorher ohne
+Vorgabe 342/0.
+
+**Gelernt:** Ein Beweis, der nur von Hand läuft, veraltet still — die Regel
+hinter dem Eintragen änderte sich zweimal (Testphase, Freigabe; Eindeutigkeit
+erst nach dem Nachweis), und das Skript prüfte weiter die alte. Und: zwei
+Läufe, die jeweils „die andere Hälfte übersprungen" melden dürfen, beweisen
+zusammen nichts, solange keiner von beiden sagen muss, welche Hälfte er zu
+sehen hat.
+
 ### SI1 (b) — Lesestellen: der Label-Abgleich findet alte Herabstufungen und liest hinter jedem Deckel weiter ✅ 2026-12-01
 
 **Was:** Die kleinen Grenzen des stündlichen Label-Abgleichs (Runbook
@@ -124,6 +180,7 @@ sonst wird der tägliche Blick rot; die Arbeitsliste liefert der Prüfer selbst
 (`--namen`).
 
 ---
+
 
 ### KK1 (c), BP1 (b), IN1 (d), SV1 (d) — kleine Reste: halbes Ausblenden sichtbar, Protokoll-Zähler gemessen, Datei-Ablagen bewertet ✅ 2026-12-01
 

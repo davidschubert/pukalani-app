@@ -101,6 +101,11 @@ function aRdata(ip) {
 /**
  * Starten. `zone` ist eine Karte `name → { a?: string[], txt?: string[] }`.
  * Alles, was dort nicht steht, wird an `upstream` weitergereicht.
+ *
+ * `upstream: null` (BT1 a, die Bühne): NICHTS verlässt den Rechner — ein
+ * fremder Name bekommt sofort „gibt es nicht" (NXDOMAIN), wie eine
+ * reservierte TLD. Wer so startet, misst nicht gegen echte Records und
+ * meldet die Abschnitte, die das täten, als übersprungen.
  */
 export async function startDnsStub({ zone, port = 5354, upstream = '1.1.1.1' }) {
   const socket = createSocket('udp4')
@@ -124,7 +129,7 @@ export async function startDnsStub({ zone, port = 5354, upstream = '1.1.1.1' }) 
     const type = msg.readUInt16BE(offset)
     const entry = zone[name]
 
-    if (!entry && isReservedTld(name)) {
+    if (!entry && (isReservedTld(name) || upstream === null)) {
       /**
        * RESERVIERTE TLD, die wir nicht selbst besitzen → sofort „gibt es
        * nicht" (RFC 6761: `.localhost`, `.test` und `.invalid` dürfen die
