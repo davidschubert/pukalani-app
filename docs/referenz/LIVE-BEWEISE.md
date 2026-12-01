@@ -219,9 +219,14 @@ DNS-Einträge) steht als `○ übersprungen` da — den Abschnitt fährt, wer da
 Skript von Hand ohne die Variable startet (Kopf des Skripts). Die Sperren
 vor dem Eintragen misst es der Reihe nach: Plan, Testphase, Freigabe durch
 den Betreiber (BE-014); die Freigabe setzt es wie den Plan als Eingabe direkt
-in die Zeile. Lokal: `pnpm buehne run --only verify-custom-domain
---control-port N` mit der Betreiber-App im Trockenlauf; Abschnitt 12 braucht
-dort einen Pool-Schlüssel mit den Web-Platform-Scopes.
+in die Zeile. Nachts läuft die Platform mit der
+Eintrittskarte `write`: das Skript meldet sich je Host an und liest den Modus
+an `/api/health` (mit `write` bleibt die Verwaltung unter der
+Pukalani-Adresse). Lokal: `pnpm buehne run --only verify-custom-domain
+--control-port N` mit der Betreiber-App im Trockenlauf, die Platform für den
+Nacht-Fall mit `NUXT_SITE_CARD_MODE=write` und einem Zufallswert in
+`NUXT_SITE_CARD_KEY`; Abschnitt 12 braucht dort einen Pool-Schlüssel mit den
+Web-Platform-Scopes.
 
 **Die Design-Vorlage der drei Design-Skripte (seit 2026-11-19):**
 `verify-brand-kit`, `verify-brand-design` und `verify-brand-sessions`

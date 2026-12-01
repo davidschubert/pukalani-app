@@ -93,7 +93,7 @@ import { request } from 'node:http'
 import { createHash } from 'node:crypto'
 import { Client, ID, Query, TablesDB, Users } from 'node-appwrite'
 import { startDnsStub } from './lib/dnsStub.mjs'
-import { probeSiteBody } from '../../../scripts/lib/probe-stage.mjs'
+import { createHostSessions, probeSiteBody } from '../../../scripts/lib/probe-stage.mjs'
 
 const PORT = Number(process.env.PLATFORM_PORT || 3006)
 const CONTROL_HOST = process.env.CONTROL_HOST || 'app.localhost'
@@ -200,7 +200,7 @@ function check(label, ok, detail = '') {
 }
 
 /** node:http, weil fetch den Host-Header verwirft; ::1, weil Nitro dort hört. */
-function call(host, path, { method = 'GET', body, cookie, followRedirect = false } = {}) {
+function rawCall(host, path, { method = 'GET', body, cookie, followRedirect = false } = {}) {
   return new Promise((resolve, reject) => {
     const payload = body ? JSON.stringify(body) : null
     const req = request({
@@ -247,15 +247,22 @@ async function createPoolUser(tag) {
   return { userId: user.$id, email, password }
 }
 
+/**
+ * ANMELDEN JE HOST (PK1 E1c): nachts läuft die Bühne mit der Eintrittskarte
+ * im Modus `write` — ein Sitzungs-Cookie gilt dann nur auf SEINEM Host, wie
+ * im Browser. Das Skript reicht je Konto einen Ausweis herum; jeder Aufruf
+ * meldet das Konto auf seinem Host an (einmal je Host, auch auf der eigenen
+ * Domain). Lokal mit `off` geht es genauso.
+ */
+const sessions = createHostSessions(rawCall)
+async function call(host, path, options = {}) {
+  return rawCall(host, path, { ...options, cookie: await sessions.cookieFor(host, options.cookie) })
+}
+
+/** Anmelden auf dem Kontroll-Host; zurück kommt der Ausweis des Kontos. */
 async function login(account) {
-  const res = await call(CONTROL_HOST, '/api/auth/login', {
-    method: 'POST',
-    body: { email: account.email, password: account.password },
-  })
-  if (res.status !== 200) throw new Error(`Login fehlgeschlagen (${res.status}): ${res.text.slice(0, 160)}`)
-  const raw = res.setCookie.find(c => c.startsWith('a_session_'))
-  if (!raw) throw new Error('Kein Session-Cookie erhalten')
-  return raw.split(';')[0]
+  await sessions.cookieOn(CONTROL_HOST, account)
+  return sessions.badge(account)
 }
 
 async function issueCode() {
@@ -337,6 +344,22 @@ try {
   // reicht alles andere an einen echten Resolver weiter — die Abschnitte, die
   // gegen echte öffentliche Records messen (5), bleiben damit ehrlich.
   dnsStub = await startDnsStub({ zone, port: DNS_STUB_PORT, upstream: PUBLIC_DNS ? '1.1.1.1' : null })
+
+  /**
+   * WELCHER MODUS DER EINTRITTSKARTE (PK1 E1b-2)? Mit `write` (nachts auf der
+   * Bühne) bleiben Verwaltungs-Seiten, Anmelde-Seiten und ALLE `/api/**` auf
+   * der Pukalani-Adresse, eine Verwaltungs-Seite auf der eigenen Domain führt
+   * per 302 dorthin zurück (`shared/customDomainScope.ts`). Mit `off`/`read`
+   * (lokal, Production heute) geht alles auf die eigene Domain. Abschnitte 8,
+   * 10, 11 und 12 messen je nach Modus das Richtige — der Modus kommt vom
+   * Server, nicht aus einer Variable dieses Prozesses.
+   */
+  const health = await rawCall(CONTROL_HOST, '/api/health')
+  const cardMode = health.json?.siteCard?.mode ?? 'off'
+  const scoped = cardMode === 'write'
+  console.log(`Eintrittskarte der Platform: ${cardMode}${scoped ? ' — Verwaltung bleibt unter der Pukalani-Adresse' : ''}\n`)
+  /** Wo die Verwaltung der Domain antwortet, solange die eigene Domain aktiv ist. */
+  const manageHost = (site, ownDomain) => scoped ? site.host : ownDomain
 
   console.log('1. Aufbau: zwei Communities, zwei Owner')
   const code = await issueCode()
@@ -538,11 +561,13 @@ try {
     onOwn.status === 200, `Status ${onOwn.status} ${onOwn.text.slice(0, 120)}`)
 
   console.log('\n8. Die Umleitungen (Davids Entscheidung 2 + 4)')
-  const fromSub = await call(siteA.host, '/dashboard/community/domain?x=1')
+  // Eine öffentliche Seite — Verwaltungs-Seiten bleiben mit `write` auf der
+  // Pukalani-Adresse (s. u.).
+  const fromSub = await call(siteA.host, '/ueber-uns?x=1')
   check('die Subdomain leitet dauerhaft auf die eigene Domain um (301)',
     fromSub.status === 301, `Status ${fromSub.status}`)
   check('… mit Pfad UND Query',
-    fromSub.location === `https://${OWN_DOMAIN}/dashboard/community/domain?x=1`, fromSub.location)
+    fromSub.location === `https://${OWN_DOMAIN}/ueber-uns?x=1`, fromSub.location)
   check('… und mit `Cache-Control: no-store`, damit die Subdomain Rückfall bleibt',
     fromSub.cacheControl.includes('no-store'), fromSub.cacheControl)
 
@@ -553,9 +578,19 @@ try {
 
   // 308 STATT 301 FÜR SCHREIBENDE METHODEN: ein 301 ließe den Browser die
   // Methode auf GET wechseln, ein Formular-POST verlöre still seinen Rumpf.
-  const postSub = await call(siteA.host, '/api/auth/me', { method: 'POST' })
+  const postSub = await call(siteA.host, '/ueber-uns', { method: 'POST' })
   check('ein POST bekommt 308 und behält damit seine Methode',
     postSub.status === 308, `Status ${postSub.status}`)
+
+  if (scoped) {
+    const manageSub = await call(siteA.host, '/dashboard/community/domain?x=1')
+    check('Eintrittskarte `write`: eine Verwaltungs-Seite der Subdomain bleibt dort (keine Umleitung auf die eigene Domain)',
+      !(manageSub.location ?? '').includes(OWN_DOMAIN), `Status ${manageSub.status} → ${manageSub.location}`)
+    const manageOwn = await call(OWN_DOMAIN, '/dashboard/community/domain?x=1')
+    check('… und dieselbe Seite auf der eigenen Domain führt per 302 zur Pukalani-Adresse',
+      manageOwn.status === 302 && manageOwn.location === `https://${siteA.host}/dashboard/community/domain?x=1`,
+      `Status ${manageOwn.status} → ${manageOwn.location}`)
+  }
 
   console.log('\n9. Die Sperren gelten auf ALLEN Hosts der Community (M13)')
   await control.updateRow({
@@ -590,13 +625,24 @@ try {
    * anmelden. Das ist Cookie-Recht und nichts, was man wegprogrammieren
    * sollte — man muss es nur sagen.
    */
-  const manageOnSub = await call(siteA.host, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
-  check('auch eine API-Route der Subdomain zeigt auf die kanonische Adresse (308)',
-    manageOnSub.status === 308 && manageOnSub.location === `https://${OWN_DOMAIN}/api/community/domain`,
-    `Status ${manageOnSub.status} → ${manageOnSub.location}`)
+  if (scoped) {
+    // Mit `write` ist die Pukalani-Adresse die Adresse der Verwaltung: dieselbe
+    // API-Route antwortet dort selbst (gelesen, nicht gelöscht — Abschnitt 11
+    // gibt die Domain ab).
+    const manageOnSub = await call(siteA.host, '/api/community/domain', { cookie: cookieA })
+    check('Eintrittskarte `write`: die API-Route der Verwaltung antwortet auf der Subdomain selbst',
+      manageOnSub.status === 200 && manageOnSub.json?.domain === OWN_DOMAIN,
+      `Status ${manageOnSub.status} → ${manageOnSub.location} ${JSON.stringify(manageOnSub.json?.domain ?? null)}`)
+  }
+  else {
+    const manageOnSub = await call(siteA.host, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
+    check('auch eine API-Route der Subdomain zeigt auf die kanonische Adresse (308)',
+      manageOnSub.status === 308 && manageOnSub.location === `https://${OWN_DOMAIN}/api/community/domain`,
+      `Status ${manageOnSub.status} → ${manageOnSub.location}`)
+  }
 
   console.log('\n11. Abgeben: die Community ist wieder auf ihrer Subdomain zu Hause')
-  const removed = await call(OWN_DOMAIN, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
+  const removed = await call(manageHost(siteA, OWN_DOMAIN), '/api/community/domain', { method: 'DELETE', cookie: cookieA })
   check('Domain entfernt', removed.status === 200 && removed.json?.status === 'none',
     `Status ${removed.status} ${removed.text.slice(0, 200)}`)
   await new Promise(resolve => setTimeout(resolve, 31_000))
@@ -659,7 +705,7 @@ try {
   check('die freigeschaltete Domain bedient die Community (200)',
     fullLive.status === 200, `Status ${fullLive.status}`)
 
-  const removeFull = await call(FULL_DOMAIN, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
+  const removeFull = await call(manageHost(siteA, FULL_DOMAIN), '/api/community/domain', { method: 'DELETE', cookie: cookieA })
   check('Abgeben räumt auch die Appwrite-Einträge ab',
     removeFull.status === 200
     && !(await appwritePlatforms()).platforms.some(p => p.hostname === FULL_DOMAIN || p.hostname === FULL_SIBLING),
