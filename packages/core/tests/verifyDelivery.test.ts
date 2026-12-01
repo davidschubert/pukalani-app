@@ -45,8 +45,16 @@ describe('1 · gepackt', () => {
     expect(checkCompressed(null)).toHaveLength(1)
   })
 
-  it('findet das erste Skript der Seite', () => {
-    expect(firstScriptPath('<link rel="modulepreload" href="/_nuxt/Ab_c-1.js"><script src="/_nuxt/x.js">')).toBe('/_nuxt/Ab_c-1.js')
+  it('nimmt das Einstiegs-Skript, nicht den kleinen Helfer im ersten modulepreload', () => {
+    // So sieht der Kopf seit Nuxt 4.7 aus: zuerst ein Helfer unter 1 KB, den Nitro nie packt.
+    const head = '<link rel="modulepreload" as="script" crossorigin href="/_nuxt/DeuY79hA.js">'
+      + '<link rel="modulepreload" as="script" crossorigin href="/_nuxt/BWpZkUwa.js">'
+      + '<script nonce="abc+/=" type="module" src="/_nuxt/BNAkbaxp.js" crossorigin>'
+    expect(firstScriptPath(head)).toBe('/_nuxt/BNAkbaxp.js')
+  })
+
+  it('ohne <script src> das erste Skript überhaupt, ohne jedes Skript null', () => {
+    expect(firstScriptPath('<link rel="modulepreload" href="/_nuxt/Ab_c-1.js">')).toBe('/_nuxt/Ab_c-1.js')
     expect(firstScriptPath('<p>ohne Skript</p>')).toBeNull()
   })
 })
