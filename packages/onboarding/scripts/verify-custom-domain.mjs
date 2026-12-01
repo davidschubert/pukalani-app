@@ -380,7 +380,10 @@ try {
   // Ohne Wartezeit: Testphase und Freigabe liest die Betreiber-App bei jedem
   // Aufruf frisch aus der Zeile — der 30-s-Zwischenspeicher des Resolvers auf
   // dem Platform-Server betrifft nur den Plan.
-  await setRow(siteA.communityId, { trialEndsAt: new Date(Date.now() - 60_000).toISOString(), customDomainApproved: false })
+  // `null` (keine Testphase) und NICHT ein Datum in der Vergangenheit: eine
+  // abgelaufene Testphase macht der stündliche `trial-sweep` der Betreiber-App
+  // nur-lesend — mitten im Lauf kam so `plan_required` in Abschnitt 12.
+  await setRow(siteA.communityId, { trialEndsAt: null, customDomainApproved: false })
   await expectDenied(siteA, cookieA, 'approval_required')
 
   console.log('\n3. Mit Pro und Freigabe: die Eingabe-Prüfung (Gegenproben)')
@@ -474,7 +477,7 @@ try {
   // Abschnitt prüfte nichts.
   await setRow(siteB.communityId, {
     plan: 'pro',
-    trialEndsAt: new Date(Date.now() - 60_000).toISOString(),
+    trialEndsAt: null,
     customDomainApproved: true,
     customDomainApprovedAt: new Date().toISOString(),
   })

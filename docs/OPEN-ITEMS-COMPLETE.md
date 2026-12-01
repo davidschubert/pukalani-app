@@ -43,7 +43,10 @@ Standort-Datenbank). Einteilung `scripts/buehne/beweise.mjs`, Tabelle in
   Eintragen an `403 trial_not_included`). Neu: Abschnitt 2b/2c prüft der
   Reihe nach Testphase (`trial_not_included`) und fehlende Freigabe
   (`approval_required`), jeweils mit „nichts geschrieben"; danach setzt es
-  die Freigabe wie den Plan als Eingabe in die Zeile. Abschnitt 6 misst die
+  die Freigabe wie den Plan als Eingabe in die Zeile — und die Testphase auf
+  `null`, nicht auf ein vergangenes Datum: eine abgelaufene Testphase macht
+  der stündliche `trial-sweep` der Betreiber-App nur-lesend (beim lokalen
+  Lauf kam so mitten im Skript `plan_required`). Abschnitt 6 misst die
   Eindeutigkeit nach der neuen Regel: ein bloßer Eintrag sperrt niemanden
   (B darf dieselbe Domain eintragen und gibt sie wieder ab), erst nach dem
   Nachweis von A gibt es `409 domain_taken` — für beide Formen.
