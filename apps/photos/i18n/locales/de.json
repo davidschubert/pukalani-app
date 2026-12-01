@@ -4,5 +4,12 @@
   },
   "home": {
     "subtitle": "Landschaft und Ozean der Inseln Hawaiʻis — Prints und Auftragsarbeiten."
+  },
+  "legal": {
+    "title": "Rechtliches",
+    "imprint": "Impressum",
+    "privacy": "Datenschutz",
+    "terms": "AGB",
+    "withdrawal": "Widerruf"
   }
 }

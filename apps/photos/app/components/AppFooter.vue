@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const { t } = useI18n()
 const localePath = useLocalePath()
 const year = new Date().getFullYear()
 </script>
@@ -23,6 +24,13 @@ const year = new Date().getFullYear()
           <a href="#" rel="noopener">Instagram</a>
           <a href="#" rel="noopener">Behance</a>
           <a href="mailto:hello@maui.photos">Email</a>
+        </div>
+        <div class="footer__col">
+          <h4>{{ t('legal.title') }}</h4>
+          <NuxtLink :to="localePath('/imprint')">{{ t('legal.imprint') }}</NuxtLink>
+          <NuxtLink :to="localePath('/privacy')">{{ t('legal.privacy') }}</NuxtLink>
+          <NuxtLink :to="localePath('/terms')">{{ t('legal.terms') }}</NuxtLink>
+          <NuxtLink :to="localePath('/withdrawal')">{{ t('legal.withdrawal') }}</NuxtLink>
         </div>
       </div>
     </div>
