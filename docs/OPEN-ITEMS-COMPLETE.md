@@ -89,6 +89,11 @@ aber 17/51: überall 401 — das Cookie des Kontroll-Hosts gilt mit `write` auf
 keinem anderen Host. Lokal mit `NUXT_SITE_CARD_MODE=write` nachgestellt und
 behoben (47/53, rot nur Abschnitt 12 am lokalen Schlüssel); im Modus `off`
 44/51 mit demselben Rest.
+Bewiesen mit dem Nacht-Lauf auf dem Zweig (Run 46739925989, Eintrittskarte
+`write`): alle 77 Beweise grün in 50 min, darunter `verify-custom-domain`
+53/53 (Abschnitt 5 übersprungen, Abschnitt 12 bis `active`) und
+`verify-brand-sessions` 398/0 mit gestellten Antworten und 346/0 im zweiten
+Durchgang ohne Bild- und Text-Ersatz.
 
 **Gelernt:** Ein Beweis, der nur von Hand läuft, veraltet still — die Regel
 hinter dem Eintragen änderte sich zweimal (Testphase, Freigabe; Eindeutigkeit
