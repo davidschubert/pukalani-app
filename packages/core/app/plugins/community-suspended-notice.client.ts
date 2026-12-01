@@ -24,8 +24,8 @@ import { FETCH_ERROR_HOOK, type FetchErrorNotice } from '../../shared/fetchError
  * WIE DER HAKEN DORTHIN KOMMT: nicht von hier. `globalThis.$fetch` in einem
  * Plugin zu ersetzen, erreicht das auto-importierte `$fetch` der Komponenten
  * NICHT (Momentaufnahme, live nachgemessen) — der Interceptor sitzt deshalb in
- * Nuxts `fetch.mjs`, gesetzt vom `app:templates`-Hook in
- * `packages/core/nuxt.config.ts`. Begründung in `shared/fetchErrorBridge.ts`.
+ * Nuxts Browser-Vorlage `fetch.client.mjs`, gesetzt vom `app:templates`-Hook
+ * in `packages/core/nuxt.config.ts` (`build/fetchTemplate.ts`). Begründung in `shared/fetchErrorBridge.ts`.
  * Dieses Plugin liefert nur den Leser, der Toasts und Sprachen kennt.
  *
  * DER GRUND BLEIBT DRAUSSEN: der Text sagt „vorübergehend schreibgeschützt" und

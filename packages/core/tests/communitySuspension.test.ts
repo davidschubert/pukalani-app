@@ -92,19 +92,22 @@ describe('Der Schlüssel hat einen Leser im Frontend', () => {
   })
 
   it('hängt am Interceptor der Vorlage, nicht an globalThis.$fetch', () => {
-    // Die Falle, die den ersten Versuch scheitern ließ: `#build/fetch.mjs`
+    // Die Falle, die den ersten Versuch scheitern ließ: Nuxts `$fetch`-Vorlage
     // exportiert eine MOMENTAUFNAHME von `globalThis.$fetch`. Ein Plugin, das
     // das Global ersetzt, erreicht das auto-importierte `$fetch` der
     // Komponenten nicht — und feuert trotzdem manchmal (Konsole, useFetch),
     // sieht also in einem Review richtig aus. Beide Enden der Brücke müssen
     // deshalb denselben Schlüssel benutzen, und der Interceptor muss in der
-    // Vorlage stehen.
+    // Vorlage stehen (dass er dort WIRKLICH greift: fetchTemplate.test.ts).
     expect(readFileSync(PLUGIN, 'utf8')).toContain('FETCH_ERROR_HOOK')
     const config = readFileSync(resolve(REPO, 'packages/core/nuxt.config.ts'), 'utf8')
-    expect(config).toContain('FETCH_ERROR_HOOK')
     expect(config).toContain('app:templates')
+    expect(config).toContain('wrapFetchTemplate')
+    const template = readFileSync(resolve(REPO, 'packages/core/build/fetchTemplate.ts'), 'utf8')
+    expect(template).toContain('FETCH_ERROR_HOOK')
     // Und niemand darf den Namen abschreiben.
     expect(config).not.toContain(`'${FETCH_ERROR_HOOK}'`)
+    expect(template).not.toContain(`'${FETCH_ERROR_HOOK}'`)
   })
 
   it('nennt genau die i18n-Schlüssel, die es in beiden Sprachen gibt', () => {
