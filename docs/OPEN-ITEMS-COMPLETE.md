@@ -30,6 +30,69 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### SI1 (b) — Lesestellen: der Label-Abgleich findet alte Herabstufungen und liest hinter jedem Deckel weiter ✅ 2026-12-01
+
+**Was:** Die kleinen Grenzen des stündlichen Label-Abgleichs (Runbook
+`docs/runbooks/LABEL-ABGLEICH.md`), die nicht auf David warten.
+
+- **Alte Herabstufung.** Das Fenster war fest 26 Stunden: war die
+  Platform-App länger aus, fand der Lauf eine Herabstufung aus dieser Zeit
+  nie (das Moderations-Label fiel erst beim nächsten Besuch). Jetzt beginnt
+  das Fenster an der aufgehobenen Lesestelle `demotedSince`: ein voller Lauf
+  setzt sie auf das spätere von (benutzter Zeit, Laufbeginn − 26 h), ein
+  Deckel rückt sie auf die Zeit der letzten gelesenen Zeile, ein Lesefehler
+  lässt sie stehen (pur: `nextDemotedSince`). Die Liste liest dafür älteste
+  zuerst (`$updatedAt >=`, aufsteigend). Das Control Plane wird weiter nur
+  gelesen.
+- **Deckel ohne Lesestelle.** Die Liste „`active` in stillgelegten
+  Communities" gibt `next: { communityAfter, rowAfter }` zurück (Communities
+  nach `$id`, je 100 ein Block, im Block die Zeilen nach `$id`); kommt aus dem
+  angefangenen Block noch keine Zeile auf die Seite, beginnt der nächste Lauf
+  ihn von vorn (eine Zeilen-Id aus einem anderen Block ist kein
+  Vergleichswert — Test „Block genau am Deckel").
+- **Lesestelle der entfernten Zeilen nur im Prozess.** Bewertet als klein:
+  keine neue Tabelle nötig. Der scharfe Lauf ist jetzt eine Lauf-Sperre in
+  `system_runs` des Pool-Projekts (system-040, auf Production schon da:
+  `/api/health` der Platform meldet `schema.state: ok`), `detail` trägt die
+  drei Lesestellen, die Vorgänger-Zeile wird nach dem Lauf gelöscht (eine
+  Zeile bleibt). Nebenbei sperrt das über Prozesse. Der Probelauf schreibt
+  weiter nichts und führt seine Lesestelle im Prozess. Ohne lesbare Tabelle
+  läuft der scharfe Lauf wie vorher und meldet
+  `community_label.reconcile_state_unavailable`.
+- **Lesestellen als Vergleichswert, nicht `cursorAfter`.** Eine aufgehobene
+  Lesestelle kann auf eine inzwischen gelöschte Zeile zeigen (Konto-Löschung);
+  `Query.cursorAfter` scheiterte dann in jedem späteren Lauf. Darum `$id >`
+  mit `orderAsc('$id')` — lokal gegen Appwrite 2.7.4 geprüft, auch mit einer
+  Id, die es nicht gibt.
+- **Ganzer Lauf gegen die Bühne** (`pnpm buehne up --suffix si1b`,
+  Platform aus dem Worktree auf Port 3170, einmalige Probe, nicht
+  eingecheckt): Community B stillgelegt mit Zeilen auf `active`, der
+  Moderator von A per Zeile drei Tage zuvor auf `viewer` gesetzt
+  (`$updatedAt` mit dem Schlüssel gesetzt), Lesestelle vier Tage alt.
+  Probelauf: `disabledStale 2`, `demotedStale 0` (Gegenprobe: 26-h-Fenster
+  sieht die alte Herabstufung nicht), nichts geschrieben. Scharfer Lauf:
+  `revoked 3` — beide B-Konten ohne B-Labels, der Moderator nur ohne `modA`,
+  Mitglied A unberührt, Control-Plane-Zeilen weiter `active`, genau eine
+  Zeile in `system_runs` mit den Lesestellen. Zweiter Lauf: `revoked 0`,
+  `disabledCandidates 2`. `pnpm buehne down`: nichts übrig.
+
+**Nicht gebaut:** nichts aus diesem Teil. Der zweite Lauf
+(`disabled-member-sweep`) bleibt auf `dry-run`. Die Reihenfolge je Konto
+über Prozesse bleibt eine bekannte Grenze im Runbook.
+
+**Beweis:** `packages/onboarding/tests/labelReconcile.test.ts` (Lesestellen
+über einen „Neustart", Stillstand von drei Tagen mit Gegenprobe, Deckel der
+Herabstufungen, Lesefehler, eine Zeile bleibt, fremder Lauf sperrt,
+Tabelle fehlt, Probelauf schreibt nichts), `packages/control/tests/labelReconcileReader.test.ts`
+(Vergleich auf `$id`, gelöschte Lesestelle, Blöcke über 100 Communities).
+
+**Gelernt:** Eine Lesestelle, die einen Neustart überleben soll, darf nicht
+`Query.cursorAfter` sein — der braucht die Zeile noch. Und ein Fenster „die
+letzten N Stunden" ist nur so gut wie die Annahme, dass in N Stunden ein Lauf
+kam; die Lesestelle „bis hierher gesehen" braucht diese Annahme nicht.
+
+---
+
 ### SE1 (e) — Umleitungs-Blöcke ohne Zugriffs-Log: Prüfer und Server ✅ 2026-11-30
 
 **Was:** Davids Entscheidung 2026-11-30: „Ja, abschalten". Auch Blöcke, die

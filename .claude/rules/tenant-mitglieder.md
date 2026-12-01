@@ -56,9 +56,11 @@ Datentür, „DER SERVER SCHREIBT", Sperre und Mitmach-Wachen:
   mit `removed`-Zeile und ohne Zeile MIT Zugang, nie Betreiber-Rollen, nie
   Bestand ohne Zeile; dazu (SI1 b) eine `active`-Zeile in einer STILLGELEGTEN
   Community (beide Labels; die Community wird unmittelbar vorher frisch
-  gefragt) und das Moderations-Label nach einer Herabstufung in den letzten
-  26 Stunden (nur dieses, über `revokeCommunityModeratorLabel`; Rolle frisch
-  gelesen). Runbook: `docs/runbooks/LABEL-ABGLEICH.md`.
+  gefragt) und das Moderations-Label nach einer Herabstufung seit dem
+  letzten vollen Lauf, mindestens 26 Stunden (nur dieses, über
+  `revokeCommunityModeratorLabel`; Rolle frisch gelesen). Lesestellen hebt
+  der scharfe Lauf in `system_runs` auf, der Probelauf nur im Prozess.
+  Runbook: `docs/runbooks/LABEL-ABGLEICH.md`.
 - BEITRITT IST EIN EREIGNIS (A5): Vertrag `core/shared/communityJoin.ts` +
   Registry `core/server/utils/communityJoin.ts` (`registerCommunityJoinHandler`
   — die Naht zum Control Plane besitzt onboarding, A14), Regel `decideJoin` in
