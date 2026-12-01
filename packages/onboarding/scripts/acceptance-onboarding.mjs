@@ -19,6 +19,10 @@ import { createHash } from 'node:crypto'
 import { Client, ID, Query, TablesDB, Users } from 'node-appwrite'
 import { probeSiteBody } from '../../../scripts/lib/probe-stage.mjs'
 
+// Die Rechtsseiten-Vorlagen, die jede neue Community als Entwurf bekommt
+// (packages/pages/shared/legalTemplates.ts) — Abschnitt 2 und 4 lesen sie.
+const LEGAL_SLUGS = ['imprint', 'privacy', 'terms', 'withdrawal']
+
 const RUNS = Number(process.argv.includes('--runs') ? process.argv[process.argv.indexOf('--runs') + 1] : 10)
 const PORT = Number(process.env.PLATFORM_PORT || 3006)
 const CONTROL_HOST = process.env.CONTROL_HOST || 'app.localhost'
@@ -226,11 +230,15 @@ try {
     databaseId: poolDatabaseId, tableId: 'pages',
     queries: [Query.equal('communityId', last.site.tenantId), Query.limit(25)],
   })
-  // FÜNF, nicht drei: die Startseite wird seit U4 in BEIDE Sprachen gesät
-  // (Trichter-M4), dazu Impressum, Datenschutz und die Community-Regeln.
-  check('genau 5 Seiten nach dem Retry (home de+en, Impressum, Datenschutz, Regeln)',
-    pagesAfterRetry.rows.length === 5,
-    pagesAfterRetry.rows.map(row => `${row.slug}/${row.locale}`).join(', '))
+  // Erwartet wird die Startseite in BEIDEN Sprachen (U4, Trichter-M4), jede
+  // Rechtsseiten-Vorlage aus LEGAL_SLUGS einmal und die Community-Regeln —
+  // abgeleitet statt gezählt, damit eine neue Vorlage nicht wieder eine
+  // feste Zahl veraltet (der Nacht-Lauf am 2026-12-01 fiel genau darüber).
+  const expectedPages = ['home/de', 'home/en', ...LEGAL_SLUGS.map(slug => `${slug}/de`), 'guidelines/de'].sort()
+  const actualPages = pagesAfterRetry.rows.map(row => `${row.slug}/${row.locale}`).sort()
+  check(`genau ${expectedPages.length} Seiten nach dem Retry (home de+en, ${LEGAL_SLUGS.join(', ')}, Regeln), keine doppelt`,
+    actualPages.join(',') === expectedPages.join(','),
+    actualPages.join(', '))
 
   console.log('\n3. Abbruch hinterlässt nichts')
   const before = await countTenants()
@@ -307,7 +315,6 @@ try {
   // Geprüft werden beide Seiten der Sache — im Datenbestand vorhanden UND
   // öffentlich unsichtbar. Nur zusammen ist das die Zusage: der Betreiber hat
   // etwas zum Ausfüllen, aber niemand sieht einen unfertigen Rechtstext.
-  const LEGAL_SLUGS = ['imprint', 'privacy', 'terms', 'withdrawal']
   const legalRows = await pool.listRows({
     databaseId: poolDatabaseId, tableId: 'pages',
     queries: [Query.equal('communityId', last.site.tenantId), Query.equal('slug', LEGAL_SLUGS), Query.limit(25)],
