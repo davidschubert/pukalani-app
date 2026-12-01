@@ -102,6 +102,14 @@ export default defineAppConfig({
      */
     seo: { originFromRequest: true },
     /**
+     * RECHTSSEITEN ALS ENTWURF (2026-12-01): Impressum, Datenschutz, AGB und
+     * Widerruf tragen Davids Entwürfe zur anwaltlichen Prüfung
+     * (`apps/portfolio/legal/`, eingespielt über `scripts/seed-studio-legal.ts`).
+     * Der Hinweis über dem Text und `noindex` fallen weg, wenn der Anwalt die
+     * Texte freigegeben hat (A1).
+     */
+    pages: { draftNotice: ['imprint', 'privacy', 'terms', 'withdrawal'] },
+    /**
      * Plausible (self-hosted, plausible.hawaii.studio) — cookielos, deshalb
      * kein Consent-Banner. v3-Snippet: die Site-Zuordnung zu
      * portfolio.pukalani.app steckt in der Script-Id (pa-…); Outbound-Links/
