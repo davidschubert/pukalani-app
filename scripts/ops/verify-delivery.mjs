@@ -15,7 +15,7 @@
  *     fremden Dienst an.
  *
  * WAS GEPRÜFT WIRD, je öffentlichem Host, nur lesend von außen:
- *   1. `gepackt`    das erste Skript unter `/_nuxt/` aus dem HTML der Seite
+ *   1. `gepackt`    das Einstiegs-Skript (`<script src="/_nuxt/…">`) der Seite
  *                   kommt mit `content-encoding: br` oder `gzip` an
  *   2. `robots`     `/robots.txt` antwortet 200 als Text mit mindestens einer
  *                   Regel (`User-agent:` und `Allow:`/`Disallow:`); wo der Host
@@ -97,9 +97,19 @@ function header(headers, name) {
   return (Array.isArray(value) ? value[0] : value) ?? ''
 }
 
-/** Das erste Skript der Seite (`/_nuxt/….js`) — null, wenn die Seite keines nennt. */
+/**
+ * Das Einstiegs-Skript der Seite (`<script … src="/_nuxt/….js">`) — null, wenn
+ * die Seite keines nennt. Ohne `<script src>` das erste `/_nuxt/….js` überhaupt.
+ *
+ * NICHT das erste `modulepreload`: seit Nuxt 4.7 (Rolldown) steht dort ein
+ * Laufzeit-Helfer unter 1 KB, und Nitro packt Dateien unter 1024 Bytes
+ * bewusst nicht (`compressPublicAssets`) — der Blick meldete am 2026-12-01
+ * „ungepackt", obwohl jede große Datei gepackt ankam. Das Einstiegs-Skript ist
+ * immer groß und steht für alle anderen.
+ */
 export function firstScriptPath(html) {
-  return /(?:src|href)="(\/_nuxt\/[A-Za-z0-9_./-]+\.js)"/.exec(html)?.[1] ?? null
+  const entry = /<script\b[^>]*\bsrc="(\/_nuxt\/[A-Za-z0-9_./-]+\.js)"/.exec(html)?.[1]
+  return entry ?? /(?:src|href)="(\/_nuxt\/[A-Za-z0-9_./-]+\.js)"/.exec(html)?.[1] ?? null
 }
 
 /** Prüfung 1. `response`: `{ status, headers }` des Skripts, angefragt mit `Accept-Encoding: br, gzip`. */

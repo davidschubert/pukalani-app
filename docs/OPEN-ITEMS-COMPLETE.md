@@ -76,6 +76,23 @@ IN1 (c) — das Nachprüfen der veröffentlichten Marken ist ein Handgriff auf
 Production. SV1 (d) sonst — Alt-Tabellen löschen und Rückwege auf Production
 proben brauchen Davids Ja.
 
+### AL661 Alarm „gepackt" nach Nuxt 4.7 — der Blick prüfte einen Helfer unter 1 KB ✅ 2026-12-01
+
+**Was:** Der Tageslauf des Produktions-Wächters meldete am 2026-12-01 für
+sechs Hosts „gepackt: das Skript kommt ohne content-encoding an" (Issue
+#661), am Vortag grün. **Ursache:** seit Nuxt 4.7 (PR #659, Rolldown) ist
+das ERSTE `modulepreload` im HTML ein Laufzeit-Helfer von rund 940 Bytes.
+Nitro packt Dateien unter 1024 Bytes bewusst nicht (`compressPublicAssets`),
+und `scripts/ops/verify-delivery.mjs` nahm genau dieses erste Skript.
+Production war in Ordnung: jedes große Skript kam mit `content-encoding: br`
+an; `pukalani.app` blieb grün, weil Cloudflare davor auch kleine Dateien
+packt. **Fix:** `firstScriptPath()` nimmt das Einstiegs-Skript
+(`<script … src="/_nuxt/…">`), erst ohne dieses das erste `/_nuxt/….js`;
+Test mit dem echten Kopf aus Nuxt 4.7. **Gelernt:** ein Blick, der „das
+erste beliebige" Element prüft, hängt an der Reihenfolge, die ein Bundler
+frei wählt — die Probe muss ein Element nehmen, das die Regel sicher trifft
+(hier: groß genug zum Packen).
+
 ### I18N1 „Failed to load messages … read only property" im Server-Log — Upstream-Fix als pnpm-Patch ✅ 2026-12-01
 
 **Was:** Ein Prod-Build von `apps/platform` schrieb bei JEDER Server-Anfrage
