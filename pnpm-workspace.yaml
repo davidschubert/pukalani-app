@@ -158,7 +158,7 @@ catalog:
   # 2.7.1) — der REST-Helfer zieht mit. Nur neue Methoden, kein Bruch. 32.0.0
   # ändert die Reihenfolge der Parameter von `functions.update` (ungenutzt)
   # und ist ein eigener Schritt.
-  node-appwrite: ^31.3.0
+  node-appwrite: ^32.4.0
   # Die Typen folgen der Laufzeit (DECISION-LOG 2026-11-18): Linie 24, nie darüber.
   '@types/node': ^24.19.4
   # 4.6.4 (2026-11-09) = Sicherheitsrelease vom 2026-11-02 (acht Nuxt-, drei
