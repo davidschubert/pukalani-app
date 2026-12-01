@@ -30,6 +30,52 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### KK1 (c), BP1 (b), IN1 (d), SV1 (d) — kleine Reste: halbes Ausblenden sichtbar, Protokoll-Zähler gemessen, Datei-Ablagen bewertet ✅ 2026-12-01
+
+**Was:** Die Teile aus vier Einzelheiten-Dateien, die nicht auf David warten.
+
+- **KK1 (c) — halb gescheitertes Ausblenden eines Termins.** Scheitert beim
+  Ausblenden zweimal der Entzug des Leserechts, steht ein `hidden`-Termin mit
+  Leserecht da; ein zweiter Aufruf von `hide` holt den Entzug nach (BE-017),
+  aber die Oberfläche erkannte den Zustand nicht. Jetzt nennt
+  `GET /api/events/moderation` diese Termine in `hideIncomplete` — gerechnet
+  auf dem Server, weil nur er die Schreibweisen von „veröffentlicht" der
+  Community kennt (`withoutPublishedRead`). Die Seite
+  `/dashboard/events-moderation` zeigt dort das Abzeichen „Nicht ganz
+  ausgeblendet" und im Menü „Ausblenden abschließen" (de + en). Test:
+  `packages/events/tests/event-state-integrity.test.ts` (nur `hidden` MIT
+  Leserecht landet in der Liste); der Rollen-Test der Route stand schon.
+- **BP1 (b) — Zähler des Protokolls nachgemessen.** Die täglichen Läufe von
+  `production-watch` (04:1x–04:4x UTC) vom 2026-11-17 bis 2026-12-01 gelesen:
+  15 Tage, alle sechs Apps, `Protokoll-Ausfälle` immer 0. Die Schwelle (rot ab
+  3 in 25 Stunden) bleibt; ein einzelner Ausfall fällt also auf, ohne dass ein
+  normaler Tag rot wird.
+- **IN1 (d) — erledigt ohne neuen Code.** Die zwei lesenden Marken-Routen
+  haben ihren Rollen-Test seit dem 2026-11-18
+  (`packages/insights/tests/route-roles-brands.test.ts`, BT1 b) — der Satz in
+  den Einzelheiten war veraltet. Das Datum eines Hinweises bleibt bewusst der
+  Kalendertag in UTC (eine Zone für alle Märkte). Der Handgriff „vor dem
+  ersten Veröffentlichen alle Entwürfe durch die Redaktion schicken" steht
+  beim Veröffentlichen selbst (OPEN-ITEMS „BI5").
+- **SV1 (d) — Anwesenheit und Datei-Ablagen bewertet.** Anwesenheit ist schon
+  in der Regel entschieden (`.claude/rules/tenant-isolation.md`: Appwrite
+  ändert sie im Namen des Kontos). Datei-Ablagen: jeder Bucket wird nur über
+  den Admin-Client beschrieben; die EINE Ausnahme sind Profilbilder —
+  `packages/core/server/api/storage/[bucket]/index.post.ts` gibt der Datei
+  `update`/`delete` für das eigene Konto, und die Lösch-Route sowie
+  `profile.put.ts` löschen mit dem Sitzungs-Client über genau dieses Recht.
+  Wirkung: ein Konto kann direkt bei Appwrite nur sein EIGENES Bild löschen,
+  umbenennen oder dessen Rechte ändern — keine fremden Daten. Das zu ändern
+  hieße einen anderen Eigentums-Beweis (etwa `prefs.avatarFileId`) und für
+  schon hochgeladene Bilder eine Migration auf Production; das ist Davids
+  Entscheidung und bleibt in SV1 (d) offen.
+
+**Nicht gebaut, mit Grund:** BP1 (d) — die eigene Spalte wartet nach Davids
+Entscheidung vom 2026-11-18, der Rest sind Beschreibungen bzw. gehört zu PK1.
+IN1 (c) — das Nachprüfen der veröffentlichten Marken ist ein Handgriff auf
+Production. SV1 (d) sonst — Alt-Tabellen löschen und Rückwege auf Production
+proben brauchen Davids Ja.
+
 ### I18N1 „Failed to load messages … read only property" im Server-Log — Upstream-Fix als pnpm-Patch ✅ 2026-12-01
 
 **Was:** Ein Prod-Build von `apps/platform` schrieb bei JEDER Server-Anfrage
