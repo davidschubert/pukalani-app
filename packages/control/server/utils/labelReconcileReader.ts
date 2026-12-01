@@ -4,8 +4,9 @@ import {
   communityGrantsAccess,
   membershipGrantsAccess,
   roleCarriesModeratorLabel,
+  type DemotedMembershipList,
+  type DisabledMembershipList,
   type LabelReconcileReader,
-  type MembershipList,
   type RemovedMembership,
   type RemovedMembershipPage,
 } from '../../shared/labelReconcile'
@@ -21,10 +22,10 @@ import { COMMUNITIES_TABLE, type TenantRow } from '../../shared/types/tenantReco
  * Platform-App bekommt nur Kennungen.
  *
  * ZWEI FRAGEN:
- *  1. `listRemoved` — alle `status='removed'` des Runtime-Projekts, seitenweise
- *     mit ausdrücklichem `Query.limit` und Cursor. Höchstens `limit` Zeilen je
- *     Lauf; was darüber liegt, wird NICHT still abgeschnitten — `nextCursor`
- *     sagt, wo der nächste Lauf weitermacht.
+ *  1. `listRemoved` — alle `status='removed'` des Runtime-Projekts, nach `$id`
+ *     geordnet, seitenweise mit ausdrücklichem `Query.limit`. Höchstens `limit`
+ *     Zeilen je Lauf; was darüber liegt, wird NICHT still abgeschnitten —
+ *     `nextCursor` sagt, wo der nächste Lauf weitermacht.
  *  2. `hasAccess` — gibt es für dasselbe Paar (Community, Konto) eine Zeile MIT
  *     Zugang? Der Unique-Index `uq_member` (control-023) lässt je Paar nur EINE
  *     Zeile zu, und eine neue Einladung stellt GENAU DIESE Zeile wieder auf
@@ -45,13 +46,21 @@ import { COMMUNITIES_TABLE, type TenantRow } from '../../shared/types/tenantReco
  *     Status der Community: `active`-Zeile in einer stillgelegten Community ist
  *     KEIN Zugang — frisch gefragt, eine wieder eingeschaltete Community schon.
  *  4. `listDemoted` — `active`-Zeilen mit einer Rolle OHNE Moderations-Label,
- *     geändert nach `since`, neueste zuerst (Appwrites eigener Index auf
+ *     geändert ab `since`, älteste zuerst (Appwrites eigener Index auf
  *     `$updatedAt`). Eine Herabstufung ist ein `updateRow` auf genau diese Zeile
  *     (`members/role.post.ts`) und bewegt `$updatedAt`.
  *  5. `moderatesNow` — trägt die Zeile des Paars JETZT eine Rolle MIT
  *     Moderations-Label? Frisch gefragt, unmittelbar vor dem Entzug.
- * Die Listen 3 und 4 haben keinen Fortsetzungs-Cursor: was über `limit` liegt,
- * meldet `truncated` (der Lauf schreibt eine Log-Zeile).
+ *
+ * LESESTELLEN (seit 2026-12-01, SI1 b Rest): alle drei Listen geben eine
+ * Lesestelle zurück, die der Lauf über Neustarts hinweg aufhebt
+ * (`system_runs` im Pool-Projekt, siehe labelReconcile.ts). Darum ist die
+ * Lesestelle über Läufe hinweg ein VERGLEICHSWERT (`$id >`, `$updatedAt >=`)
+ * und nie `Query.cursorAfter`: der braucht die Zeile noch, und eine gelöschte
+ * Zeile (Konto-Löschung) ließe jeden späteren Lauf scheitern. Innerhalb eines
+ * Laufs blättert `listDemoted` mit `cursorAfter` (die Zeile ist gerade gelesen).
+ * `listDemoted` liest seitdem ÄLTESTE zuerst: nur aufsteigend heißt „bis zu
+ * dieser Zeit gelesen" auch „alles davor gesehen".
  *
  * BEWUSST KEIN CACHE (wie beim Zahlungs-Leser): einmal pro Stunde, und ein
  * Cache wäre hier genau die Stelle, an der eine Rückkehr noch alt aussieht.
@@ -101,8 +110,9 @@ export function createLabelReconcileReaderFor(tablesDB: TablesDB, databaseId: st
           queries: [
             Query.equal('status', 'removed'),
             Query.equal('runtimeProjectId', runtimeProjectId),
+            ...(cursor ? [Query.greaterThan('$id', cursor)] : []),
+            Query.orderAsc('$id'),
             Query.limit(want),
-            ...(cursor ? [Query.cursorAfter(cursor)] : []),
           ],
         })
         for (const row of rows) collected.push(toMembership(row))
@@ -150,12 +160,13 @@ export function createLabelReconcileReaderFor(tablesDB: TablesDB, databaseId: st
       }
     },
 
-    async listActiveInDisabled(runtimeProjectId, { limit }): Promise<MembershipList> {
-      if (!runtimeProjectId || limit <= 0) return { rows: [], truncated: false }
-      // 1. Die stillgelegten Communities dieses Runtime-Projekts (nur Kennungen).
+    async listActiveInDisabled(runtimeProjectId, { limit, after }): Promise<DisabledMembershipList> {
+      if (!runtimeProjectId || limit <= 0) return { rows: [], truncated: false, next: null }
+      // 1. Die stillgelegten Communities dieses Runtime-Projekts (nur Kennungen),
+      //    nach `$id`, hinter der Lesestelle.
       const disabledIds: string[] = []
-      let truncated = false
-      let communityCursor: string | null = null
+      let communitiesCapped = false
+      let communityCursor: string | null = after?.communityAfter ?? null
       while (disabledIds.length <= MAX_DISABLED_COMMUNITIES) {
         const want = Math.min(PAGE_SIZE, MAX_DISABLED_COMMUNITIES + 1 - disabledIds.length)
         const { rows }: { rows: TenantRow[] } = await tablesDB.listRows<TenantRow>({
@@ -164,9 +175,10 @@ export function createLabelReconcileReaderFor(tablesDB: TablesDB, databaseId: st
           queries: [
             Query.equal('status', 'disabled'),
             Query.equal('projectId', runtimeProjectId),
+            ...(communityCursor ? [Query.greaterThan('$id', communityCursor)] : []),
+            Query.orderAsc('$id'),
             Query.select(['$id']),
             Query.limit(want),
-            ...(communityCursor ? [Query.cursorAfter(communityCursor)] : []),
           ],
         })
         for (const row of rows) disabledIds.push(row.$id)
@@ -176,14 +188,18 @@ export function createLabelReconcileReaderFor(tablesDB: TablesDB, databaseId: st
       }
       if (disabledIds.length > MAX_DISABLED_COMMUNITIES) {
         disabledIds.length = MAX_DISABLED_COMMUNITIES
-        truncated = true
+        communitiesCapped = true
       }
 
-      // 2. Deren `active`-Zeilen, je 100 Kennungen eine Abfrage, seitenweise.
+      // 2. Deren `active`-Zeilen, je 100 Kennungen ein Block, im Block nach `$id`.
+      //    Der ERSTE Block setzt bei `rowAfter` fort (er war angefangen).
       const collected: RemovedMembership[] = []
-      for (let start = 0; start < disabledIds.length && collected.length <= limit; start += IDS_PER_QUERY) {
+      let doneUpTo: string | null = after?.communityAfter ?? null
+      let rowAfter: string | null = after?.rowAfter ?? null
+      for (let start = 0; start < disabledIds.length; start += IDS_PER_QUERY) {
         const ids = disabledIds.slice(start, start + IDS_PER_QUERY)
-        let cursor: string | null = null
+        let cursor = rowAfter
+        const before = collected.length
         while (collected.length <= limit) {
           const want = Math.min(PAGE_SIZE, limit + 1 - collected.length)
           const { rows }: { rows: CommunityMemberRow[] } = await tablesDB.listRows<CommunityMemberRow>({
@@ -193,8 +209,9 @@ export function createLabelReconcileReaderFor(tablesDB: TablesDB, databaseId: st
               Query.equal('communityId', ids),
               Query.equal('status', 'active'),
               Query.equal('runtimeProjectId', runtimeProjectId),
+              ...(cursor ? [Query.greaterThan('$id', cursor)] : []),
+              Query.orderAsc('$id'),
               Query.limit(want),
-              ...(cursor ? [Query.cursorAfter(cursor)] : []),
             ],
           })
           for (const row of rows) collected.push(toMembership(row))
@@ -202,16 +219,31 @@ export function createLabelReconcileReaderFor(tablesDB: TablesDB, databaseId: st
           cursor = rows.at(-1)?.$id ?? null
           if (!cursor) break
         }
+        if (collected.length > limit) {
+          // Deckel mitten im Block: der nächste Lauf liest DIESEN Block ab der
+          // letzten übergebenen Zeile weiter. Kam aus diesem Block noch keine
+          // Zeile auf die Seite, beginnt er ihn von vorn (eine Zeilen-Id aus
+          // einem anderen Block wäre hier kein Vergleichswert).
+          const rows = collected.slice(0, limit)
+          const resumeRow = limit > before ? (rows.at(-1)?.rowId ?? null) : rowAfter
+          return { rows, truncated: true, next: { communityAfter: doneUpTo, rowAfter: resumeRow } }
+        }
+        doneUpTo = ids.at(-1) ?? doneUpTo
+        rowAfter = null
       }
-      if (collected.length > limit) return { rows: collected.slice(0, limit), truncated: true }
-      return { rows: collected, truncated }
+      if (communitiesCapped) {
+        // Mehr stillgelegte Communities als ein Lauf liest: weiter HINTER der
+        // letzten, deren Zeilen ganz gelesen sind.
+        return { rows: collected, truncated: true, next: { communityAfter: doneUpTo, rowAfter: null } }
+      }
+      return { rows: collected, truncated: false, next: null }
     },
 
-    async listDemoted(runtimeProjectId, { limit, since }): Promise<MembershipList> {
+    async listDemoted(runtimeProjectId, { limit, since }): Promise<DemotedMembershipList> {
       if (!runtimeProjectId || limit <= 0 || ROLES_WITHOUT_MODERATOR_LABEL.length === 0) {
-        return { rows: [], truncated: false }
+        return { rows: [], truncated: false, resumeSince: null }
       }
-      const collected: RemovedMembership[] = []
+      const collected: Array<{ membership: RemovedMembership, updatedAt: string }> = []
       let cursor: string | null = null
       while (collected.length <= limit) {
         const want = Math.min(PAGE_SIZE, limit + 1 - collected.length)
@@ -222,21 +254,25 @@ export function createLabelReconcileReaderFor(tablesDB: TablesDB, databaseId: st
             Query.equal('status', 'active'),
             Query.equal('runtimeProjectId', runtimeProjectId),
             Query.equal('role', [...ROLES_WITHOUT_MODERATOR_LABEL]),
-            Query.greaterThan('$updatedAt', since),
-            // Neueste zuerst: greift der Deckel, sieht der Lauf die frischen
-            // Herabstufungen, und ältere hat ein früherer Lauf schon gesehen.
-            Query.orderDesc('$updatedAt'),
+            Query.greaterThanEqual('$updatedAt', since),
+            // Älteste zuerst (Kopf, „LESESTELLEN"); `$id` macht die Reihenfolge
+            // bei gleicher Zeit fest.
+            Query.orderAsc('$updatedAt'),
+            Query.orderAsc('$id'),
             Query.limit(want),
             ...(cursor ? [Query.cursorAfter(cursor)] : []),
           ],
         })
-        for (const row of rows) collected.push(toMembership(row))
+        for (const row of rows) collected.push({ membership: toMembership(row), updatedAt: row.$updatedAt })
         if (rows.length < want) break
         cursor = rows.at(-1)?.$id ?? null
         if (!cursor) break
       }
-      if (collected.length > limit) return { rows: collected.slice(0, limit), truncated: true }
-      return { rows: collected, truncated: false }
+      if (collected.length > limit) {
+        const page = collected.slice(0, limit)
+        return { rows: page.map(entry => entry.membership), truncated: true, resumeSince: page.at(-1)?.updatedAt ?? since }
+      }
+      return { rows: collected.map(entry => entry.membership), truncated: false, resumeSince: null }
     },
 
     async moderatesNow(runtimeProjectId, communityId, userId): Promise<boolean> {
