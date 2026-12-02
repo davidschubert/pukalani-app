@@ -339,8 +339,11 @@ export interface PublicPageNavItem {
  * Vor der Konstante lebte diese Liste dreimal, unterschiedlich lang — und eine
  * veröffentlichte `terms`-Seite stand in blueprint-Apps in der
  * HAUPTNAVIGATION und in portfolio im Fuß.
+ *
+ * `withdrawal`/`widerruf` seit 2026-12-01: die Widerrufsbelehrung ist eine
+ * Rechtsseite wie die anderen (Vorlage im pages-Layer, Studio-Text).
  */
-export const LEGAL_PAGE_SLUGS = ['imprint', 'impressum', 'privacy', 'datenschutz', 'terms', 'agb'] as const
+export const LEGAL_PAGE_SLUGS = ['imprint', 'impressum', 'privacy', 'datenschutz', 'terms', 'agb', 'withdrawal', 'widerruf'] as const
 export type LegalPageSlug = (typeof LEGAL_PAGE_SLUGS)[number]
 
 /** Ist dieser Slug eine Rechtsseite? Der EINE Test für Nav und Fußzeile. */

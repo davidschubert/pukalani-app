@@ -1,8 +1,9 @@
 /**
- * Rechtsseiten-Vorlagen einer SILO-INSTANZ anlegen (Impressum + Datenschutz).
+ * Rechtsseiten-Vorlagen einer SILO-INSTANZ anlegen (Impressum, Datenschutz, AGB, Widerruf).
  *
- * GILT FÜR JEDE Silo-Instanz mit dem Produkt `pages` — nicht nur für
- * `portfolio`, wo es entstanden ist. Deshalb wohnt es seit dem Review hier im
+ * GILT FÜR JEDE Silo-Instanz mit dem Produkt `pages`, deren Betreiber
+ * die Kunden-Vorlagen braucht. `portfolio`, wo es entstanden ist, nutzt seit
+ * 2026-12-01 eigene Texte (`apps/portfolio/scripts/seed-studio-legal.ts`). Deshalb wohnt es seit dem Review hier im
  * pages-Layer, neben `seed-demo.mjs`: eine App darf keinen Layer besitzen, und
  * ein Skript, das ausschließlich die Vorlagen DIESES Layers ausrollt, ist
  * Layer-Sache. Die nächste Silo-Site erbt es damit, statt es zu kopieren.
@@ -24,8 +25,7 @@
  *
  * Aufruf — IMMER mit der `.env` der Ziel-App (die Env sagt, welche Instanz
  * gemeint ist; ohne sie bricht das Skript unten ab):
- *   pnpm --filter portfolio seed:legal   # gegen apps/portfolio/.env
- *   # andere Instanz (z. B. Prod): node --experimental-strip-types \
+ *   # Instanz (z. B. Prod): node --experimental-strip-types \
  *   #   --env-file=<pfad> packages/pages/scripts/seed-legal-pages.ts
  */
 import '../../../scripts/lib/assert-target.mjs'

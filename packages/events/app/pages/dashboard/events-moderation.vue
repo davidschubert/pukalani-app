@@ -61,6 +61,7 @@ const filterLinks = computed(() => STATE_FILTERS.map(value => ({
 })))
 
 const reportCount = (row: EventRow) => data.value?.reportCounts[row.$id] ?? 0
+const hideIncomplete = (row: EventRow) => data.value?.hideIncomplete?.includes(row.$id) ?? false
 
 const visible = computed(() => (data.value?.rows ?? []).filter((row) => {
   if (stateFilter.value === 'reported') return reportCount(row) > 0
@@ -161,7 +162,12 @@ const columns = computed<TableColumn<EventRow>[]>(() => [
  */
 function rowActions(row: EventRow): DropdownMenuItem[][] {
   if (canRestoreEvent(row.status).allowed) {
-    return [[{ label: t('events.moderation.restore'), icon: 'i-ph-eye', color: 'success', onSelect: () => { void setHidden(row, false) } }]]
+    const restore: DropdownMenuItem = { label: t('events.moderation.restore'), icon: 'i-ph-eye', color: 'success', onSelect: () => { void setHidden(row, false) } }
+    // Halb ausgeblendet (KK1 c): erneutes `hide` holt nur den Entzug nach.
+    if (hideIncomplete(row)) {
+      return [[{ label: t('events.moderation.completeHide'), icon: 'i-ph-eye-slash', color: 'error', onSelect: () => { void setHidden(row, true) } }, restore]]
+    }
+    return [[restore]]
   }
   if (canHideEvent(row.status).allowed) {
     return [[{ label: t('events.moderation.hide'), icon: 'i-ph-eye-slash', color: 'error', onSelect: () => { void setHidden(row, true) } }]]
@@ -227,6 +233,17 @@ function rowActions(row: EventRow): DropdownMenuItem[][] {
               </UBadge>
               <UBadge :color="statusColor(row.original)" variant="subtle" size="sm">
                 {{ t(`events.admin.status.${row.original.status}`) }}
+              </UBadge>
+              <UBadge
+                v-if="hideIncomplete(row.original)"
+                color="error"
+                variant="subtle"
+                size="sm"
+                icon="i-ph-warning"
+                :title="t('events.moderation.hideIncompleteHint')"
+                data-mod-hide-incomplete
+              >
+                {{ t('events.moderation.hideIncomplete') }}
               </UBadge>
               <!-- Neben dem Status, nicht statt seiner: „abgesagt" und
                    „geschwärzt" sind zwei Aussagen, und beide bleiben wahr. -->

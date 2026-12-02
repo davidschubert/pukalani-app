@@ -27,12 +27,11 @@ Moderations-Label nach einer Herabstufung; seine Ops-Route ist gebremst.
   **Der zweite Lauf ist gebaut und einmal scharf gelaufen** (2026-11-24,
   COMPLETE „SI1 (b) — scharf"): die drei Zeilen stehen auf `removed`, der
   Schalter zählt wieder nur (`dry-run`), mit Grund im Runbook.
-  Weiter offen und klein: eine Herabstufung, die älter ist als 26 Stunden und
-  in der Zeit keinen Lauf sah, heilt erst der nächste Besuch. Die zwei neuen
-  Listen haben einen Deckel von 1.000 Zeilen ohne Lesestelle (steht im Log,
-  wenn er greift). Die Lesestelle der entfernten Zeilen lebt nur im Prozess —
-  das zählt erst ab 1.000 entfernten Zeilen. Die Reihenfolge je Konto gilt nur
-  innerhalb eines Prozesses; der Schreiber liest nach und wiederholt, einen
-  Entzug holt der Lauf nach. Ein ganzer Lauf gegen eine Bühne mit
-  stillgelegter Community steht noch aus.
+  Die übrigen kleinen Grenzen sind am 2026-12-01 gebaut (COMPLETE „SI1 (b) —
+  Lesestellen"): alle drei Listen haben eine Lesestelle, die der scharfe Lauf
+  in `system_runs` aufhebt, und eine Herabstufung während eines Stillstands
+  findet der nächste Lauf. Ein ganzer Lauf gegen eine Bühne mit stillgelegter
+  Community ist gelaufen. Offen bleibt nur, was im Runbook unter „Bekannte
+  Grenzen" steht (u. a. die Reihenfolge je Konto gilt nur innerhalb eines
+  Prozesses) — nichts davon braucht Arbeit.
   Runbook: [LABEL-ABGLEICH.md](../../runbooks/LABEL-ABGLEICH.md).

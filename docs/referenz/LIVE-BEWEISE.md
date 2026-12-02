@@ -198,7 +198,8 @@ Server dafür eigens eingestellt, ohne einen weiteren Server zu starten
 
 | Server | Einstellung | wofür |
 |---|---|---|
-| Betreiber-App | `NUXT_CUSTOM_DOMAIN_DRY_RUN=1`, `NUXT_CUSTOM_DOMAIN_DNS_SERVERS=127.0.0.1:5355` | ploi wird nie gerufen; DNS beantwortet der Stub, den `verify-silo-domain` startet (`.localhost` verlässt den Runner nie) |
+| Betreiber-App | `NUXT_CUSTOM_DOMAIN_DRY_RUN=1`, `NUXT_CUSTOM_DOMAIN_DNS_SERVERS=127.0.0.1:5355` | ploi wird nie gerufen; DNS beantwortet der Stub, den `verify-silo-domain` bzw. `verify-custom-domain` startet (`.localhost` verlässt den Runner nie) |
+| Platform-Server | Schlüssel des Pool-Projekts mit `platforms.read`/`platforms.write` (`--pool-platforms`, seit 2026-12-01) | `verify-custom-domain` Abschnitt 12: die eigene Domain einer Pool-Community bis `active` (am Pull Request bleibt der Schlüssel wie auf Production) |
 | Einzel-Instanz | Naht zur Betreiber-App; Schlüssel mit `platforms.read`/`platforms.write` | der Silo, dessen eigene Domain bis `active` geht (Web-Platform eintragen, wie ein lokaler Schlüssel) |
 | Studio-Site | Naht auf Port 3028; Schlüssel OHNE Projects-API | außerhalb von `verify-domain-settle` eine TOTE Naht (Fail-soft in `verify-silo-domain`), währenddessen das Control-Plane-Double; der Schlüssel ist der Produktionsfall |
 
@@ -208,6 +209,24 @@ Server dafür eigens eingestellt, ohne einen weiteren Server zu starten
 zweiter Schlüssel nur für Web-Platforms (`SETTLE_CONSOLE_KEY`). Lokal:
 `pnpm buehne run --only verify-silo-domain --einzel-port N --portfolio-port M`
 mit so gestarteten Servern.
+
+**Eigene Domain einer Pool-Community (seit 2026-12-01, BT1 a):**
+`verify-custom-domain` fährt nachts mit denselben Einstellungen und zwei
+Variablen aus der Einteilung: `DNS_STUB_PORT=5355` und
+`CUSTOM_DOMAIN_PUBLIC_DNS=0`. Mit der zweiten reicht der Stub nichts an
+1.1.1.1 weiter, und Abschnitt 5 (die Prüfung gegen echte öffentliche
+DNS-Einträge) steht als `○ übersprungen` da — den Abschnitt fährt, wer das
+Skript von Hand ohne die Variable startet (Kopf des Skripts). Die Sperren
+vor dem Eintragen misst es der Reihe nach: Plan, Testphase, Freigabe durch
+den Betreiber (BE-014); die Freigabe setzt es wie den Plan als Eingabe direkt
+in die Zeile. Nachts läuft die Platform mit der
+Eintrittskarte `write`: das Skript meldet sich je Host an und liest den Modus
+an `/api/health` (mit `write` bleibt die Verwaltung unter der
+Pukalani-Adresse). Lokal: `pnpm buehne run --only verify-custom-domain
+--control-port N` mit der Betreiber-App im Trockenlauf, die Platform für den
+Nacht-Fall mit `NUXT_SITE_CARD_MODE=write` und einem Zufallswert in
+`NUXT_SITE_CARD_KEY`; Abschnitt 12 braucht dort einen Pool-Schlüssel mit den
+Web-Platform-Scopes.
 
 **Die Design-Vorlage der drei Design-Skripte (seit 2026-11-19):**
 `verify-brand-kit`, `verify-brand-design` und `verify-brand-sessions`
@@ -220,8 +239,14 @@ umformuliert wurde, las die App die Vorlage nicht mehr, es entstand kein
 fertiges Design, und rund fünfzig Prüfungen wurden rot, ohne dass am Produkt
 etwas falsch war. `verify-brand-sessions` meldet außerdem, was es am
 laufenden Server NICHT prüfen kann: vier Prüfungen gelten nur für einen
-Server ohne gestellte Antworten („ohne Modell ⇒ 503") — am Server der Bühne
-stehen sie als `○ übersprungen` mit Grund da und zählen nicht mit.
+Server ohne gestellte Antworten („ohne Modell ⇒ 503"), ihre Gegenstücke nur
+für einen mit. Nachts läuft es darum ZWEIMAL (seit 2026-12-01, BT1 a): im
+Beweis-Schritt gegen den Server mit gestellten Antworten
+(`BRAND_EXPECT_MODEL=stub`), nach den Browser-Tests noch einmal gegen
+denselben Server, neu gestartet OHNE `BRAND_DEV_STUB_VISION`, `_DNA`, `_MARK`
+und `_IMAGE` (`BRAND_EXPECT_MODEL=none`). Mit dieser Variable ist die falsche
+Hälfte rot statt übersprungen; ohne sie (von Hand) meldet das Skript die
+andere Hälfte wie bisher als `○ übersprungen`.
 
 Er gibt jedem Skript die richtige Env-Datei, die Hosts der Bühne und eine
 EIGENE Aufrufer-Adresse (`scripts/buehne/client-address.mjs` hängt
@@ -229,13 +254,12 @@ EIGENE Aufrufer-Adresse (`scripts/buehne/client-address.mjs` hängt
 laufen alle Skripte in dieselben Bremsen. Rot auf `main` oder nachts öffnet
 das Issue `buehne-alarm` (docs/runbooks/PRODUKTIONS-ALARM.md, Abschnitt 1b).
 
-**Von Hand bleiben** (Stand 2026-11-30, fünf von 87; der Grund steht je
-Skript in der Liste):
-`verify-custom-domain` (Trockenlauf-Betreiber-App mit eigenem Namens-Server,
-dazu echte öffentliche DNS-Einträge); die mit Fremddiensten oder Dateien, die
-nicht im Repo liegen (`verify-brand-context` und `verify-ugc-translation`:
-bezahlte KI; `verify-brand-tokens`: Werkzeug aus dem Netz;
-`verify-session-ip`: Standort-Datenbank im Binärformat).
+**Von Hand bleiben** (Stand 2026-12-01, vier von 87; der Grund steht je
+Skript in der Liste) die mit Fremddiensten oder Dateien, die nicht im Repo
+liegen: `verify-brand-context` und `verify-ugc-translation` (bezahlte KI),
+`verify-brand-tokens` (Werkzeug aus dem Netz), `verify-session-ip`
+(Standort-Datenbank im Binärformat). Dazu Abschnitt 5 von
+`verify-custom-domain` (echte öffentliche DNS, s. o.).
 
 Seit dem 2026-11-27 (BT1 a) laufen mit: `verify-geo-cities` (der Orts-Auszug
 `scripts/buehne/fixtures/geo-cities.tsv`, acht Orte mit derselben
@@ -270,7 +294,7 @@ Production (`scripts/ops/verify-*.mjs`) stehen nicht hier, sondern in
 
 <!-- ERZEUGT:ANFANG — nicht von Hand ändern, `pnpm live-beweise` schreibt diesen Abschnitt -->
 
-87 Beweis-Skripte im Repo: 6 E2E-Lauf, 36 Bühne (jeder Lauf), 40 Bühne (nachts), 5 von Hand (Einteilung: `scripts/buehne/beweise.mjs`, Läufer: `pnpm buehne run`).
+87 Beweis-Skripte im Repo: 6 E2E-Lauf, 36 Bühne (jeder Lauf), 41 Bühne (nachts), 4 von Hand (Einteilung: `scripts/buehne/beweise.mjs`, Läufer: `pnpm buehne run`).
 
 | Skript | Beweist (erster Absatz seines Kopfes) | Läuft |
 | --- | --- | --- |
@@ -331,7 +355,7 @@ Production (`scripts/ops/verify-*.mjs`) stehen nicht hier, sondern in
 | `packages/onboarding/scripts/verify-community-suspension.mjs` | Beweis für M13 — der Sperr-/Missbrauchspfad (Davids Entscheidungen 2026-08-02). | Bühne (nachts) |
 | `packages/onboarding/scripts/verify-control-exit.mjs` | Beweis für den F50-Nachtrag — die zwei Switcher-Ausgänge kommen EINGELOGGT an. | Bühne (jeder Lauf) |
 | `packages/onboarding/scripts/verify-control-host.mjs` | Beweis für O3 — die Trennung der zwei Welten DESSELBEN Deployments. | Bühne (jeder Lauf) |
-| `packages/onboarding/scripts/verify-custom-domain.mjs` | Beweis: eigene Domains je Community (control-035, Davids Entscheidungen vom 2026-08-07). | von Hand: Braucht eine Betreiber-App im Trockenlauf mit eigenem Namens-Server (NUXT_CUSTOM_DOMAIN_DRY_RUN, NUXT_CUSTOM_DOMAIN_DNS_SERVERS), die die Bühne nicht startet, misst in Abschnitt 5 gegen echte öffentliche DNS-Einträge (Weiterleitung an 1.1.1.1, ein Fremddienst) und kennt die Freigabe durch den Betreiber (BE-014) noch nicht. |
+| `packages/onboarding/scripts/verify-custom-domain.mjs` | Beweis: eigene Domains je Community (control-035, Davids Entscheidungen vom 2026-08-07). | Bühne (nachts) |
 | `packages/onboarding/scripts/verify-dashboard-access.mjs` | Beweis für N1 — Site-Rollen öffnen das Kunden-Dashboard (Pool-Audit 2026-07-27, wichtigster offener Befund). | Bühne (jeder Lauf) |
 | `packages/onboarding/scripts/verify-member-invites.mjs` | Beweis für F57 Mechanik 2 — EINLADUNGEN DURCH MITGLIEDER. | Bühne (nachts) |
 | `packages/onboarding/scripts/verify-members-map.mjs` | Beweis für die MITGLIEDER-KARTE (Etappe 2, 2026-08-23). | Bühne (jeder Lauf) |

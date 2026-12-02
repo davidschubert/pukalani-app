@@ -214,6 +214,29 @@ describe('BE-017 — zweites Ausblenden holt den Entzug nach', () => {
   })
 })
 
+describe('KK1 (c) — die Moderations-Liste nennt halb ausgeblendete Termine', () => {
+  it('nur hidden MIT stehengebliebenem Leserecht landet in hideIncomplete', async () => {
+    const door = fakeDoor({ rows: { [EVENTS_TABLE]: [
+      eventRow({ $id: 'e-half', status: 'hidden', $permissions: [PUBLIC, 'read("user:u-org")'] }),
+      eventRow({ $id: 'e-done', status: 'hidden', $permissions: ['read("user:u-org")'] }),
+      eventRow({ $id: 'e-live', status: 'published' }),
+    ] } })
+    const run = await runDoorRoute(() => import('../server/api/events/moderation.get'), {
+      door,
+      globals: {
+        ...routeGlobals(),
+        openReportsByTarget: async () => ({ counts: new Map() }),
+        resolveAvatars: async () => new Map(),
+      },
+    })
+
+    expect(run.status).toBe(200)
+    const body = run.body as { rows: Array<{ $id: string }>, hideIncomplete: string[] }
+    expect(body.rows.map(r => r.$id).sort()).toEqual(['e-done', 'e-half', 'e-live'])
+    expect(body.hideIncomplete).toEqual(['e-half'])
+  })
+})
+
 describe('BE-017 — die Leserouten liefern nur published und cancelled', () => {
   const readGlobals = {
     myRsvpsFor: async () => new Map(),
