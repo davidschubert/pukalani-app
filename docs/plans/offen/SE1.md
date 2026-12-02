@@ -11,11 +11,32 @@ der Skript-Regel samt Zahl im täglichen Blick, die tote Erinnerungs-Route,
 das Zähl-Skript für umgelaufene Logs, die eigene Domain für Stripe-Rückwege
 und den Link im Kommentar-Bereich.
 
-- **(b) HSTS auch für Unter-Adressen.** Gesendet wird ein Jahr, je Host, ohne
-  `includeSubDomains`. Für `pukalani.app` ginge der Zusatz erst, wenn JEDE
-  Unter-Adresse der Zone sicher per HTTPS antwortet (auch die, die nicht diese
-  App bedient). Kundendomains bleiben ohne. Lässt sich nicht zurücknehmen
-  (Browser merken es sich ein Jahr) — nur mit Davids Entscheidung.
+- **(b) HSTS auch für Unter-Adressen: Stufe 1 gebaut (2026-12-02).**
+  Davids Entscheidung vom 2026-12-02: ja, in Stufen, jede Stufe ein eigener
+  Pull Request, die nächste nur mit Davids Ja. Nur der Apex `pukalani.app`
+  (genau dieser Name; Port und Großschreibung egal) sendet
+  `max-age=<Stufe>; includeSubDomains`, nie `preload`. Jeder andere Host —
+  `www.`, `admin.`, `account.`, Community-Hosts, Kundendomains, die anderen
+  Zonen — sendet weiter `max-age=31536000` ohne Zusatz, lokale Hosts gar
+  nichts. Eine Stufe ist EINE Zeile: `HSTS_ZONE_MAX_AGE_SECONDS` in
+  `packages/core/shared/securityHeaders.ts`; `null` nimmt den Zusatz zurück.
+  Der tägliche Blick (`scripts/ops/verify-security-headers.mjs`) verlangt am
+  Apex den Zusatz und mindestens 300 s, an jedem anderen Host keinen Zusatz.
+
+  | Stufe | Dauer | Stand |
+  |---|---|---|
+  | 1 | 300 (5 Minuten) | gebaut 2026-12-02; Live-Beweis macht der Leitstand |
+  | 2 | 86400 (ein Tag) | nur mit Davids Ja, nach beobachteter Stufe 1 |
+  | 3 | 31536000 (ein Jahr) | nur mit Davids Ja, nach beobachteter Stufe 2 |
+
+  **Bestandsaufnahme vor Stufe 1** (Leitstand, 2026-12-02, nur lesend von
+  außen): `*.pukalani.app` ist ein Wildcard-DNS-Eintrag auf den App-Server
+  mit gültigem Wildcard-Zertifikat, jede Unter-Adresse antwortet per HTTPS.
+  `status.pukalani.app` (Cloudflare → UptimeRobot) antwortet per HTTPS. Die
+  Hauptadresse läuft über Cloudflare zur App (Port 3005); nginx setzt keine
+  Schutz-Kopfzeilen, das macht die App (SEC-006). `*.functions.pukalani.app`
+  (Appwrite, ohne Zertifikat) wird nicht genutzt, Adressen mit zwei Ebenen
+  sind schon heute ohne gültiges Zertifikat — kein Hindernis.
 - **(c) Umlauf der pm2-Logs: erledigt.** Die Dateien früherer
   Prozess-Nummern sind am Server-Termin 2026-11-30 gelöscht (COMPLETE „WA1
   und SE1").

@@ -23,13 +23,44 @@ import { CSP_REPORT_PATH } from './cspReport'
  * lang live auf allen acht Hosts, jede Seite, jede API und das eingebettete
  * Produkt liefen normal — erst danach das Jahr (Davids Entscheidung: zwei
  * Stufen). KEIN `includeSubDomains` (Kundendomains und Unter-Adressen, die
- * nicht diese App bedient), KEIN `preload` — HSTS ist schwer zurückzunehmen:
+ * nicht diese App bedient — einzige Ausnahme der Apex der Betreiber-Zone,
+ * `HSTS_ZONE_APEX_HOST` unten), KEIN `preload` — HSTS ist schwer zurückzunehmen:
  * ein Browser, der den Wert einmal gesehen hat, hält sich bis zum Ablauf
  * daran, auch wenn der Server ihn längst nicht mehr sendet. Zurück geht nur
  * langsam: einen kleinen Wert senden und warten, bis die alten Zusagen in den
  * Browsern abgelaufen sind. `null` schaltet HSTS ab.
  */
 export const HSTS_MAX_AGE_SECONDS: number | null = 31536000
+
+/**
+ * DER APEX DER BETREIBER-ZONE — der EINE Host, dessen HSTS `includeSubDomains`
+ * trägt (SE1 b, Davids Entscheidung 2026-12-02).
+ *
+ * Warum NUR er: `includeSubDomains` am Apex gilt für die GANZE Zone
+ * `*.pukalani.app` — das ist der Zweck, und nur der Apex kann ihn erfüllen.
+ * Dieselbe Zusage an einem Unter-Host (`www.`, `admin.`, `account.`, eine
+ * Community) deckte nur dessen eigene Unter-Adressen und brächte nichts. An
+ * einer KUNDENDOMAIN wäre sie ein Übergriff: sie bände Unter-Adressen des
+ * Kunden, die diese App nie bedient. Darum ein genauer Namensvergleich, kein
+ * „endet auf". Derselbe Name steht in `packages/control/schemas/tenant.ts`
+ * (`OPERATOR_APEX`; core darf control nicht kennen) — ein Test in control
+ * hält beide gleich.
+ */
+export const HSTS_ZONE_APEX_HOST = 'pukalani.app'
+
+/**
+ * DAUER DER ZONEN-ZUSAGE am Apex, in STUFEN (SE1 b, Davids Entscheidung
+ * 2026-12-02: jede Stufe ein eigener Pull Request, die nächste nur mit Davids
+ * Ja — der Wert lässt sich nicht schneller zurücknehmen, als er gilt):
+ *   Stufe 1: 300        (5 Minuten) — seit 2026-12-02
+ *   Stufe 2: 86400      (ein Tag)
+ *   Stufe 3: 31536000   (ein Jahr)
+ * Bestandsaufnahme vor Stufe 1: `docs/plans/offen/SE1.md` (b). KEIN `preload`
+ * in keiner Stufe. Zurück: `null` — der Apex sendet dann wieder
+ * `HSTS_MAX_AGE_SECONDS` ohne Zusatz; Browser halten die alte Zusage bis zu
+ * ihrem Ablauf.
+ */
+export const HSTS_ZONE_MAX_AGE_SECONDS: number | null = 300
 
 /**
  * Turnstile lädt sein Skript von hier (`TurnstileWidget.vue`, `SCRIPT_URL`).
@@ -59,6 +90,29 @@ export function isLocalRequestHost(host: string | null | undefined): boolean {
 }
 
 /**
+ * Ist das GENAU der Apex der Betreiber-Zone? Groß-/Kleinschreibung zählt
+ * nicht (DNS-Namen sind gleich, Browser schicken klein), ein Port auch nicht
+ * (`pukalani.app:443` ist derselbe Host, und HSTS gilt je Name, nie je Port —
+ * RFC 6797 § 8.1). Ein Punkt am Ende (`pukalani.app.`) ist ein ANDERER Name
+ * für den Browser und bekommt die Zusage nicht.
+ */
+export function isZoneApexHost(host: string | null | undefined): boolean {
+  const name = (host ?? '').trim().toLowerCase().replace(/:\d*$/, '')
+  return name === HSTS_ZONE_APEX_HOST
+}
+
+/** Der Wert der HSTS-Kopfzeile für einen Host, `null` = keine Kopfzeile. */
+export function hstsHeaderValue(
+  host: string | null | undefined,
+  hstsMaxAge: number | null = HSTS_MAX_AGE_SECONDS,
+  zoneMaxAge: number | null = HSTS_ZONE_MAX_AGE_SECONDS,
+): string | null {
+  if (hstsMaxAge === null || isLocalRequestHost(host)) return null
+  if (zoneMaxAge !== null && isZoneApexHost(host)) return `max-age=${zoneMaxAge}; includeSubDomains`
+  return `max-age=${hstsMaxAge}`
+}
+
+/**
  * Die Kopfzeilen für ALLE Antworten (Seiten, API, Dateien, Fehler).
  *
  * `permissions-policy` sperrt nur, was kein Client-Code nutzt (Kamera,
@@ -75,9 +129,8 @@ export function baseSecurityHeaders(
     'referrer-policy': 'strict-origin-when-cross-origin',
     'permissions-policy': 'camera=(), microphone=(), geolocation=()',
   }
-  if (hstsMaxAge !== null && !isLocalRequestHost(host)) {
-    headers['strict-transport-security'] = `max-age=${hstsMaxAge}`
-  }
+  const hsts = hstsHeaderValue(host, hstsMaxAge)
+  if (hsts !== null) headers['strict-transport-security'] = hsts
   return headers
 }
 

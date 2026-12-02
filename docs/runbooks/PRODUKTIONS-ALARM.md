@@ -1066,7 +1066,11 @@ oder den Zeitplan.
 Hosts setzt die Kopfzeile selbst — die `add_header`-Zeile in der nginx-Datei
 der Site entfernen, Reload; der Blick „Server-Einstellungen" nennt dieselbe
 Site als `zuviel`. Für `pukalani.app` zusätzlich bei Cloudflare nachsehen
-(dort lässt sich HSTS ebenfalls einschalten — nicht einschalten). „Fehlt":
+(dort lässt sich HSTS ebenfalls einschalten — nicht einschalten).
+„Mit/ohne includeSubDomains" oder „mit preload": nur der Apex
+`pukalani.app` trägt den Zusatz (SE1 b, `HSTS_ZONE_APEX_HOST` in
+`packages/core/shared/securityHeaders.ts`), kein Host `preload` — steht der
+Code so, setzt ihn jemand davor (Cloudflare, nginx). „Fehlt":
 die App sendet sie nicht; den letzten Stand von
 `packages/core/server/plugins/security-headers.ts` und den Build des Hosts
 (`/api/health` → `.build`) prüfen.

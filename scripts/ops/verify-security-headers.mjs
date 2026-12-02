@@ -18,7 +18,10 @@
  *   · `x-content-type-options`, `referrer-policy`, `permissions-policy`,
  *     `strict-transport-security`: jede GENAU EINMAL (roh gezählt — `fetch`
  *     fasst doppelte Kopfzeilen zusammen und sähe einen Doppelten nie)
- *   · HSTS mit einer Dauer von mindestens einem Tag
+ *   · HSTS mit einer Dauer von mindestens einem Tag, ohne `includeSubDomains`,
+ *     nie mit `preload`; AUSNAHME der Apex `pukalani.app` (SE1 b, Stufen ab
+ *     2026-12-02): dort MIT `includeSubDomains` und mindestens der Dauer der
+ *     ersten Stufe (`ZONE_APEX_HSTS`)
  *   · KEIN `x-powered-by`, KEIN `x-frame-options`, KEIN `x-xss-protection`
  *     (die drei setzte früher der Webserver bzw. Nuxt; das Einbetten regelt
  *     allein `frame-ancestors`)
@@ -51,7 +54,7 @@ import { fileURLToPath } from 'node:url'
  * nur `/api/health` (jede Seite dort ist 404 — der Host ist kein Mandant).
  */
 export const HOSTS = [
-  { host: 'pukalani.app', page: '/' },
+  { host: 'pukalani.app', page: '/', hsts: 'zone' },
   { host: 'platform.pukalani.app', page: null },
   { host: 'account.pukalani.app', page: '/login' },
   { host: 'demo.pukalani.app', page: '/' },
@@ -64,6 +67,14 @@ export const HOSTS = [
 export const ONCE = ['x-content-type-options', 'referrer-policy', 'permissions-policy', 'strict-transport-security']
 export const NEVER = ['x-powered-by', 'x-frame-options', 'x-xss-protection']
 export const MIN_HSTS_SECONDS = 86400
+/**
+ * Die Zonen-Zusage des Apex (SE1 b): `includeSubDomains` Pflicht, die Dauer
+ * mindestens die der ersten Stufe (300 s). Die Untergrenze bleibt bei den
+ * späteren Stufen (ein Tag, ein Jahr) stehen — eine Stufe ist so EINE Zeile in
+ * `packages/core/shared/securityHeaders.ts`.
+ */
+export const ZONE_APEX_HSTS = { minSeconds: 300, includeSubDomains: true }
+const PLAIN_HSTS = { minSeconds: MIN_HSTS_SECONDS, includeSubDomains: false }
 const TIMEOUT_MS = 15_000
 const RETRY_AFTER_MS = 20_000
 
@@ -78,10 +89,12 @@ export function headerValues(rawHeaders) {
 }
 
 /**
- * Bewertet EINE Antwort. `kind`: 'page' | 'api' | 'file'.
+ * Bewertet EINE Antwort. `kind`: 'page' | 'api' | 'file'; `hsts`: 'zone' für
+ * den Apex, sonst die Erwartung jedes anderen Hosts.
  * Gibt die Befunde als kurze Wörter zurück (leer = in Ordnung).
  */
-export function classifyResponse(kind, rawHeaders) {
+export function classifyResponse(kind, rawHeaders, hsts = 'plain') {
+  const expected = hsts === 'zone' ? ZONE_APEX_HSTS : PLAIN_HSTS
   const values = headerValues(rawHeaders)
   const problems = []
   for (const name of ONCE) {
@@ -90,9 +103,15 @@ export function classifyResponse(kind, rawHeaders) {
     if (list.length === 0) problems.push(`${name} fehlt`)
     else if (list.length > 1) problems.push(`${name} kommt ${list.length}-mal`)
   }
-  const hsts = (values.get('strict-transport-security') ?? [])[0] ?? ''
-  const maxAge = /(?:^|;\s*)max-age=(\d+)/i.exec(hsts)
-  if (hsts && (!maxAge || Number(maxAge[1]) < MIN_HSTS_SECONDS)) problems.push('strict-transport-security ohne gültige Dauer')
+  const hstsValue = (values.get('strict-transport-security') ?? [])[0] ?? ''
+  const maxAge = /(?:^|;\s*)max-age=(\d+)/i.exec(hstsValue)
+  if (hstsValue && (!maxAge || Number(maxAge[1]) < expected.minSeconds)) problems.push('strict-transport-security ohne gültige Dauer')
+  if (hstsValue) {
+    const subDomains = /(?:^|;\s*)includeSubDomains\s*(?:;|$)/i.test(hstsValue)
+    if (subDomains && !expected.includeSubDomains) problems.push('strict-transport-security mit includeSubDomains')
+    if (!subDomains && expected.includeSubDomains) problems.push('strict-transport-security ohne includeSubDomains')
+    if (/(?:^|;\s*)preload\s*(?:;|$)/i.test(hstsValue)) problems.push('strict-transport-security mit preload')
+  }
   if ((values.get('x-content-type-options') ?? [])[0] && !/^nosniff\b/i.test(values.get('x-content-type-options')[0])) problems.push('x-content-type-options ist nicht nosniff')
   for (const name of NEVER) {
     if (values.has(name)) problems.push(`${name} wird gesendet`)
@@ -143,7 +162,7 @@ async function inspect(entry) {
     if (!file || file.status !== 200) return { conclusive: false, problems: [] }
     if (!servedFromSharedCache(file.rawHeaders)) targets.push({ kind: 'file', path: '/_nuxt/…', rawHeaders: file.rawHeaders })
   }
-  const problems = targets.flatMap(target => classifyResponse(target.kind, target.rawHeaders).map(problem => `${target.path}: ${problem}`))
+  const problems = targets.flatMap(target => classifyResponse(target.kind, target.rawHeaders, entry.hsts).map(problem => `${target.path}: ${problem}`))
   return { conclusive: true, problems, checked: targets.length }
 }
 

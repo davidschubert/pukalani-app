@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isReservedHost, RESERVED_SUBDOMAINS } from '../schemas/tenant'
+import { isReservedHost, OPERATOR_APEX, RESERVED_SUBDOMAINS } from '../schemas/tenant'
+import { HSTS_ZONE_APEX_HOST } from '../../core/shared/securityHeaders'
 import { decideReservedNameCreate, RESERVED_NAME_MAX } from '../shared/reservedNames'
 
 /**
@@ -93,5 +94,11 @@ describe('isReservedHost', () => {
     ]) {
       expect(isReservedHost(host), host).toBe(false)
     }
+  })
+})
+
+describe('OPERATOR_APEX und der HSTS-Apex des Core (SE1 b)', () => {
+  it('nennen denselben Namen — core darf control nicht kennen, darum zwei Stellen', () => {
+    expect(HSTS_ZONE_APEX_HOST).toBe(OPERATOR_APEX)
   })
 })

@@ -7,11 +7,15 @@ import type { H3Event } from 'h3'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import {
   HSTS_MAX_AGE_SECONDS,
+  HSTS_ZONE_APEX_HOST,
+  HSTS_ZONE_MAX_AGE_SECONDS,
   TURNSTILE_SCRIPT_ORIGIN,
   baseSecurityHeaders,
   addScriptNonce,
   createCspNonce,
+  hstsHeaderValue,
   isLocalRequestHost,
+  isZoneApexHost,
   resolveScriptCspMode,
   scriptCspEnforce,
   scriptCspReportOnly,
@@ -79,6 +83,59 @@ describe('baseSecurityHeaders', () => {
 
   it('Stufe 2 ist ein Jahr (Stufe 1 war ein Tag)', () => {
     expect(HSTS_MAX_AGE_SECONDS).toBe(31536000)
+  })
+
+  it('SE1 b Stufe 1: Zonen-Zusage 5 Minuten, nur für den Apex `pukalani.app`', () => {
+    expect(HSTS_ZONE_APEX_HOST).toBe('pukalani.app')
+    expect(HSTS_ZONE_MAX_AGE_SECONDS).toBe(300)
+  })
+})
+
+describe('HSTS je Host (SE1 b)', () => {
+  // Erwartungen AUSGESCHRIEBEN, nicht aus den Konstanten gerechnet (Beweis-Regel 1).
+  const APEX = 'max-age=300; includeSubDomains'
+  const PLAIN = 'max-age=31536000'
+
+  it('der Apex bekommt includeSubDomains — kein preload', () => {
+    expect(baseSecurityHeaders('pukalani.app')['strict-transport-security']).toBe(APEX)
+    expect(hstsHeaderValue('pukalani.app')).not.toMatch(/preload/i)
+  })
+
+  it('Port und Großschreibung ändern nichts: derselbe Host, HSTS gilt je Name', () => {
+    for (const host of ['pukalani.app:443', 'PUKALANI.APP', 'Pukalani.App:443', ' pukalani.app ']) {
+      expect(hstsHeaderValue(host), host).toBe(APEX)
+    }
+  })
+
+  it('jeder andere Host: ein Jahr, ohne Zusatz — Unter-Adressen, Kundendomains, Fast-Treffer', () => {
+    for (const host of [
+      'www.pukalani.app', 'admin.pukalani.app', 'account.pukalani.app', 'platform.pukalani.app',
+      'demo.pukalani.app', 'kunde.pukalani.app:443', 'community.kunde-beispiel.de', 'pukalani.studio',
+      'branding.supply', 'pukalani.app.', 'xpukalani.app', 'pukalani.app.evil.example', 'pukalani.apps',
+    ]) {
+      expect(baseSecurityHeaders(host)['strict-transport-security'], host).toBe(PLAIN)
+    }
+  })
+
+  it('lokal: kein HSTS, auch nicht unter einem Namen, der wie der Apex beginnt', () => {
+    for (const host of ['localhost:3000', 'pukalani.app.localhost:3001', 'pukalani.app.test', '']) {
+      expect(baseSecurityHeaders(host)['strict-transport-security'], host).toBeUndefined()
+    }
+  })
+
+  it('`null` für die Zone: der Apex fällt auf das Jahr ohne Zusatz zurück', () => {
+    expect(hstsHeaderValue('pukalani.app', 31536000, null)).toBe(PLAIN)
+  })
+
+  it('`null` für HSTS schaltet auch den Apex ab', () => {
+    expect(hstsHeaderValue('pukalani.app', null)).toBeNull()
+    expect(baseSecurityHeaders('pukalani.app', null)['strict-transport-security']).toBeUndefined()
+  })
+
+  it('isZoneApexHost: genau der Name, sonst nichts', () => {
+    expect(isZoneApexHost('pukalani.app')).toBe(true)
+    expect(isZoneApexHost('pukalani.app:8443')).toBe(true)
+    for (const host of ['www.pukalani.app', 'pukalani.app.', '', null, undefined]) expect(isZoneApexHost(host), String(host)).toBe(false)
   })
 
   it('lokaler Host: kein HSTS, der Rest bleibt', () => {
