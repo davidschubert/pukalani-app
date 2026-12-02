@@ -72,7 +72,8 @@
 #   MAX_TABLE_LOSS_PERCENT   Default 10
 #   BACKUP_ACCEPT_SHRINK=1   EIN Lauf von Hand nach bewusstem Aufräumen
 #   MIN_FREE_MB              Default 1024
-#   BACKUP_HELPER_IMAGE      Default alpine (liest die Volumes, nur lesend gemountet)
+#   BACKUP_HELPER_IMAGE      Default DEFAULT_HELPER_IMAGE unten (liest die
+#                            Volumes, nur lesend gemountet)
 #
 # Exit: 0 ok · 1 Lauf gescheitert · 2 Aufruf falsch · 3 läuft schon
 set -euo pipefail
@@ -85,6 +86,14 @@ FORMAT=2
 # Eine vertauschte Datei verschlüsselt sonst für jemanden, dessen privaten
 # Schlüssel niemand hat — das fiele erst bei der Wiederherstellung auf.
 DEFAULT_FINGERPRINT='3724B4F1FE604CFD036F3F0D099D7563EA924920'
+
+# Das Hilfs-Image, das die Volumes liest (BU1 e): feste Version, Tag UND
+# Digest, dasselbe wie in appwrite-restore.sh (ein Test hält beide gleich).
+# Auf dem Server beim Aufräumen von Images STEHEN LASSEN; eine neue Version
+# nur zusammen mit diesem Skript einspielen (Runbook APPWRITE-WIEDERHERSTELLUNG,
+# „Hilfs-Image"). Fehlt es, lädt der Lauf es VOR dem ersten Schreibschritt
+# einmal; scheitert das, endet er dort rot.
+DEFAULT_HELPER_IMAGE='alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf'
 
 MODE="${1:-}"
 case "$MODE" in
@@ -114,7 +123,7 @@ MIN_SIZE_PERCENT="${MIN_SIZE_PERCENT:-50}"
 MAX_TABLE_LOSS_PERCENT="${MAX_TABLE_LOSS_PERCENT:-10}"
 ACCEPT_SHRINK="${BACKUP_ACCEPT_SHRINK:-0}"
 MIN_FREE_MB="${MIN_FREE_MB:-1024}"
-HELPER_IMAGE="${BACKUP_HELPER_IMAGE:-alpine}"
+HELPER_IMAGE="${BACKUP_HELPER_IMAGE:-$DEFAULT_HELPER_IMAGE}"
 APP_ENV_SOURCE="${APP_ENV_SOURCE:-}"
 APP_ENV_TIMEOUT="${APP_ENV_TIMEOUT:-300}"
 RUN_NAME='^[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{6}$'
@@ -404,6 +413,11 @@ if [ "$MODE" = '' ]; then
   echo "Volumes (sichern):"
   printf '%s' "$BACKUP_VOLUMES" | while read -r key name; do echo "  $key  ←  $name"; done
   echo "Schlüssel:        $FINGERPRINT (stimmt mit $(basename "$PUBKEY") überein)"
+  if docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1; then
+    echo "Hilfs-Image:      $HELPER_IMAGE (vorhanden)"
+  else
+    echo "Hilfs-Image:      $HELPER_IMAGE FEHLT — ein Lauf lädt es einmal, ohne Netz endet er rot im Schritt hilfs-image"
+  fi
   echo "Ablage lokal:     $RUNS_DIR ($RETENTION_DAYS Tage, mindestens $LOCAL_KEEP_MIN Läufe)"
   if [ -n "$OFFSITE_TARGET" ]; then
     if target_is_remote; then shown="<ssh-ziel>:$(remote_path)"; else shown="$OFFSITE_TARGET"; fi
@@ -454,6 +468,22 @@ STEP='vorpruefung'
 log "Backup $STAMP beginnt"
 preflight
 [ -e "$RUNS_DIR/$STAMP" ] && die "Den Lauf $STAMP gibt es schon — gleich noch einmal starten"
+
+# Hilfs-Image VOR dem ersten Schreibschritt: ein Lauf, der es erst beim
+# ersten Volume vermisst, läge sonst halb fertig da (am 2026-11-21 hat docker
+# es mitten im Lauf nachgeladen — mit Netz ging das gut, ohne nicht).
+STEP='hilfs-image'
+if docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1; then
+  :
+else
+  log "Hilfs-Image $HELPER_IMAGE fehlt auf diesem Rechner — wird einmal geladen"
+  docker pull --quiet "$HELPER_IMAGE" </dev/null >/dev/null \
+    || die "Das Hilfs-Image $HELPER_IMAGE fehlt und lässt sich nicht laden (Netz oder Registry). Nichts geschrieben. Auf dem Server von Hand: docker pull $HELPER_IMAGE"
+  docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1 \
+    || die "Das Hilfs-Image $HELPER_IMAGE ist nach dem Laden nicht da. Nichts geschrieben."
+  log "Hilfs-Image geladen"
+fi
+STEP='vorpruefung'
 
 free_mb="$(df -Pk "$BACKUP_DIR" | awk 'NR == 2 { print int($4 / 1024) }')"
 prev_bytes="$(state_value last_ok_bytes)"
