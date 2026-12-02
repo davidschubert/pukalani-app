@@ -11,7 +11,7 @@ der Skript-Regel samt Zahl im täglichen Blick, die tote Erinnerungs-Route,
 das Zähl-Skript für umgelaufene Logs, die eigene Domain für Stripe-Rückwege
 und den Link im Kommentar-Bereich.
 
-- **(b) HSTS auch für Unter-Adressen: Stufe 1 gebaut (2026-12-02).**
+- **(b) HSTS auch für Unter-Adressen: Stufe 2 gebaut (2026-12-02).**
   Davids Entscheidung vom 2026-12-02: ja, in Stufen, jede Stufe ein eigener
   Pull Request, die nächste nur mit Davids Ja. Nur der Apex `pukalani.app`
   (genau dieser Name; Port und Großschreibung egal) sendet
@@ -22,11 +22,13 @@ und den Link im Kommentar-Bereich.
   `packages/core/shared/securityHeaders.ts`; `null` nimmt den Zusatz zurück.
   Der tägliche Blick (`scripts/ops/verify-security-headers.mjs`) verlangt am
   Apex den Zusatz und mindestens 300 s, an jedem anderen Host keinen Zusatz.
+  Die Untergrenze bleibt bei 300 s: nach dem Merge sendet Production noch
+  einige Minuten die alte Stufe, eine höhere Grenze wäre in dieser Lücke rot.
 
   | Stufe | Dauer | Stand |
   |---|---|---|
-  | 1 | 300 (5 Minuten) | gebaut 2026-12-02; Live-Beweis macht der Leitstand |
-  | 2 | 86400 (ein Tag) | nur mit Davids Ja, nach beobachteter Stufe 1 |
+  | 1 | 300 (5 Minuten) | live seit Build e74aaad1 (2026-12-02), von außen geprüft |
+  | 2 | 86400 (ein Tag) | Davids Ja 2026-12-02; gebaut mit dem PR „SE1 b Stufe 2“ |
   | 3 | 31536000 (ein Jahr) | nur mit Davids Ja, nach beobachteter Stufe 2 |
 
   **Bestandsaufnahme vor Stufe 1** (Leitstand, 2026-12-02, nur lesend von
