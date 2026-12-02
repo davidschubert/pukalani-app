@@ -78,13 +78,22 @@
  *
  *   POOL_KEY=… PLATFORM_PORT=3016 node --env-file=apps/control/.env \
  *     packages/onboarding/scripts/verify-custom-domain.mjs
+ *
+ * AUF DER BÜHNE (nachts, BT1 a, seit 2026-12-01): `pnpm buehne run --only
+ * verify-custom-domain` mit der Betreiber-App im Trockenlauf und Namens-Server
+ * 127.0.0.1:5355 (dieselben Schalter wie für `verify-silo-domain`). Die
+ * Einteilung (`scripts/buehne/beweise.mjs`) setzt `DNS_STUB_PORT=5355` und
+ * `CUSTOM_DOMAIN_PUBLIC_DNS=0` — dann fragt der Lauf keinen fremden Dienst,
+ * und Abschnitt 5 ist `○ übersprungen`. Den Abschnitt fährt, wer von Hand
+ * ohne die Variable startet. Der Schlüssel des Pool-Projekts braucht dort
+ * `platforms.read`/`.write` (Abschnitt 12; `scripts/ci/buehne-setup.mjs`).
  */
 import '../../../scripts/lib/assert-target.mjs'
 import { request } from 'node:http'
 import { createHash } from 'node:crypto'
 import { Client, ID, Query, TablesDB, Users } from 'node-appwrite'
 import { startDnsStub } from './lib/dnsStub.mjs'
-import { probeSiteBody } from '../../../scripts/lib/probe-stage.mjs'
+import { createHostSessions, probeSiteBody } from '../../../scripts/lib/probe-stage.mjs'
 
 const PORT = Number(process.env.PLATFORM_PORT || 3006)
 const CONTROL_HOST = process.env.CONTROL_HOST || 'app.localhost'
@@ -136,6 +145,15 @@ const FULL_SIBLING = `www.voll-${stamp}.localhost`
  *  Runtime-Config des Control Plane als Vorgabe trägt. */
 const SERVER_IP = process.env.NUXT_CUSTOM_DOMAIN_SERVER_IPS?.split(',')[0]?.trim() || '49.13.211.173'
 const DNS_STUB_PORT = Number(process.env.DNS_STUB_PORT || 5354)
+/**
+ * ECHTE ÖFFENTLICHE DNS (Abschnitt 5) — oder nicht (BT1 a, 2026-12-01).
+ * `CUSTOM_DOMAIN_PUBLIC_DNS=0` setzt die Bühne: ein automatischer Lauf fragt
+ * keinen fremden Dienst. Der Stub reicht dann nichts an 1.1.1.1 weiter, und
+ * Abschnitt 5 steht als `○ übersprungen` mit Grund da — er läuft weiter von
+ * Hand. Alle übrigen Abschnitte fragen nur Namen unter `.localhost` und
+ * messen dasselbe wie vorher.
+ */
+const PUBLIC_DNS = process.env.CUSTOM_DOMAIN_PUBLIC_DNS !== '0'
 
 let pass = 0
 let fail = 0
@@ -166,6 +184,10 @@ async function originAccepted(host) {
   return res.status
 }
 
+function skip(label, reason) {
+  console.log(`  ○ übersprungen: ${label} — ${reason}`)
+}
+
 function check(label, ok, detail = '') {
   if (ok) {
     pass++
@@ -178,7 +200,7 @@ function check(label, ok, detail = '') {
 }
 
 /** node:http, weil fetch den Host-Header verwirft; ::1, weil Nitro dort hört. */
-function call(host, path, { method = 'GET', body, cookie, followRedirect = false } = {}) {
+function rawCall(host, path, { method = 'GET', body, cookie, followRedirect = false } = {}) {
   return new Promise((resolve, reject) => {
     const payload = body ? JSON.stringify(body) : null
     const req = request({
@@ -225,15 +247,22 @@ async function createPoolUser(tag) {
   return { userId: user.$id, email, password }
 }
 
+/**
+ * ANMELDEN JE HOST (PK1 E1c): nachts läuft die Bühne mit der Eintrittskarte
+ * im Modus `write` — ein Sitzungs-Cookie gilt dann nur auf SEINEM Host, wie
+ * im Browser. Das Skript reicht je Konto einen Ausweis herum; jeder Aufruf
+ * meldet das Konto auf seinem Host an (einmal je Host, auch auf der eigenen
+ * Domain). Lokal mit `off` geht es genauso.
+ */
+const sessions = createHostSessions(rawCall)
+async function call(host, path, options = {}) {
+  return rawCall(host, path, { ...options, cookie: await sessions.cookieFor(host, options.cookie) })
+}
+
+/** Anmelden auf dem Kontroll-Host; zurück kommt der Ausweis des Kontos. */
 async function login(account) {
-  const res = await call(CONTROL_HOST, '/api/auth/login', {
-    method: 'POST',
-    body: { email: account.email, password: account.password },
-  })
-  if (res.status !== 200) throw new Error(`Login fehlgeschlagen (${res.status}): ${res.text.slice(0, 160)}`)
-  const raw = res.setCookie.find(c => c.startsWith('a_session_'))
-  if (!raw) throw new Error('Kein Session-Cookie erhalten')
-  return raw.split(';')[0]
+  await sessions.cookieOn(CONTROL_HOST, account)
+  return sessions.badge(account)
 }
 
 async function issueCode() {
@@ -287,6 +316,23 @@ async function setPlan(communityId, plan) {
   await control.updateRow({ databaseId, tableId: COMMUNITIES, rowId: communityId, data: { plan } })
 }
 
+/** Weitere EINGABEN der Regel `customDomainEntitlement` — wie `setPlan`. */
+async function setRow(communityId, data) {
+  await control.updateRow({ databaseId, tableId: COMMUNITIES, rowId: communityId, data })
+}
+
+/** Ein abgewiesenes Eintragen: Status, Grund und „nichts geschrieben". */
+async function expectDenied(site, cookie, reason) {
+  const res = await call(site.host, '/api/community/domain', {
+    method: 'PUT', cookie, body: { domain: 'kunde-abgewiesen.example' },
+  })
+  check(`Eintragen wird SERVER-seitig abgewiesen (403 \`${reason}\`)`,
+    res.status === 403 && res.json?.reason === reason,
+    `Status ${res.status} ${JSON.stringify(res.json)}`)
+  const row = await readRow(site.communityId)
+  check('… und es wurde NICHTS geschrieben', !row.customDomain, `customDomain=${row.customDomain}`)
+}
+
 async function readRow(communityId) {
   return await control.getRow({ databaseId, tableId: COMMUNITIES, rowId: communityId })
 }
@@ -297,7 +343,23 @@ try {
   // Der Stub läuft von Anfang an. Er besitzt NUR die Namen in `zone` und
   // reicht alles andere an einen echten Resolver weiter — die Abschnitte, die
   // gegen echte öffentliche Records messen (5), bleiben damit ehrlich.
-  dnsStub = await startDnsStub({ zone, port: DNS_STUB_PORT })
+  dnsStub = await startDnsStub({ zone, port: DNS_STUB_PORT, upstream: PUBLIC_DNS ? '1.1.1.1' : null })
+
+  /**
+   * WELCHER MODUS DER EINTRITTSKARTE (PK1 E1b-2)? Mit `write` (nachts auf der
+   * Bühne) bleiben Verwaltungs-Seiten, Anmelde-Seiten und ALLE `/api/**` auf
+   * der Pukalani-Adresse, eine Verwaltungs-Seite auf der eigenen Domain führt
+   * per 302 dorthin zurück (`shared/customDomainScope.ts`). Mit `off`/`read`
+   * (lokal, Production heute) geht alles auf die eigene Domain. Abschnitte 8,
+   * 10, 11 und 12 messen je nach Modus das Richtige — der Modus kommt vom
+   * Server, nicht aus einer Variable dieses Prozesses.
+   */
+  const health = await rawCall(CONTROL_HOST, '/api/health')
+  const cardMode = health.json?.siteCard?.mode ?? 'off'
+  const scoped = cardMode === 'write'
+  console.log(`Eintrittskarte der Platform: ${cardMode}${scoped ? ' — Verwaltung bleibt unter der Pukalani-Adresse' : ''}\n`)
+  /** Wo die Verwaltung der Domain antwortet, solange die eigene Domain aktiv ist. */
+  const manageHost = (site, ownDomain) => scoped ? site.host : ownDomain
 
   console.log('1. Aufbau: zwei Communities, zwei Owner')
   const code = await issueCode()
@@ -317,20 +379,38 @@ try {
   // nichts.
   await setPlan(siteA.communityId, 'personal')
   await new Promise(resolve => setTimeout(resolve, 31_000)) // Resolver-Cache
-  const denied = await call(siteA.host, '/api/community/domain', {
-    method: 'PUT', cookie: cookieA, body: { domain: 'kunde-abgewiesen.example' },
-  })
-  check('Eintragen wird SERVER-seitig abgewiesen (403)', denied.status === 403,
-    `Status ${denied.status} ${denied.text.slice(0, 200)}`)
-  check('… mit dem fachlichen Grund `plan_required`', denied.json?.reason === 'plan_required',
-    JSON.stringify(denied.json))
-  const rowAfterDenied = await readRow(siteA.communityId)
-  check('… und es wurde NICHTS geschrieben', !rowAfterDenied.customDomain,
-    `customDomain=${rowAfterDenied.customDomain}`)
+  await expectDenied(siteA, cookieA, 'plan_required')
 
-  console.log('\n3. Mit Pro: die Eingabe-Prüfung (Gegenproben)')
+  /**
+   * DIE ZWEI WEITEREN SPERREN (BE-014/SEC-022, seit control-040): Pro allein
+   * reicht nicht. `customDomainEntitlement` prüft danach die Testphase und die
+   * Freigabe des Betreibers — in dieser Reihenfolge, und genau so wird hier
+   * gegengeprobt. Die Freigabe setzt das Skript wie den Plan als EINGABE der
+   * Regel direkt in die Zeile; die Betreiber-Route dazu
+   * (`POST /api/control/tenants/<id>/custom-domain`) hat ihren Rollen-Test.
+   * Die Bühne setzt `NUXT_CUSTOM_DOMAIN_PLATFORM_HEALTH_URL` nicht — die
+   * Freigabe-Pflicht gilt dort also wie heute auf Production (PK1 K6).
+   */
+  console.log('\n2b. Pro in der Testphase: keine eigene Domain (BE-014)')
   await setPlan(siteA.communityId, 'pro')
+  const freshRow = await readRow(siteA.communityId)
+  check('der Assistent legt mit Testphase an (der Fall, den die Sperre meint)',
+    !!freshRow.trialEndsAt && Date.parse(freshRow.trialEndsAt) > Date.now(), freshRow.trialEndsAt)
   await new Promise(resolve => setTimeout(resolve, 31_000))
+  await expectDenied(siteA, cookieA, 'trial_not_included')
+
+  console.log('\n2c. Pro ohne Testphase, aber OHNE Freigabe des Betreibers (BE-014)')
+  // Ohne Wartezeit: Testphase und Freigabe liest die Betreiber-App bei jedem
+  // Aufruf frisch aus der Zeile — der 30-s-Zwischenspeicher des Resolvers auf
+  // dem Platform-Server betrifft nur den Plan.
+  // `null` (keine Testphase) und NICHT ein Datum in der Vergangenheit: eine
+  // abgelaufene Testphase macht der stündliche `trial-sweep` der Betreiber-App
+  // nur-lesend — mitten im Lauf kam so `plan_required` in Abschnitt 12.
+  await setRow(siteA.communityId, { trialEndsAt: null, customDomainApproved: false })
+  await expectDenied(siteA, cookieA, 'approval_required')
+
+  console.log('\n3. Mit Pro und Freigabe: die Eingabe-Prüfung (Gegenproben)')
+  await setRow(siteA.communityId, { customDomainApproved: true, customDomainApprovedAt: new Date().toISOString() })
 
   // DIE WICHTIGSTE ABLEHNUNG: eine Adresse unter der Betreiber-Domain würde
   // RESERVED_SUBDOMAINS umgehen — `login.pukalani.app` in Kundenhand wäre eine
@@ -370,8 +450,9 @@ try {
     set.json?.instructions?.txtValue === `pukalani-domain-verify=${rowA.customDomainToken}`,
     set.json?.instructions?.txtValue)
 
-  // ECHTE DNS-Abfrage gegen eine Domain, für die es NIE einen Record geben
-  // wird. Kein Mock: hier fragt der Server wirklich Cloudflare/Google.
+  // ECHTE DNS-Abfrage (echte Pakete, echter Timeout) gegen eine Domain, für
+  // die es NIE einen Record geben wird. Sie liegt unter `.localhost`: der
+  // Stub antwortet „gibt es nicht", ohne den Rechner zu verlassen (RFC 6761).
   const verifyMissing = await call(siteA.host, '/api/community/domain/verify', { method: 'POST', cookie: cookieA })
   check('Prüfen ohne DNS bleibt bei `pending_dns`',
     verifyMissing.status === 200 && verifyMissing.json?.status === 'pending_dns',
@@ -380,41 +461,78 @@ try {
     (verifyMissing.json?.error ?? '').includes('_pukalani-verify.'), verifyMissing.json?.error)
 
   console.log('\n5. DIE DNS-PRÜFUNG GEGEN ECHTE ÖFFENTLICHE RECORDS (beide Richtungen)')
-  // Positiv: ein Name, der WIRKLICH auf unsere Server-IP zeigt. Die
-  // Zeige-Prüfung muss ihn erkennen — sonst wäre der Fehlpfad oben nur ein
-  // Beweis dafür, dass die Abfrage gar nichts findet.
-  await control.updateRow({
-    databaseId, tableId: COMMUNITIES, rowId: siteA.communityId,
-    data: { customDomain: REAL_POINTING, customDomainStatus: 'pending_dns' },
-  })
-  const verifyReal = await call(siteA.host, '/api/community/domain/verify', { method: 'POST', cookie: cookieA })
-  check('ein Name, der wirklich auf uns zeigt, scheitert NUR am Eigentums-Nachweis',
-    verifyReal.json?.status === 'pending_dns'
-    && (verifyReal.json?.error ?? '').includes('_pukalani-verify.')
-    && !(verifyReal.json?.error ?? '').includes('zeigt noch nicht auf uns'),
-    JSON.stringify(verifyReal.json?.error))
-  // Negativ: eine Domain, die es nicht gibt — dort muss die ZEIGE-Prüfung
-  // greifen (nicht nur der Nachweis).
-  await control.updateRow({
-    databaseId, tableId: COMMUNITIES, rowId: siteA.communityId,
-    data: { customDomain: REAL_MISSING, customDomainStatus: 'pending_dns' },
-  })
-  const verifyGone = await call(siteA.host, '/api/community/domain/verify', { method: 'POST', cookie: cookieA })
-  check('eine Domain, die es nie geben wird, bleibt bei `pending_dns`',
-    verifyGone.json?.status === 'pending_dns', JSON.stringify(verifyGone.json?.status))
+  if (!PUBLIC_DNS) {
+    skip('die DNS-Prüfung gegen echte öffentliche Records (beide Richtungen)',
+      'CUSTOM_DOMAIN_PUBLIC_DNS=0: dieser Lauf fragt keinen fremden Namens-Server (1.1.1.1) — von Hand ohne die Variable')
+  }
+  else {
+    // Positiv: ein Name, der WIRKLICH auf unsere Server-IP zeigt. Die
+    // Zeige-Prüfung muss ihn erkennen — sonst wäre der Fehlpfad oben nur ein
+    // Beweis dafür, dass die Abfrage gar nichts findet.
+    await control.updateRow({
+      databaseId, tableId: COMMUNITIES, rowId: siteA.communityId,
+      data: { customDomain: REAL_POINTING, customDomainStatus: 'pending_dns' },
+    })
+    const verifyReal = await call(siteA.host, '/api/community/domain/verify', { method: 'POST', cookie: cookieA })
+    check('ein Name, der wirklich auf uns zeigt, scheitert NUR am Eigentums-Nachweis',
+      verifyReal.json?.status === 'pending_dns'
+      && (verifyReal.json?.error ?? '').includes('_pukalani-verify.')
+      && !(verifyReal.json?.error ?? '').includes('zeigt noch nicht auf uns'),
+      JSON.stringify(verifyReal.json?.error))
+    // Negativ: eine Domain, die es nicht gibt — dort muss die ZEIGE-Prüfung
+    // greifen (nicht nur der Nachweis).
+    await control.updateRow({
+      databaseId, tableId: COMMUNITIES, rowId: siteA.communityId,
+      data: { customDomain: REAL_MISSING, customDomainStatus: 'pending_dns' },
+    })
+    const verifyGone = await call(siteA.host, '/api/community/domain/verify', { method: 'POST', cookie: cookieA })
+    check('eine Domain, die es nie geben wird, bleibt bei `pending_dns`',
+      verifyGone.json?.status === 'pending_dns', JSON.stringify(verifyGone.json?.status))
+  }
 
   console.log('\n6. Eindeutigkeit: eine FREMDE Community kann die Domain nicht nehmen')
   await control.updateRow({
     databaseId, tableId: COMMUNITIES, rowId: siteA.communityId,
     data: { customDomain: OWN_DOMAIN, customDomainStatus: 'pending_dns' },
   })
-  await setPlan(siteB.communityId, 'pro')
+  // B darf eine eigene Domain haben (Pro, Testphase vorbei, freigegeben) —
+  // sonst käme das 403 der Berechtigung VOR der Eindeutigkeit, und der
+  // Abschnitt prüfte nichts.
+  await setRow(siteB.communityId, {
+    plan: 'pro',
+    trialEndsAt: null,
+    customDomainApproved: true,
+    customDomainApprovedAt: new Date().toISOString(),
+  })
   check('Host B antwortet', !!(await waitForHost(siteB.host)), siteB.host)
   await new Promise(resolve => setTimeout(resolve, 31_000))
+
+  /**
+   * EIN BLOSSER EINTRAG BLOCKIERT NIEMANDEN (control-040, SEC-022): solange A
+   * den Nachweis nicht geführt hat (`pending_dns`), darf B dieselbe Domain
+   * ebenfalls eintragen — entschieden wird beim Nachweis, der erste gewinnt.
+   * Sonst könnte jeder eine fremde Domain durch bloßes Eintragen sperren.
+   */
+  const unprovenSame = await call(siteB.host, '/api/community/domain', {
+    method: 'PUT', cookie: cookieB, body: { domain: OWN_DOMAIN },
+  })
+  check('solange A nichts nachgewiesen hat, darf B dieselbe Domain eintragen (kein Sperren durch Eintragen)',
+    unprovenSame.status === 200 && unprovenSame.json?.status === 'pending_dns',
+    `Status ${unprovenSame.status} ${JSON.stringify(unprovenSame.json?.reason ?? unprovenSame.json?.status)}`)
+  const releaseB = await call(siteB.host, '/api/community/domain', { method: 'DELETE', cookie: cookieB })
+  check('… B gibt sie wieder ab', releaseB.status === 200 && releaseB.json?.status === 'none',
+    `Status ${releaseB.status} ${JSON.stringify(releaseB.json?.status)}`)
+
+  // Jetzt hat A den Nachweis geführt (`pending_platform` zählt als
+  // nachgewiesen, `customDomainHasProof`) — ab hier gehört die Domain A.
+  await control.updateRow({
+    databaseId, tableId: COMMUNITIES, rowId: siteA.communityId,
+    data: { customDomainStatus: 'pending_platform', customDomainVerifiedAt: new Date().toISOString() },
+  })
   const stealSame = await call(siteB.host, '/api/community/domain', {
     method: 'PUT', cookie: cookieB, body: { domain: OWN_DOMAIN },
   })
-  check('dieselbe Form wird abgewiesen (409 domain_taken)',
+  check('nach A\'s Nachweis wird dieselbe Form abgewiesen (409 domain_taken)',
     stealSame.status === 409 && stealSame.json?.reason === 'domain_taken',
     `Status ${stealSame.status} ${JSON.stringify(stealSame.json)}`)
   // UND das PAAR: `www.<domain>` löst auf dieselbe Zeile auf und darf deshalb
@@ -426,6 +544,8 @@ try {
   check('auch die www-Geschwister-Form wird abgewiesen',
     stealSibling.status === 409 && stealSibling.json?.reason === 'domain_taken',
     `Status ${stealSibling.status} ${JSON.stringify(stealSibling.json)}`)
+  const rowBAfter = await readRow(siteB.communityId)
+  check('… und B trägt danach KEINE Domain', !rowBAfter.customDomain, `customDomain=${rowBAfter.customDomain}`)
 
   console.log('\n7. Der Resolver: die aktive eigene Domain bedient die Community')
   // ABKÜRZUNG MIT ANSAGE (s. Kopf): `active` ist hier die EINGABE des
@@ -441,11 +561,13 @@ try {
     onOwn.status === 200, `Status ${onOwn.status} ${onOwn.text.slice(0, 120)}`)
 
   console.log('\n8. Die Umleitungen (Davids Entscheidung 2 + 4)')
-  const fromSub = await call(siteA.host, '/dashboard/community/domain?x=1')
+  // Eine öffentliche Seite — Verwaltungs-Seiten bleiben mit `write` auf der
+  // Pukalani-Adresse (s. u.).
+  const fromSub = await call(siteA.host, '/ueber-uns?x=1')
   check('die Subdomain leitet dauerhaft auf die eigene Domain um (301)',
     fromSub.status === 301, `Status ${fromSub.status}`)
   check('… mit Pfad UND Query',
-    fromSub.location === `https://${OWN_DOMAIN}/dashboard/community/domain?x=1`, fromSub.location)
+    fromSub.location === `https://${OWN_DOMAIN}/ueber-uns?x=1`, fromSub.location)
   check('… und mit `Cache-Control: no-store`, damit die Subdomain Rückfall bleibt',
     fromSub.cacheControl.includes('no-store'), fromSub.cacheControl)
 
@@ -456,9 +578,19 @@ try {
 
   // 308 STATT 301 FÜR SCHREIBENDE METHODEN: ein 301 ließe den Browser die
   // Methode auf GET wechseln, ein Formular-POST verlöre still seinen Rumpf.
-  const postSub = await call(siteA.host, '/api/auth/me', { method: 'POST' })
+  const postSub = await call(siteA.host, '/ueber-uns', { method: 'POST' })
   check('ein POST bekommt 308 und behält damit seine Methode',
     postSub.status === 308, `Status ${postSub.status}`)
+
+  if (scoped) {
+    const manageSub = await call(siteA.host, '/dashboard/community/domain?x=1')
+    check('Eintrittskarte `write`: eine Verwaltungs-Seite der Subdomain bleibt dort (keine Umleitung auf die eigene Domain)',
+      !(manageSub.location ?? '').includes(OWN_DOMAIN), `Status ${manageSub.status} → ${manageSub.location}`)
+    const manageOwn = await call(OWN_DOMAIN, '/dashboard/community/domain?x=1')
+    check('… und dieselbe Seite auf der eigenen Domain führt per 302 zur Pukalani-Adresse',
+      manageOwn.status === 302 && manageOwn.location === `https://${siteA.host}/dashboard/community/domain?x=1`,
+      `Status ${manageOwn.status} → ${manageOwn.location}`)
+  }
 
   console.log('\n9. Die Sperren gelten auf ALLEN Hosts der Community (M13)')
   await control.updateRow({
@@ -493,13 +625,24 @@ try {
    * anmelden. Das ist Cookie-Recht und nichts, was man wegprogrammieren
    * sollte — man muss es nur sagen.
    */
-  const manageOnSub = await call(siteA.host, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
-  check('auch eine API-Route der Subdomain zeigt auf die kanonische Adresse (308)',
-    manageOnSub.status === 308 && manageOnSub.location === `https://${OWN_DOMAIN}/api/community/domain`,
-    `Status ${manageOnSub.status} → ${manageOnSub.location}`)
+  if (scoped) {
+    // Mit `write` ist die Pukalani-Adresse die Adresse der Verwaltung: dieselbe
+    // API-Route antwortet dort selbst (gelesen, nicht gelöscht — Abschnitt 11
+    // gibt die Domain ab).
+    const manageOnSub = await call(siteA.host, '/api/community/domain', { cookie: cookieA })
+    check('Eintrittskarte `write`: die API-Route der Verwaltung antwortet auf der Subdomain selbst',
+      manageOnSub.status === 200 && manageOnSub.json?.domain === OWN_DOMAIN,
+      `Status ${manageOnSub.status} → ${manageOnSub.location} ${JSON.stringify(manageOnSub.json?.domain ?? null)}`)
+  }
+  else {
+    const manageOnSub = await call(siteA.host, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
+    check('auch eine API-Route der Subdomain zeigt auf die kanonische Adresse (308)',
+      manageOnSub.status === 308 && manageOnSub.location === `https://${OWN_DOMAIN}/api/community/domain`,
+      `Status ${manageOnSub.status} → ${manageOnSub.location}`)
+  }
 
   console.log('\n11. Abgeben: die Community ist wieder auf ihrer Subdomain zu Hause')
-  const removed = await call(OWN_DOMAIN, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
+  const removed = await call(manageHost(siteA, OWN_DOMAIN), '/api/community/domain', { method: 'DELETE', cookie: cookieA })
   check('Domain entfernt', removed.status === 200 && removed.json?.status === 'none',
     `Status ${removed.status} ${removed.text.slice(0, 200)}`)
   await new Promise(resolve => setTimeout(resolve, 31_000))
@@ -562,7 +705,7 @@ try {
   check('die freigeschaltete Domain bedient die Community (200)',
     fullLive.status === 200, `Status ${fullLive.status}`)
 
-  const removeFull = await call(FULL_DOMAIN, '/api/community/domain', { method: 'DELETE', cookie: cookieA })
+  const removeFull = await call(manageHost(siteA, FULL_DOMAIN), '/api/community/domain', { method: 'DELETE', cookie: cookieA })
   check('Abgeben räumt auch die Appwrite-Einträge ab',
     removeFull.status === 200
     && !(await appwritePlatforms()).platforms.some(p => p.hostname === FULL_DOMAIN || p.hostname === FULL_SIBLING),

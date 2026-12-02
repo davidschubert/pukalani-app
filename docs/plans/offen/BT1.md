@@ -29,23 +29,18 @@ Vorgabe der Spalte `plan` (auf Production gefahren am 2026-11-30),
 Symbol-Warnungen, Zeitbudget der Betreiber-App.
 Erledigt am 2026-11-30 (COMPLETE „BT1 (a) Silo-Domains"):
 `verify-silo-domain` und `verify-domain-settle` laufen nachts mit.
+Erledigt am 2026-12-01 (COMPLETE „BT1 (a) eigene Domain im Pool, zweiter
+Durchgang"): `verify-custom-domain` nachts, `verify-brand-sessions` zweimal.
 
-- **(a) Skripte, die noch von Hand laufen (5 von 87).** Seit dem 2026-11-30
-  laufen 82 von 87 von selbst (`docs/referenz/LIVE-BEWEISE.md`). Offen:
-  - `verify-custom-domain` braucht eine Betreiber-App im Trockenlauf mit
-    eigenem Namens-Server — das gibt es nachts seit dem 2026-11-30 — und misst
-    in Abschnitt 5 gegen echte öffentliche DNS-Einträge (Weiterleitung an
-    1.1.1.1, ein Fremddienst); die Freigabe durch den Betreiber (BE-014) kennt
-    das Skript noch nicht. Der nächste Schritt wäre, Abschnitt 5 auf der Bühne
-    mit `○ übersprungen` zu führen und die Freigabe nachzuziehen.
-    Bewusst von Hand bleiben vier mit Fremddiensten oder fremden Dateien
-    (`verify-brand-context`, `verify-ugc-translation`: bezahlte KI;
-    `verify-brand-tokens`: Werkzeug aus dem Netz; `verify-session-ip`:
-    Standort-Datenbank im Binärformat, die sich ohne neues Paket nicht als
-    Auszug schreiben lässt).
-  - `verify-brand-sessions` hat einen Zweig für einen Server OHNE gestellte
-    Antworten (vier Prüfungen „ohne Modell ⇒ 503"). Er ist nach dem Umbau
-    nicht gelaufen; die Bühne überspringt ihn mit Grund.
+- **(a) Skripte von Hand: erledigt am 2026-12-01** (COMPLETE „BT1 (a)
+  eigene Domain im Pool, zweiter Durchgang"). 83 von 87 laufen von selbst;
+  `verify-custom-domain` läuft nachts (Abschnitt 5, echte öffentliche DNS,
+  bleibt `○ übersprungen` und von Hand), `verify-brand-sessions` nachts in
+  zwei Durchgängen (mit und ohne Modell). Bewusst von Hand bleiben vier mit
+  Fremddiensten oder fremden Dateien (`verify-brand-context`,
+  `verify-ugc-translation`: bezahlte KI; `verify-brand-tokens`: Werkzeug aus
+  dem Netz; `verify-session-ip`: Standort-Datenbank im Binärformat, die sich
+  ohne neues Paket nicht als Auszug schreiben lässt).
 - **(b) Rollen-Tests: erledigt, der Bestand ist leer**
   (`support/routeRoleBacklog.ts`, vorher 85 Routen). Abgebaut am 2026-11-18:
   insights, brand und market (COMPLETE „N13"), `pages`, `apps/control` und die

@@ -101,8 +101,11 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    # Der nächtliche Lauf fährt auch die langen Beweise.
-    timeout-minutes: 60
+    # Der nächtliche Lauf fährt auch die langen Beweise. 75 statt 60 min seit
+    # BT1 a (2026-12-01): Nacht-Läufe brauchten 37–44 min, dazu kommen
+    # `verify-custom-domain` (~4 min) und der zweite Durchgang von
+    # `verify-brand-sessions` samt Neustart (~4 min).
+    timeout-minutes: 75
     env:
       PLATFORM_PORT: '3150'
       CONTROL_PORT: '3004'
@@ -211,7 +214,7 @@ jobs:
           --platform-port "$PLATFORM_PORT"
           --control-host "$CONTROL_HOST"
           --smtp-port "$SMTP_PORT"
-          ${{ env.LAUF == 'nacht' && '--einzel-port "$EINZEL_PORT" --branding-port "$BRANDING_PORT" --portfolio-port "$PORTFOLIO_PORT"' || '' }}
+          ${{ env.LAUF == 'nacht' && '--einzel-port "$EINZEL_PORT" --branding-port "$BRANDING_PORT" --portfolio-port "$PORTFOLIO_PORT" --pool-platforms' || '' }}
 
       # Beide Datenbanken NEBENEINANDER: verschiedene Projekte, dieselbe
       # Instanz. Die Protokolle wandern in Dateien und werden nacheinander
@@ -395,7 +398,9 @@ jobs:
           MARKET_DEV_STUB: '1'
           BRAND_SITE_FETCH_ALLOW_LOOPBACK: '1'
         run: |
-          (cd apps/branding && nohup pnpm exec nuxi dev --port "$BRANDING_PORT" > "$RUNNER_TEMP/branding.log" 2>&1 &)
+          # Eigene Prozessgruppe wie die Einzel-Instanz: nach den Browser-Tests
+          # startet der Schritt „ohne Modell" diesen Server neu (BT1 a).
+          (cd apps/branding && PID_FILE="$RUNNER_TEMP/branding.pid" setsid bash -c 'echo $$ > "$PID_FILE"; exec nohup pnpm exec nuxi dev --port "$BRANDING_PORT"' > "$RUNNER_TEMP/branding.log" 2>&1 &)
           ready() {
             curl -s -m 5 "http://localhost:$BRANDING_PORT/api/health" | tr -d ' \n' | grep -q '"ok":true.*"state":"ok"'
           }
@@ -497,6 +502,10 @@ jobs:
         # dann rot statt „übersprungen", wenn sie es nicht tut (PK1 E1c).
         env:
           EXPECT_SITE_CARD: ${{ env.LAUF == 'nacht' && 'write' || '' }}
+          # Nachts MUSS `verify-brand-sessions` hier die Hälfte MIT Modell
+          # zeigen (gestellte Antworten); die Hälfte ohne zeigt der zweite
+          # Durchgang nach den Browser-Tests (BT1 a).
+          BRAND_EXPECT_MODEL: ${{ env.LAUF == 'nacht' && 'stub' || '' }}
         run: node scripts/buehne/buehne.mjs run --lauf "$LAUF" --control-port "$CONTROL_PORT" ${EINZEL_READY:+--einzel-port "$EINZEL_PORT"} ${BRANDING_READY:+--branding-port "$BRANDING_PORT"} ${PORTFOLIO_READY:+--portfolio-port "$PORTFOLIO_PORT"}
 
       # Acht Test-Dateien prüfen die Trennung der Communities gegen eine
@@ -562,6 +571,51 @@ jobs:
           node --env-file=apps/control/.env packages/pages/scripts/seed-demo.mjs --single-tenant
           node scripts/buehne/buehne.mjs e2e --control-port "$CONTROL_PORT" ${PORTFOLIO_READY:+--portfolio-port "$PORTFOLIO_PORT"} ${BRANDING_READY:+--branding-port "$BRANDING_PORT"}
 
+      # DER ZWEITE DURCHGANG VON `verify-brand-sessions` (BT1 a, 2026-12-01):
+      # vier Wege des Markenberaters (Lesung, DNA-Vorschlag, Briefing,
+      # Entwürfe) haben zwei richtige Antworten — mit Modell den Lauf, ohne
+      # Modell eine ruhige 503. Ein Server zeigt nur eine davon. Darum hier
+      # branding.supply NEU starten, diesmal OHNE `BRAND_DEV_STUB_VISION`,
+      # `_DNA`, `_MARK`, `_IMAGE` (Urteil, Check, Markt-Bot und der Abruf
+      # eigener Probe-Seiten bleiben gestellt, kein KI-Schlüssel in der
+      # `.env`), und das Skript mit `BRAND_EXPECT_MODEL=none` fahren: die
+      # falsche Hälfte ist dann rot, nicht übersprungen. Nach den
+      # Browser-Tests, weil die den Server mit gestellten Antworten brauchen.
+      - name: branding.supply ohne Modell — verify-brand-sessions, zweiter Durchgang
+        if: env.LAUF == 'nacht' && env.BRANDING_READY == '1' && !cancelled()
+        env:
+          BRAND_DEV_STUB_CHECK: '1'
+          BRAND_DEV_STUB_REVIEW: '1'
+          MARKET_DEV_STUB: '1'
+          BRAND_SITE_FETCH_ALLOW_LOOPBACK: '1'
+          BRAND_EXPECT_MODEL: none
+        run: |
+          branding_pid=$(cat "$RUNNER_TEMP/branding.pid")
+          kill -TERM -- "-$branding_pid" 2>/dev/null || true
+          for i in $(seq 1 20); do
+            kill -0 -- "-$branding_pid" 2>/dev/null || break
+            sleep 0.5
+          done
+          kill -KILL -- "-$branding_pid" 2>/dev/null || true
+          echo "branding.supply mit gestellten Antworten beendet (Prozessgruppe $branding_pid)."
+          (cd apps/branding && PID_FILE="$RUNNER_TEMP/branding.pid" setsid bash -c 'echo $$ > "$PID_FILE"; exec nohup pnpm exec nuxi dev --port "$BRANDING_PORT"' > "$RUNNER_TEMP/branding-ohne-modell.log" 2>&1 &)
+          ready() {
+            curl -s -m 5 "http://localhost:$BRANDING_PORT/api/health" | tr -d ' \n' | grep -q '"ok":true.*"state":"ok"'
+          }
+          bereit=''
+          for i in $(seq 1 240); do
+            if ready; then bereit=1; echo "branding.supply (ohne Modell) bereit nach ${i}s."; break; fi
+            sleep 1
+          done
+          if [ -z "$bereit" ]; then
+            echo '::error::branding.supply (ohne Modell) ist nach 240s nicht bereit'
+            tail -n 60 "$RUNNER_TEMP/branding-ohne-modell.log" || true
+            exit 1
+          fi
+          code=$(curl -s -o /dev/null -m 180 -H 'accept: text/html' -w '%{http_code}' "http://localhost:$BRANDING_PORT/" || true)
+          echo "  vorgewärmt: / → $code"
+          node scripts/buehne/buehne.mjs run --only verify-brand-sessions --control-port "$CONTROL_PORT" --branding-port "$BRANDING_PORT"
+
       # Abbau mit Nachzählen: bleibt eine Zeile oder ein Konto der Bühne
       # übrig, endet der Schritt rot. Läuft auch nach einem roten Beweis.
       - name: Bühne abbauen und nachzählen
@@ -581,6 +635,7 @@ jobs:
           echo '── Platform-Server'; tail -n 60 "$RUNNER_TEMP/platform.log" || true
           if [ -f "$RUNNER_TEMP/einzel.log" ]; then echo '── Einzel-Instanz'; tail -n 60 "$RUNNER_TEMP/einzel.log" || true; fi
           if [ -f "$RUNNER_TEMP/branding.log" ]; then echo '── branding.supply'; tail -n 60 "$RUNNER_TEMP/branding.log" || true; fi
+          if [ -f "$RUNNER_TEMP/branding-ohne-modell.log" ]; then echo '── branding.supply (ohne Modell)'; tail -n 60 "$RUNNER_TEMP/branding-ohne-modell.log" || true; fi
           if [ -f "$RUNNER_TEMP/portfolio.log" ]; then echo '── Studio-Site'; tail -n 60 "$RUNNER_TEMP/portfolio.log" || true; fi
           docker compose --env-file ci/appwrite/ci.env --project-name appwrite-ci -f ci/appwrite/docker-compose.yml logs --tail 80 appwrite appwrite-worker mariadb || true
 

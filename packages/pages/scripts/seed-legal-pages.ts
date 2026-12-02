@@ -1,5 +1,5 @@
 /**
- * Rechtsseiten-Vorlagen einer SILO-INSTANZ anlegen (Impressum + Datenschutz).
+ * Rechtsseiten-Vorlagen einer SILO-INSTANZ anlegen (Impressum, Datenschutz, AGB, Widerruf).
  *
  * GILT FÜR JEDE Silo-Instanz mit dem Produkt `pages`, deren Betreiber
  * die Kunden-Vorlagen braucht. `portfolio`, wo es entstanden ist, nutzt seit

@@ -121,6 +121,29 @@ export default defineNuxtConfig({
     dirs: [join(currentDir, './app/stores')],
   },
 
+  // NUXT 4.7, zwei Schalter für ALLE Apps (Wächter:
+  // `packages/core/tests/nuxtExperimentalFlags.test.ts`).
+  //
+  // `staticRoutes`: der Server baut die Routen-Tabelle EINMAL statt je
+  // Anfrage. Bedingung: keine Seite entsteht zur Laufzeit — kein
+  // `router.addRoute/removeRoute/clearRoutes` (wirft dann, und der Typ
+  // verbietet es), keine `app/router.options`. Neue Seiten nur über Dateien oder
+  // den Hook `pages:extend`. Schaltet `early404` mit ein: ein Pfad, zu dem keine
+  // Seite passt, antwortet 404, ohne die App zu laden — eine Routen-Middleware
+  // sieht unbekannte Pfade also nicht mehr (heute leitet keine solche um;
+  // `community-removed.global.ts` zeigt auf einem unbekannten Pfad die
+  // 404-Seite statt des Hinweises). Eine Fang-alles-Seite an der Wurzel
+  // (`apps/help`) schaltet `early404` dort selbst ab.
+  //
+  // `ssrErrorBoundary`: `<NuxtErrorBoundary>` fängt auch beim Server-Rendern.
+  // Wirkt nur, wo eine Grenze steht — gesetzt über `CoreErrorBoundary`
+  // (`app/components/core/ErrorBoundary.vue`), nur um Bausteine, nie um
+  // ganze Seiten (dort fräße sie absichtliche 404).
+  experimental: {
+    staticRoutes: true,
+    ssrErrorBoundary: true,
+  },
+
   // Stabiles Fehler-Envelope für /api (server/error.ts) — externe API-Konsumenten.
   //
   // ACHTUNG (Audit-Befund B2, 2026-07-27): NICHT als `nitro: { errorHandler }`

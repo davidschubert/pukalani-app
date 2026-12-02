@@ -9,6 +9,8 @@
 Gebaut am 2026-11-17 (COMPLETE „N05"): Marken-Seiten laufen durch dieselbe
 Prüfung wie Artikel, die KI-Wege der Redaktion stehen in der Bremsen-Liste,
 der Kasten der Prüfregeln sagt an einem öffentlichen Artikel das Richtige.
+Abgeschlossen am 2026-12-01 (COMPLETE „KK1 (c), BP1 (b), IN1 (d), SV1 (d)"): die
+Kleinigkeiten (d).
 
 - **(a) KI-Prüfung als eigener Knopf — GEBAUT (2026-11-22), Klick offen.**
   Knopf „KI-Prüfung starten" im Editor; `POST`/`GET
@@ -35,9 +37,3 @@ der Kasten der Prüfregeln sagt an einem öffentlichen Artikel das Richtige.
   und Ranking deshalb jede veröffentlichte Marke einmal öffnen und speichern.
   Das Skript `seed-launch.mjs` schreibt Marken als Entwurf und prüft sie
   seit dem 2026-11-17 vorher mit denselben Regeln (COMPLETE „N08").
-- **(d) Kleinigkeiten.** Das Datum eines Hinweises ist der Kalendertag in
-  UTC. Ein Artikel, der eine heute geltende Regel verletzt (etwa vor Regel 7
-  veröffentlicht), lässt sich erst wieder speichern, wenn er sie erfüllt oder
-  zurückgezogen ist — vor dem ersten Veröffentlichen auf Production also
-  einmal alle Entwürfe durch „In die Redaktion geben" schicken. Die zwei
-  lesenden Marken-Routen haben noch keinen Rollen-Test (stehen im Bestand).

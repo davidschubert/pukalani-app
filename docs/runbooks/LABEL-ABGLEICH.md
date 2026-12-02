@@ -12,7 +12,8 @@ Regel: `.claude/rules/tenant-mitglieder.md`, Absatz SITE-LABEL.
 ## Was der Lauf tut
 
 - Liest alle `community_members`-Zeilen mit `status='removed'` des
-  Pool-Projekts (seitenweise, höchstens 1000 je Lauf).
+  Pool-Projekts (seitenweise, höchstens 1000 je Lauf, ab der Lesestelle des
+  letzten Laufs — siehe „Lesestellen").
 - Liest je Konto einmal die Labels.
 - Trägt das Konto das Community-Label (`<communityId>`) oder das
   Moderations-Label (`mod<communityId>`) dieser Community, fragt er frisch
@@ -27,7 +28,8 @@ Seit SI1 b (2026-11-17) zwei weitere Fälle:
 - **Stillgelegt, Umstellung gescheitert.** Beim Stilllegen einer Community
   setzt das Control Plane alle Mitgliedschaften auf `removed`. Scheitert das
   für eine Zeile, bleibt sie `active`, der Host antwortet 404, und beim Besuch
-  heilt nichts. Der Lauf liest solche Zeilen (höchstens 1000 je Lauf) und
+  heilt nichts. Der Lauf liest solche Zeilen (höchstens 1000 je Lauf, mit
+  Lesestelle) und
   behandelt sie wie entfernte: beide Labels weg. Die Zugangs-Frage davor
   prüft auch, ob die Community noch stillgelegt ist; ist sie wieder an, bleibt
   das Label. Die Zeile selbst bleibt `active` — die Platform-App liest das
@@ -40,8 +42,10 @@ Seit SI1 b (2026-11-17) zwei weitere Fälle:
 - **Herabgestuft.** Wird ein Mitglied aus dem Moderations-Team zu einer Rolle
   ohne Moderation herabgestuft, bleibt seine Zeile `active`, und das
   Moderations-Label fiel bisher erst beim nächsten Besuch. Der Lauf liest die
-  `active`-Zeilen mit einer Rolle ohne Moderation, die sich in den letzten
-  26 Stunden geändert haben (höchstens 1000 je Lauf, neueste zuerst). Trägt
+  `active`-Zeilen mit einer Rolle ohne Moderation, die sich seit dem letzten
+  vollen Lauf geändert haben, mindestens aber in den letzten 26 Stunden
+  (höchstens 1000 je Lauf, älteste zuerst). War die Platform-App drei Tage
+  aus, liest der nächste Lauf drei Tage nach. Trägt
   das Konto das Moderations-Label dieser Community, liest er die Rolle frisch
   nach und nimmt NUR das Moderations-Label. Das Mitglieds-Label bleibt.
   Welche Rollen moderieren, sagt dieselbe Regel wie beim Besuch
@@ -60,14 +64,44 @@ Seit SI1 b (2026-11-17) zwei weitere Fälle:
 - Er ändert keine Zeile im Control Plane.
 - Nach einer Herabstufung nimmt er nie das Mitglieds-Label.
 
+## Lesestellen (seit 2026-12-01)
+
+Jede der drei Listen hat eine Lesestelle; greift ein Deckel, macht der nächste
+Lauf dahinter weiter, nach dem Ende einer Liste beginnt er vorn.
+
+- **Wo sie liegen:** der SCHARFE Lauf ist eine Lauf-Sperre in `system_runs`
+  des Pool-Projekts (system-040, keine neue Tabelle): Zeile mit `scope`
+  `label-reconcile`, `subject` = Pool-Projekt-Id, im Feld `detail` die
+  Lesestellen (`removedAfter`, `disabledAfter`, `demotedSince`). Der nächste
+  Lauf liest sie aus der Vorgänger-Zeile und löscht diese danach — es steht
+  eine Zeile, während eines Laufs zwei. Die Sperre gilt zugleich über
+  Prozesse: läuft ein scharfer Lauf, antwortet ein zweiter mit leerem
+  Ergebnis und `community_label.reconcile_busy` (`where: lease`). Bleibt eine
+  Zeile ohne Abschluss stehen (Prozess abgestürzt), übernimmt der nächste
+  Lauf nach 30 Minuten.
+- **Der Probelauf** (`dry-run`, Ops-Route mit `dryRun: true`) schreibt
+  nichts, auch keine Lesestelle. Er führt eine eigene im Prozess und sucht
+  Herabstufungen nur in den letzten 26 Stunden — er kann also weniger zählen
+  als der scharfe Lauf danach.
+- **Zurücksetzen** (alles von vorn, 26-h-Fenster): die Zeile in `system_runs`
+  löschen (Konsole, Pool-Projekt, `scope` = `label-reconcile`). Das schadet
+  nicht, der Lauf ist wiederholbar.
+- **Ist `system_runs` nicht lesbar**, läuft der scharfe Lauf trotzdem, mit
+  Lesestelle im Prozess, und schreibt `community_label.reconcile_state_unavailable`
+  (mit `stage`: `acquire`, `start` oder `finish`).
+
 ## Bekannte Grenzen
 
-- Eine Herabstufung, die älter als 26 Stunden ist und in der Zeit keinen
-  einzigen Lauf sah (Platform-App so lange aus), findet der Lauf nicht. Dann
-  heilt weiter der nächste Besuch der Person.
-- Die zwei neuen Listen haben keinen Lesezeiger. Greift ihr Deckel, sieht der
-  Lauf dieselben ersten 1000 wieder; die Log-Zeile sagt es.
-- Der Lesezeiger der `removed`-Zeilen lebt nur im Prozess.
+- Bevor der erste Lauf mit Lesestelle lief, gilt das 26-h-Fenster: eine
+  Herabstufung, die schon davor älter war, heilt weiter der nächste Besuch.
+- Greift der Deckel der Herabstufungen, rückt die Lesestelle über einen
+  gescheiterten Entzug in dieser Seite hinweg; den holt dann der Besuch nach.
+  Liegen mehr als 1000 Änderungen in derselben Millisekunde, rückt die
+  Lesestelle eine Millisekunde weiter (`community_label.reconcile_demoted_same_instant`).
+- Wird eine stillgelegte Community wieder eingeschaltet, während ihr Block
+  angefangen ist, kann eine Zeile bis zur nächsten Runde der Liste warten.
+- Die Reihenfolge je Konto gilt nur innerhalb eines Prozesses; der Schreiber
+  liest nach und wiederholt, einen Entzug holt der nächste Lauf nach.
 
 ## Schalter
 
@@ -117,7 +151,10 @@ Entzug eine Zeile `community_label.reconcile_revoked` mit `userId` und
 `community_label.reconcile_truncated` im Log (bei den neuen Listen mit
 `list`). Scheitert das Lesen einer neuen Liste, steht
 `community_label.reconcile_read_failed` mit `list` im Log, `failed` zählt eins
-hoch, und der Rest läuft weiter.
+hoch, der Rest läuft weiter, und die Lesestelle dieser Liste bleibt stehen.
+Kann die Vorgänger-Zeile in `system_runs` nicht gelöscht werden, steht
+`community_label.reconcile_prune_failed` (eine kleine Zeile mehr, sonst
+nichts).
 
 `stale` > 0 im Probelauf heißt: so viele Entzüge würde `apply` machen. Ein
 zweiter Lauf nach `apply` sollte `stale: 0` zeigen.
@@ -135,7 +172,9 @@ der Platform-App, angemeldet mit Betreiber-Recht `system.manage`.
 - Antwort: dieselben Anzahlen wie im Log.
 
 Lokaler Beweis: Abschnitt 10 c in
-`packages/onboarding/scripts/verify-site-authz.mjs`.
+`packages/onboarding/scripts/verify-site-authz.mjs`. Ein ganzer Lauf mit
+stillgelegter Community, alter Herabstufung und Lesestellen lief am
+2026-12-01 gegen eine lokale Bühne (COMPLETE „SI1 (b) — Lesestellen").
 
 ## Der zweite Lauf (Betreiber-App, SI1 b)
 
@@ -173,6 +212,7 @@ entfernen. Bisher einmal gelaufen: 2026-11-24, `removed` 3 (COMPLETE
 
 ## Rückweg
 
-Schalter auf `off` und deployen. Der Lauf hat keinen Zustand außer einem
-Lese-Cursor im Prozess; es gibt nichts aufzuräumen. Entzogene Labels kommen
+Schalter auf `off` und deployen. Der Lauf hat keinen Zustand außer seinen
+Lesestellen (eine Zeile in `system_runs`, siehe oben); die darf stehen
+bleiben oder gelöscht werden. Entzogene Labels kommen
 über die normale Mitgliedschaft zurück (neue Einladung).

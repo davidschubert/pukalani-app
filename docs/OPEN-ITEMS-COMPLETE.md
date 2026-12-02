@@ -30,6 +30,239 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BT1 (a) eigene Domain im Pool, zweiter Durchgang — `verify-custom-domain` nachts, `verify-brand-sessions` mit und ohne Modell ✅ 2026-12-01
+
+Die zwei Beweis-Skripte, die von Hand liefen, ohne es zu müssen, laufen im
+Nacht-Lauf der Bühne mit. Damit laufen 83 von 87 Skripten von selbst; die
+vier übrigen bleiben bewusst von Hand (bezahlte KI, Werkzeug aus dem Netz,
+Standort-Datenbank). Einteilung `scripts/buehne/beweise.mjs`, Tabelle in
+`docs/referenz/LIVE-BEWEISE.md`.
+
+- **`verify-custom-domain`** (von `hand` nach `nacht`): das Skript kannte die
+  Sperren seit control-040 nicht und war darum rot (lokal 26/46, alles ab dem
+  Eintragen an `403 trial_not_included`). Neu: Abschnitt 2b/2c prüft der
+  Reihe nach Testphase (`trial_not_included`) und fehlende Freigabe
+  (`approval_required`), jeweils mit „nichts geschrieben"; danach setzt es
+  die Freigabe wie den Plan als Eingabe in die Zeile — und die Testphase auf
+  `null`, nicht auf ein vergangenes Datum: eine abgelaufene Testphase macht
+  der stündliche `trial-sweep` der Betreiber-App nur-lesend (beim lokalen
+  Lauf kam so mitten im Skript `plan_required`). Abschnitt 6 misst die
+  Eindeutigkeit nach der neuen Regel: ein bloßer Eintrag sperrt niemanden
+  (B darf dieselbe Domain eintragen und gibt sie wieder ab), erst nach dem
+  Nachweis von A gibt es `409 domain_taken` — für beide Formen.
+  Nachts läuft die Platform mit der Eintrittskarte `write` (PK1 E1c/E1b-2):
+  das Skript meldet sich darum je Host an (`createHostSessions`) und liest
+  den Modus an `/api/health` — mit `write` bleiben Verwaltung und `/api/**`
+  auf der Pukalani-Adresse (zwei Prüfungen dazu, Abgeben dort), sonst geht
+  alles auf die eigene Domain wie bisher. Die Umleitung mit Pfad und Query
+  misst es an einer öffentlichen Seite.
+  `CUSTOM_DOMAIN_PUBLIC_DNS=0` (aus der Einteilung, mit `DNS_STUB_PORT=5355`)
+  lässt den Namens-Stub nichts an 1.1.1.1 weiterreichen und führt Abschnitt 5
+  als `○ übersprungen`; von Hand ohne die Variable läuft er wie bisher.
+- **Pool-Schlüssel mit Web-Platform-Scopes, nur nachts**
+  (`scripts/ci/buehne-setup.mjs --pool-platforms`): Abschnitt 12 schaltet
+  eine eigene Domain bis `active` frei, und das trägt der Platform-Server mit
+  seinem eigenen Schlüssel ein. Am Pull Request bleibt der Schlüssel wie auf
+  Production (ohne Projects-API, F54).
+- **`verify-brand-sessions` zweimal:** der Zweig „ohne Modell ⇒ 503" (Lesung,
+  DNA-Vorschlag, Briefing, Entwürfe) war nicht kaputt, er lief nur nie. Nach
+  den Browser-Tests startet `buehne.yml` branding.supply neu, ohne
+  `BRAND_DEV_STUB_VISION`/`_DNA`/`_MARK`/`_IMAGE` (Urteil, Check, Markt-Bot und
+  Probe-Seiten bleiben gestellt), und fährt das Skript noch einmal. Neu im
+  Skript: `BRAND_EXPECT_MODEL` (`stub` | `none`) verlangt die Hälfte — die
+  falsche ist dann rot statt übersprungen, sonst sähen zwei Läufe gegen
+  einen falsch gestarteten Server beide grün aus.
+- Zeitgrenze des Bühnen-Jobs 60 → 75 min (Nacht-Läufe 37–44 min, dazu rund
+  8 min).
+
+Lokal bewiesen (Bühne `--suffix btoa`, Betreiber-App im Trockenlauf mit
+Namens-Server 127.0.0.1:5355): `verify-custom-domain` 44/51 mit
+`○ übersprungen` für Abschnitt 5 — die sieben roten alle in Abschnitt 12, weil
+der lokale Pool-Schlüssel keine Web-Platforms eintragen darf
+(`general_unauthorized_scope`, genau der Scope, den die CI jetzt nachts
+gibt); Abschnitt 5 von Hand gegen 1.1.1.1 grün. `verify-brand-sessions`
+gegen einen Server ohne Bild- und Text-Ersatz 346/0 mit
+`BRAND_EXPECT_MODEL=none` (alle vier „ohne Modell ⇒ 503"), vorher ohne
+Vorgabe 342/0. Der erste Nacht-Lauf auf dem Zweig (Run 46727820098) zeigte
+`verify-brand-sessions` im zweiten Durchgang 346/0, `verify-custom-domain`
+aber 17/51: überall 401 — das Cookie des Kontroll-Hosts gilt mit `write` auf
+keinem anderen Host. Lokal mit `NUXT_SITE_CARD_MODE=write` nachgestellt und
+behoben (47/53, rot nur Abschnitt 12 am lokalen Schlüssel); im Modus `off`
+44/51 mit demselben Rest.
+Bewiesen mit dem Nacht-Lauf auf dem Zweig (Run 46739925989, Eintrittskarte
+`write`): alle 77 Beweise grün in 50 min, darunter `verify-custom-domain`
+53/53 (Abschnitt 5 übersprungen, Abschnitt 12 bis `active`) und
+`verify-brand-sessions` 398/0 mit gestellten Antworten und 346/0 im zweiten
+Durchgang ohne Bild- und Text-Ersatz.
+
+**Gelernt:** Ein Beweis, der nur von Hand läuft, veraltet still — die Regel
+hinter dem Eintragen änderte sich zweimal (Testphase, Freigabe; Eindeutigkeit
+erst nach dem Nachweis), und das Skript prüfte weiter die alte. Und: zwei
+Läufe, die jeweils „die andere Hälfte übersprungen" melden dürfen, beweisen
+zusammen nichts, solange keiner von beiden sagen muss, welche Hälfte er zu
+sehen hat. Und: ein Skript, das lokal grün ist, sieht nachts eine andere
+Platform — der Modus der Eintrittskarte gehört lokal nachgestellt, bevor ein
+Skript in den Nacht-Lauf zieht.
+
+### SI1 (b) — Lesestellen: der Label-Abgleich findet alte Herabstufungen und liest hinter jedem Deckel weiter ✅ 2026-12-01
+
+**Was:** Die kleinen Grenzen des stündlichen Label-Abgleichs (Runbook
+`docs/runbooks/LABEL-ABGLEICH.md`), die nicht auf David warten.
+
+- **Alte Herabstufung.** Das Fenster war fest 26 Stunden: war die
+  Platform-App länger aus, fand der Lauf eine Herabstufung aus dieser Zeit
+  nie (das Moderations-Label fiel erst beim nächsten Besuch). Jetzt beginnt
+  das Fenster an der aufgehobenen Lesestelle `demotedSince`: ein voller Lauf
+  setzt sie auf das spätere von (benutzter Zeit, Laufbeginn − 26 h), ein
+  Deckel rückt sie auf die Zeit der letzten gelesenen Zeile, ein Lesefehler
+  lässt sie stehen (pur: `nextDemotedSince`). Die Liste liest dafür älteste
+  zuerst (`$updatedAt >=`, aufsteigend). Das Control Plane wird weiter nur
+  gelesen.
+- **Deckel ohne Lesestelle.** Die Liste „`active` in stillgelegten
+  Communities" gibt `next: { communityAfter, rowAfter }` zurück (Communities
+  nach `$id`, je 100 ein Block, im Block die Zeilen nach `$id`); kommt aus dem
+  angefangenen Block noch keine Zeile auf die Seite, beginnt der nächste Lauf
+  ihn von vorn (eine Zeilen-Id aus einem anderen Block ist kein
+  Vergleichswert — Test „Block genau am Deckel").
+- **Lesestelle der entfernten Zeilen nur im Prozess.** Bewertet als klein:
+  keine neue Tabelle nötig. Der scharfe Lauf ist jetzt eine Lauf-Sperre in
+  `system_runs` des Pool-Projekts (system-040, auf Production schon da:
+  `/api/health` der Platform meldet `schema.state: ok`), `detail` trägt die
+  drei Lesestellen, die Vorgänger-Zeile wird nach dem Lauf gelöscht (eine
+  Zeile bleibt). Nebenbei sperrt das über Prozesse. Der Probelauf schreibt
+  weiter nichts und führt seine Lesestelle im Prozess. Ohne lesbare Tabelle
+  läuft der scharfe Lauf wie vorher und meldet
+  `community_label.reconcile_state_unavailable`.
+- **Lesestellen als Vergleichswert, nicht `cursorAfter`.** Eine aufgehobene
+  Lesestelle kann auf eine inzwischen gelöschte Zeile zeigen (Konto-Löschung);
+  `Query.cursorAfter` scheiterte dann in jedem späteren Lauf. Darum `$id >`
+  mit `orderAsc('$id')` — lokal gegen Appwrite 2.7.4 geprüft, auch mit einer
+  Id, die es nicht gibt.
+- **Ganzer Lauf gegen die Bühne** (`pnpm buehne up --suffix si1b`,
+  Platform aus dem Worktree auf Port 3170, einmalige Probe, nicht
+  eingecheckt): Community B stillgelegt mit Zeilen auf `active`, der
+  Moderator von A per Zeile drei Tage zuvor auf `viewer` gesetzt
+  (`$updatedAt` mit dem Schlüssel gesetzt), Lesestelle vier Tage alt.
+  Probelauf: `disabledStale 2`, `demotedStale 0` (Gegenprobe: 26-h-Fenster
+  sieht die alte Herabstufung nicht), nichts geschrieben. Scharfer Lauf:
+  `revoked 3` — beide B-Konten ohne B-Labels, der Moderator nur ohne `modA`,
+  Mitglied A unberührt, Control-Plane-Zeilen weiter `active`, genau eine
+  Zeile in `system_runs` mit den Lesestellen. Zweiter Lauf: `revoked 0`,
+  `disabledCandidates 2`. `pnpm buehne down`: nichts übrig.
+
+**Nicht gebaut:** nichts aus diesem Teil. Der zweite Lauf
+(`disabled-member-sweep`) bleibt auf `dry-run`. Die Reihenfolge je Konto
+über Prozesse bleibt eine bekannte Grenze im Runbook.
+
+**Beweis:** `packages/onboarding/tests/labelReconcile.test.ts` (Lesestellen
+über einen „Neustart", Stillstand von drei Tagen mit Gegenprobe, Deckel der
+Herabstufungen, Lesefehler, eine Zeile bleibt, fremder Lauf sperrt,
+Tabelle fehlt, Probelauf schreibt nichts), `packages/control/tests/labelReconcileReader.test.ts`
+(Vergleich auf `$id`, gelöschte Lesestelle, Blöcke über 100 Communities).
+
+**Gelernt:** Eine Lesestelle, die einen Neustart überleben soll, darf nicht
+`Query.cursorAfter` sein — der braucht die Zeile noch. Und ein Fenster „die
+letzten N Stunden" ist nur so gut wie die Annahme, dass in N Stunden ein Lauf
+kam; die Lesestelle „bis hierher gesehen" braucht diese Annahme nicht.
+
+---
+
+### SE1 (e) — Umleitungs-Blöcke ohne Zugriffs-Log: Prüfer und Server ✅ 2026-11-30
+
+**Was:** Davids Entscheidung 2026-11-30: „Ja, abschalten". Auch Blöcke, die
+nur umleiten (Port 80 auf https, `www` auf den Apex, Umleitungs-Dateien
+einer Kundendomain), schreiben keine Zeile mehr ins globale Zugriffs-Log des
+Servers.
+
+- **Repo (Pull Request 653).** `ops/nginx-check.mjs` verlangt mit der Regel
+  `zugriffs-log` in JEDEM `server`-Block, der nicht an die App weiterreicht,
+  genau eine Zeile `access_log off` auf Ebene des Blocks — auch in den
+  Dateien unter `/etc/nginx/ploi/<site>/before|after/`. Ausnahme bleibt das
+  Betreiber-Log im App-Block von `admin.pukalani.app` (OPS-003). Die Vorlage
+  `ops/nginx/pool-kundendomain.conf.template` trägt die Zeile im
+  Port-80-Block; Regel: `.claude/rules/ops-server.md`.
+- **Server (Leitstand, `app-prod`, Ploi-Server 118713).** Per Ploi-Skript als
+  root in jedem `server`-Block ohne `proxy_pass` und ohne eigenes
+  `access_log` die Zeile `access_log off;` nach `server_name` eingefügt: 11
+  Dateien (Hauptdateien unter `sites-available` und Umleitungs-Dateien unter
+  `ploi/<site>/before/`), 17 Blöcke. Vorher gesichert, `nginx -t` ok, Reload
+  ok.
+- **Beweis:** danach meldete der Prüfer für alle 6 Sites `ergebnis=passt`
+  und für die Kundendomains 2/2.
+
+**Gelernt:** Eine Prüfregel, die nur auf Blöcke mit `proxy_pass` schaut,
+sieht die Umleitungs-Blöcke nicht — und die schreiben trotzdem Adresse und
+Anfragezeile jedes Aufrufs ins globale Log. Ein neuer Prüfer, der strenger
+ist als der Server, muss am selben Tag wie das Ausliefern eingespielt werden,
+sonst wird der tägliche Blick rot; die Arbeitsliste liefert der Prüfer selbst
+(`--namen`).
+
+---
+
+
+### KK1 (c), BP1 (b), IN1 (d), SV1 (d) — kleine Reste: halbes Ausblenden sichtbar, Protokoll-Zähler gemessen, Datei-Ablagen bewertet ✅ 2026-12-01
+
+**Was:** Die Teile aus vier Einzelheiten-Dateien, die nicht auf David warten.
+
+- **KK1 (c) — halb gescheitertes Ausblenden eines Termins.** Scheitert beim
+  Ausblenden zweimal der Entzug des Leserechts, steht ein `hidden`-Termin mit
+  Leserecht da; ein zweiter Aufruf von `hide` holt den Entzug nach (BE-017),
+  aber die Oberfläche erkannte den Zustand nicht. Jetzt nennt
+  `GET /api/events/moderation` diese Termine in `hideIncomplete` — gerechnet
+  auf dem Server, weil nur er die Schreibweisen von „veröffentlicht" der
+  Community kennt (`withoutPublishedRead`). Die Seite
+  `/dashboard/events-moderation` zeigt dort das Abzeichen „Nicht ganz
+  ausgeblendet" und im Menü „Ausblenden abschließen" (de + en). Test:
+  `packages/events/tests/event-state-integrity.test.ts` (nur `hidden` MIT
+  Leserecht landet in der Liste); der Rollen-Test der Route stand schon.
+- **BP1 (b) — Zähler des Protokolls nachgemessen.** Die täglichen Läufe von
+  `production-watch` (04:1x–04:4x UTC) vom 2026-11-17 bis 2026-12-01 gelesen:
+  15 Tage, alle sechs Apps, `Protokoll-Ausfälle` immer 0. Die Schwelle (rot ab
+  3 in 25 Stunden) bleibt; ein einzelner Ausfall fällt also auf, ohne dass ein
+  normaler Tag rot wird.
+- **IN1 (d) — erledigt ohne neuen Code.** Die zwei lesenden Marken-Routen
+  haben ihren Rollen-Test seit dem 2026-11-18
+  (`packages/insights/tests/route-roles-brands.test.ts`, BT1 b) — der Satz in
+  den Einzelheiten war veraltet. Das Datum eines Hinweises bleibt bewusst der
+  Kalendertag in UTC (eine Zone für alle Märkte). Der Handgriff „vor dem
+  ersten Veröffentlichen alle Entwürfe durch die Redaktion schicken" steht
+  beim Veröffentlichen selbst (OPEN-ITEMS „BI5").
+- **SV1 (d) — Anwesenheit und Datei-Ablagen bewertet.** Anwesenheit ist schon
+  in der Regel entschieden (`.claude/rules/tenant-isolation.md`: Appwrite
+  ändert sie im Namen des Kontos). Datei-Ablagen: jeder Bucket wird nur über
+  den Admin-Client beschrieben; die EINE Ausnahme sind Profilbilder —
+  `packages/core/server/api/storage/[bucket]/index.post.ts` gibt der Datei
+  `update`/`delete` für das eigene Konto, und die Lösch-Route sowie
+  `profile.put.ts` löschen mit dem Sitzungs-Client über genau dieses Recht.
+  Wirkung: ein Konto kann direkt bei Appwrite nur sein EIGENES Bild löschen,
+  umbenennen oder dessen Rechte ändern — keine fremden Daten. Das zu ändern
+  hieße einen anderen Eigentums-Beweis (etwa `prefs.avatarFileId`) und für
+  schon hochgeladene Bilder eine Migration auf Production; das ist Davids
+  Entscheidung und bleibt in SV1 (d) offen.
+
+**Nicht gebaut, mit Grund:** BP1 (d) — die eigene Spalte wartet nach Davids
+Entscheidung vom 2026-11-18, der Rest sind Beschreibungen bzw. gehört zu PK1.
+IN1 (c) — das Nachprüfen der veröffentlichten Marken ist ein Handgriff auf
+Production. SV1 (d) sonst — Alt-Tabellen löschen und Rückwege auf Production
+proben brauchen Davids Ja.
+
+### AL661 Alarm „gepackt" nach Nuxt 4.7 — der Blick prüfte einen Helfer unter 1 KB ✅ 2026-12-01
+
+**Was:** Der Tageslauf des Produktions-Wächters meldete am 2026-12-01 für
+sechs Hosts „gepackt: das Skript kommt ohne content-encoding an" (Issue
+#661), am Vortag grün. **Ursache:** seit Nuxt 4.7 (PR #659, Rolldown) ist
+das ERSTE `modulepreload` im HTML ein Laufzeit-Helfer von rund 940 Bytes.
+Nitro packt Dateien unter 1024 Bytes bewusst nicht (`compressPublicAssets`),
+und `scripts/ops/verify-delivery.mjs` nahm genau dieses erste Skript.
+Production war in Ordnung: jedes große Skript kam mit `content-encoding: br`
+an; `pukalani.app` blieb grün, weil Cloudflare davor auch kleine Dateien
+packt. **Fix:** `firstScriptPath()` nimmt das Einstiegs-Skript
+(`<script … src="/_nuxt/…">`), erst ohne dieses das erste `/_nuxt/….js`;
+Test mit dem echten Kopf aus Nuxt 4.7. **Gelernt:** ein Blick, der „das
+erste beliebige" Element prüft, hängt an der Reihenfolge, die ein Bundler
+frei wählt — die Probe muss ein Element nehmen, das die Regel sicher trifft
+(hier: groß genug zum Packen).
+
 ### I18N1 „Failed to load messages … read only property" im Server-Log — Upstream-Fix als pnpm-Patch ✅ 2026-12-01
 
 **Was:** Ein Prod-Build von `apps/platform` schrieb bei JEDER Server-Anfrage

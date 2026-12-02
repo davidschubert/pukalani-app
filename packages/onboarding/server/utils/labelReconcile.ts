@@ -1,5 +1,20 @@
 import { communityModeratorLabel } from '../../../core/shared/communityModeratorLabel'
-import { communityLabelsFor, type LabelReconcileReader, type MembershipList, type RemovedMembership } from '../../../control/shared/labelReconcile'
+import { RUN_LEASE_BUSY_CODE, parseRunLeaseDetail } from '../../../core/shared/runLease'
+import {
+  acquireRunLease,
+  appwriteRunLeaseStore,
+  finishRunLease,
+  touchRunLease,
+  type RunLeaseRow,
+  type RunLeaseStore,
+} from '../../../core/server/utils/runLease'
+import {
+  communityLabelsFor,
+  type DisabledListCursor,
+  type LabelReconcileReader,
+  type MembershipList,
+  type RemovedMembership,
+} from '../../../control/shared/labelReconcile'
 
 /**
  * DER STÜNDLICHE LABEL-ABGLEICH (SEC-024, seit 2026-11-13 — Davids
@@ -51,18 +66,39 @@ import { communityLabelsFor, type LabelReconcileReader, type MembershipList, typ
  *    (`revokeModerator` → `revokeCommunityModeratorLabel` → `mutateUserLabels`),
  *    nie das Zugehörigkeits-Label. Unmittelbar davor wird die Rolle FRISCH
  *    gelesen (wieder hochgestuft ⇒ nichts). Gezählt in `demotedStale`.
- *    BEKANNTE GRENZE: eine Herabstufung, die älter ist als das Fenster und in
- *    der Zeit keinen einzigen Lauf sah (Platform-App 26 h aus), findet der
- *    Abgleich nicht — dann heilt weiter der nächste Besuch der Person.
+ *    Seit 2026-12-01 beginnt das Fenster nicht mehr fest vor 26 h, sondern
+ *    an der aufgehobenen Lesestelle (siehe LESESTELLEN): war die Platform-App
+ *    drei Tage aus, liest der nächste Lauf drei Tage nach.
  *
  * WIEDERHOLBAR: der zweite Lauf findet dieselben Zeilen, aber keine
  * Labels mehr — also nichts.
  *
- * DECKEL: höchstens `MAX_CANDIDATES` Zeilen je Lauf, mit Log-Zeile, wenn er
- * greift. Weil `removed`-Zeilen nie verschwinden, würde ein fester Deckel die
- * Zeilen dahinter NIE erreichen — der Lauf merkt sich deshalb den Cursor und
- * macht beim nächsten Mal HINTER der letzten Zeile weiter (im Prozess; nach
- * einem Neustart beginnt er vorn).
+ * DECKEL: höchstens 1000 Zeilen je Liste und Lauf, mit Log-Zeile, wenn er
+ * greift. Weil die Zeilen nie verschwinden, würde ein fester Deckel die
+ * Zeilen dahinter NIE erreichen — jede Liste hat deshalb eine LESESTELLE.
+ *
+ * LESESTELLEN (seit 2026-12-01, SI1 b Rest) — `LabelReconcileState`:
+ *  - `removedAfter`: die letzte gelesene `removed`-Zeile (`$id`); `null` ⇒
+ *    vorn beginnen.
+ *  - `disabledAfter`: wo die Liste „`active` in stillgelegt" weiterliest.
+ *  - `demotedSince`: ab welcher Zeit nach Herabstufungen gesucht wird. Ein
+ *    VOLLER Lauf setzt sie auf das spätere von (benutzter Zeit, Laufbeginn −
+ *    26 h) — die letzten 26 h werden also jedes Mal wieder gelesen (ein
+ *    gescheiterter Entzug kommt so wieder dran), und weiter zurück reicht
+ *    das Fenster genau dann, wenn ein Lauf ausfiel. Greift der Deckel, rückt
+ *    sie auf die Zeit der letzten gelesenen Zeile; scheitert das Lesen, bleibt
+ *    sie stehen. Vor dem allerersten Lauf: Laufbeginn − 26 h.
+ * AUFGEHOBEN werden sie im Modus `apply` in `system_runs` des Pool-Projekts
+ * (system-040, schon da): jeder scharfe Lauf ist eine Lauf-Sperre
+ * (`label-reconcile`, Projekt), deren `detail` die Lesestellen trägt — der
+ * nächste Lauf liest sie aus der Vorgänger-Zeile und löscht die
+ * Vorgänger-Zeile danach (es bleiben eine, kurz zwei Zeilen; die jüngste
+ * bleibt immer stehen, so wie `runLease.ts` es verlangt). Nebenbei sperrt das
+ * prozessübergreifend. Der PROBELAUF (`dry-run`, auch die Ops-Route mit
+ * `dryRun: true`) schreibt nichts, auch keine Lesestelle: er führt seine
+ * eigene im Prozess. Ist `system_runs` nicht lesbar, läuft der scharfe Lauf
+ * trotzdem — mit der Lesestelle im Prozess und einer Fehlerzeile
+ * (`community_label.reconcile_state_unavailable`).
  *
  * KOSTEN je Lauf: die Seiten des Lesers (eine Abfrage je 100 Zeilen) plus ein
  * `users.get` je KONTO (nicht je Zeile: Zeilen werden je Konto gebündelt).
@@ -123,8 +159,8 @@ export interface LabelReconcileResult {
   failed: number
   /** Konto gelöscht, Wert ist kein Label, oder Zeile inzwischen wieder mit Zugang. */
   skipped: number
-  /** Ein Deckel hat gegriffen (Log-Zeile je Liste). Bei `removed` macht der
-   *  nächste Lauf dahinter weiter, die zwei `active`-Listen haben keinen Cursor. */
+  /** Ein Deckel hat gegriffen (Log-Zeile je Liste). Der nächste Lauf macht an
+   *  der Lesestelle dahinter weiter (Kopf, „LESESTELLEN"). */
   truncated: boolean
   /** SI1 b: gelesene `active`-Zeilen in stillgelegten Communities. Bleibt über
    *  0, solange die Zeilen im Control Plane nicht auf `removed` stehen — das
@@ -156,12 +192,73 @@ export interface LabelReconcileDeps {
   now?: () => number
 }
 
-/** Wo der nächste Lauf weiterliest (nur im Prozess, siehe Kopf). */
-let resumeCursor: string | null = null
+/** Die Lesestellen eines Laufs (Kopf, „LESESTELLEN"). */
+export interface LabelReconcileState {
+  removedAfter: string | null
+  disabledAfter: DisabledListCursor | null
+  demotedSince: string | null
+}
+
+export const EMPTY_LABEL_RECONCILE_STATE: LabelReconcileState = Object.freeze({
+  removedAfter: null,
+  disabledAfter: null,
+  demotedSince: null,
+})
+
+/** Die Lauf-Sperre, deren `detail` die Lesestellen trägt (Subjekt = Pool-Projekt). */
+export const LABEL_RECONCILE_LEASE_SCOPE = 'label-reconcile'
+
+/** Ab wann ein scharfer Lauf ohne Abschluss als abgebrochen gilt — der Takt ist
+ *  stündlich, ein Lauf dauert Sekunden; einen Herzschlag braucht er nicht. */
+export const LABEL_RECONCILE_STALL_MS = 30 * 60 * 1000
+
+/** Die Lesestellen des Probelaufs bzw. des scharfen Laufs ohne `system_runs` (nur im Prozess). */
+let memoryState: LabelReconcileState = EMPTY_LABEL_RECONCILE_STATE
 
 /** Nur für Tests. */
 export function __resetLabelReconcileCursor(): void {
-  resumeCursor = null
+  memoryState = EMPTY_LABEL_RECONCILE_STATE
+}
+
+const optionalString = (value: unknown): string | null => (typeof value === 'string' && value !== '' ? value : null)
+
+/** Aus dem `detail` einer Lauf-Zeile; Unbekanntes oder Kaputtes ⇒ vorn beginnen. */
+export function parseLabelReconcileState(raw: string | null | undefined): LabelReconcileState {
+  const detail = parseRunLeaseDetail(raw)
+  const state = typeof detail.state === 'object' && detail.state !== null ? detail.state as Record<string, unknown> : {}
+  const disabled = typeof state.disabledAfter === 'object' && state.disabledAfter !== null
+    ? state.disabledAfter as Record<string, unknown>
+    : null
+  const since = optionalString(state.demotedSince)
+  return {
+    removedAfter: optionalString(state.removedAfter),
+    disabledAfter: disabled
+      ? { communityAfter: optionalString(disabled.communityAfter), rowAfter: optionalString(disabled.rowAfter) }
+      : null,
+    demotedSince: since && Number.isFinite(Date.parse(since)) ? since : null,
+  }
+}
+
+/**
+ * Wo die Suche nach Herabstufungen im nächsten Lauf beginnt (Kopf,
+ * „LESESTELLEN") — pur, mit gestellter Uhr getestet.
+ */
+export function nextDemotedSince(input: {
+  used: string
+  windowStart: string
+  read: 'failed' | 'complete' | 'truncated'
+  resumeSince: string | null
+  previous: string | null
+}): string | null {
+  if (input.read === 'failed') return input.previous
+  if (input.read === 'truncated' && input.resumeSince) {
+    const resume = Date.parse(input.resumeSince)
+    // Lauter Zeilen derselben Millisekunde über dem Deckel: eine Millisekunde
+    // weiter, sonst läse jeder Lauf dieselbe Seite (Log-Zeile beim Aufrufer).
+    const used = Date.parse(input.used)
+    return new Date(resume > used ? resume : used + 1).toISOString()
+  }
+  return new Date(Math.max(Date.parse(input.used), Date.parse(input.windowStart))).toISOString()
 }
 
 /** Reentranz-Guard (Single-Instanz-Annahme, wie beim Zahlungs-Lauf). */
@@ -185,7 +282,13 @@ export async function reconcileCommunityLabels(
   mode: 'dry-run' | 'apply',
   deps: LabelReconcileDeps,
 ): Promise<LabelReconcileResult> {
-  const result: LabelReconcileResult = {
+  const { result, state, ran } = await reconcileCommunityLabelsFrom(mode, deps, memoryState)
+  if (ran) memoryState = state
+  return result
+}
+
+function emptyResult(mode: 'dry-run' | 'apply'): LabelReconcileResult {
+  return {
     mode,
     candidates: 0,
     stale: 0,
@@ -198,15 +301,27 @@ export async function reconcileCommunityLabels(
     demotedCandidates: 0,
     demotedStale: 0,
   }
+}
+
+/**
+ * EIN Lauf ab gegebenen Lesestellen; gibt die Lesestellen für den nächsten
+ * zurück. `ran: false` ⇒ es lief schon einer (nichts gelesen, nichts aufheben).
+ */
+export async function reconcileCommunityLabelsFrom(
+  mode: 'dry-run' | 'apply',
+  deps: LabelReconcileDeps,
+  from: LabelReconcileState,
+): Promise<{ result: LabelReconcileResult, state: LabelReconcileState, ran: boolean }> {
+  const result = emptyResult(mode)
   if (running) {
     logEvent('warn', 'community_label.reconcile_busy', { mode })
-    return result
+    return { result, state: from, ran: false }
   }
   running = true
   try {
     const limit = deps.maxCandidates ?? MAX_CANDIDATES
-    const page = await deps.reader.listRemoved(deps.runtimeProjectId, { limit, after: resumeCursor })
-    resumeCursor = page.nextCursor
+    const page = await deps.reader.listRemoved(deps.runtimeProjectId, { limit, after: from.removedAfter })
+    const state: LabelReconcileState = { ...from, removedAfter: page.nextCursor }
     result.candidates = page.rows.length
     if (page.nextCursor) {
       result.truncated = true
@@ -215,16 +330,32 @@ export async function reconcileCommunityLabels(
 
     // SI1 b: die zwei Fragen nach `active`-Zeilen. Scheitert eine, zählt das
     // als `failed` (der Takt meldet den Lauf als gescheitert) — die übrigen
-    // Fälle laufen trotzdem.
-    const disabled = await readList('disabled', result, () => deps.reader.listActiveInDisabled(
-      deps.runtimeProjectId, { limit: deps.maxDisabledCandidates ?? MAX_DISABLED_CANDIDATES },
+    // Fälle laufen trotzdem, und ihre Lesestelle bleibt stehen.
+    const disabledList = await readList('disabled', result, () => deps.reader.listActiveInDisabled(
+      deps.runtimeProjectId, { limit: deps.maxDisabledCandidates ?? MAX_DISABLED_CANDIDATES, after: from.disabledAfter },
     ))
+    const disabled = disabledList?.rows ?? []
+    if (disabledList) state.disabledAfter = disabledList.next
     result.disabledCandidates = disabled.length
+
     const now = deps.now?.() ?? Date.now()
-    const demoted = await readList('demoted', result, () => deps.reader.listDemoted(
+    const windowStart = new Date(now - DEMOTED_WINDOW_MS).toISOString()
+    const since = from.demotedSince ?? windowStart
+    const demotedList = await readList('demoted', result, () => deps.reader.listDemoted(
       deps.runtimeProjectId,
-      { limit: deps.maxDemotedCandidates ?? MAX_DEMOTED_CANDIDATES, since: new Date(now - DEMOTED_WINDOW_MS).toISOString() },
+      { limit: deps.maxDemotedCandidates ?? MAX_DEMOTED_CANDIDATES, since },
     ))
+    const demoted = demotedList?.rows ?? []
+    state.demotedSince = nextDemotedSince({
+      used: since,
+      windowStart,
+      read: !demotedList ? 'failed' : demotedList.truncated ? 'truncated' : 'complete',
+      resumeSince: demotedList?.resumeSince ?? null,
+      previous: from.demotedSince,
+    })
+    if (demotedList?.truncated && demotedList.resumeSince && Date.parse(demotedList.resumeSince) <= Date.parse(since)) {
+      logEvent('warn', 'community_label.reconcile_demoted_same_instant', { since })
+    }
     result.demotedCandidates = demoted.length
 
     // Je Konto EIN Lesen, egal in wie vielen Communities und Fällen es steht.
@@ -358,7 +489,7 @@ export async function reconcileCommunityLabels(
     // Ergebnis lesen kann.
     const deviation = result.stale > 0 || result.failed > 0 || result.truncated
     logEvent(deviation ? 'warn' : 'info', 'community_label.reconcile', { ...result })
-    return result
+    return { result, state, ran: true }
   }
   finally {
     running = false
@@ -369,23 +500,111 @@ export async function reconcileCommunityLabels(
  * Eine der zwei `active`-Listen lesen: Deckel ⇒ `truncated` + Log-Zeile,
  * Störung ⇒ `failed` + Log-Zeile und eine leere Liste (der Rest läuft weiter).
  */
-async function readList(
+async function readList<T extends MembershipList>(
   list: 'disabled' | 'demoted',
   result: LabelReconcileResult,
-  read: () => Promise<MembershipList>,
-): Promise<RemovedMembership[]> {
+  read: () => Promise<T>,
+): Promise<T | null> {
   try {
-    const { rows, truncated } = await read()
-    if (truncated) {
+    const value = await read()
+    if (value.truncated) {
       result.truncated = true
-      logEvent('warn', 'community_label.reconcile_truncated', { list, limit: rows.length })
+      logEvent('warn', 'community_label.reconcile_truncated', { list, limit: value.rows.length })
     }
-    return rows
+    return value
   }
-  catch {
+  catch (error) {
     result.failed++
-    logEvent('error', 'community_label.reconcile_read_failed', { list })
-    return []
+    logEvent('error', 'community_label.reconcile_read_failed', { list, message: errorMessage(error) })
+    return null
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return (error instanceof Error ? error.message : String(error)).slice(0, 200)
+}
+
+function isLeaseBusy(error: unknown): boolean {
+  return (error as { data?: { code?: unknown } } | null)?.data?.code === RUN_LEASE_BUSY_CODE
+}
+
+/**
+ * Der SCHARFE Lauf mit aufgehobenen Lesestellen (Kopf, „LESESTELLEN"):
+ * Sperre nehmen, Lesestellen aus der Vorgänger-Zeile, Lauf, Lesestellen in die
+ * eigene Zeile, Vorgänger-Zeile weg. Der Store ist einspritzbar (Tests).
+ */
+export async function reconcileWithStoredState(
+  deps: LabelReconcileDeps,
+  store: RunLeaseStore,
+): Promise<LabelReconcileResult> {
+  const mode = 'apply'
+  let lease: RunLeaseRow
+  let previous: RunLeaseRow | null
+  try {
+    ({ lease, previous } = await acquireRunLease(store, {
+      scope: LABEL_RECONCILE_LEASE_SCOPE,
+      subject: deps.runtimeProjectId,
+      stallMs: LABEL_RECONCILE_STALL_MS,
+      nowMs: deps.now?.(),
+    }))
+  }
+  catch (error) {
+    if (isLeaseBusy(error)) {
+      logEvent('warn', 'community_label.reconcile_busy', { mode, where: 'lease' })
+      return emptyResult(mode)
+    }
+    // Ohne aufhebbare Lesestelle läuft der Lauf trotzdem — wie vor 2026-12-01.
+    logEvent('error', 'community_label.reconcile_state_unavailable', { stage: 'acquire', message: errorMessage(error) })
+    return await reconcileCommunityLabels(mode, deps)
+  }
+
+  const from = parseLabelReconcileState(previous?.detail)
+  // Die Lesestellen sofort in die eigene Zeile: bricht der Prozess mitten im
+  // Lauf ab, übernimmt der nächste sie aus DIESER Zeile.
+  try {
+    await touchRunLease(store, lease, { detail: { state: from }, nowMs: deps.now?.() })
+  }
+  catch (error) {
+    logEvent('error', 'community_label.reconcile_state_unavailable', { stage: 'start', message: errorMessage(error) })
+  }
+
+  let outcome: { result: LabelReconcileResult, state: LabelReconcileState, ran: boolean }
+  try {
+    outcome = await reconcileCommunityLabelsFrom(mode, deps, from)
+  }
+  catch (error) {
+    await finishLease(store, lease, 'error', from, deps)
+    throw error
+  }
+  await finishLease(store, lease, outcome.result.failed > 0 ? 'partial' : 'done', outcome.ran ? outcome.state : from, deps)
+  if (previous) {
+    try {
+      await store.remove(previous.$id)
+    }
+    catch (error) {
+      // Schon weg (404) ist das Ziel; alles andere bleibt eine kleine Zeile mehr.
+      if ((error as { code?: unknown } | null)?.code !== 404) {
+        logEvent('warn', 'community_label.reconcile_prune_failed', { message: errorMessage(error) })
+      }
+    }
+  }
+  return outcome.result
+}
+
+async function finishLease(
+  store: RunLeaseStore,
+  lease: RunLeaseRow,
+  outcome: string,
+  state: LabelReconcileState,
+  deps: LabelReconcileDeps,
+): Promise<void> {
+  try {
+    await finishRunLease(store, lease, { outcome, detail: { state }, nowMs: deps.now?.() })
+  }
+  catch (error) {
+    // Die Zeile bleibt mit den Lesestellen vom Start stehen; nach
+    // LABEL_RECONCILE_STALL_MS übernimmt der nächste Lauf von dort.
+    logEvent('error', 'community_label.reconcile_state_unavailable', { stage: 'finish', message: errorMessage(error) })
   }
 }
 
@@ -416,8 +635,8 @@ export function labelReconcileMode(): LabelReconcileMode {
 export async function runLabelReconcile(mode: 'dry-run' | 'apply'): Promise<LabelReconcileResult | null> {
   const read = reader
   if (!read) return null
-  const { users } = createAdminClient()
-  return await reconcileCommunityLabels(mode, {
+  const { users, tablesDB } = createAdminClient()
+  const deps: LabelReconcileDeps = {
     reader: read,
     runtimeProjectId: useRuntimeConfig().public.appwriteProjectId,
     getUserLabels: async (userId) => {
@@ -431,5 +650,14 @@ export async function runLabelReconcile(mode: 'dry-run' | 'apply'): Promise<Labe
     },
     revoke: async (communityId, userId) => await revokeCommunityLabel(undefined, communityId, userId),
     revokeModerator: async (communityId, userId) => await revokeCommunityModeratorLabel(undefined, communityId, userId),
-  })
+  }
+  if (mode === 'dry-run') return await reconcileCommunityLabels(mode, deps)
+  return await reconcileWithStoredState(deps, appwriteRunLeaseStore({
+    tablesDB,
+    databaseId: useRuntimeConfig().public.appwriteDatabaseId,
+    tableId: LABEL_RECONCILE_RUNS_TABLE,
+  }))
 }
+
+/** system-040 — läuft auf jeder Instanz (Kopf, „LESESTELLEN"). */
+export const LABEL_RECONCILE_RUNS_TABLE = 'system_runs'
