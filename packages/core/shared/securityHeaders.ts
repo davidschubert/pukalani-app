@@ -52,15 +52,15 @@ export const HSTS_ZONE_APEX_HOST = 'pukalani.app'
  * DAUER DER ZONEN-ZUSAGE am Apex, in STUFEN (SE1 b, Davids Entscheidung
  * 2026-12-02: jede Stufe ein eigener Pull Request, die nächste nur mit Davids
  * Ja — der Wert lässt sich nicht schneller zurücknehmen, als er gilt):
- *   Stufe 1: 300        (5 Minuten) — seit 2026-12-02
- *   Stufe 2: 86400      (ein Tag)
- *   Stufe 3: 31536000   (ein Jahr)
+ *   Stufe 1: 300        (5 Minuten) — live 2026-12-02 (Build e74aaad1)
+ *   Stufe 2: 86400      (ein Tag) — AKTIV, Davids Ja vom 2026-12-02
+ *   Stufe 3: 31536000   (ein Jahr) — folgt nur mit Davids Ja
  * Bestandsaufnahme vor Stufe 1: `docs/plans/offen/SE1.md` (b). KEIN `preload`
  * in keiner Stufe. Zurück: `null` — der Apex sendet dann wieder
  * `HSTS_MAX_AGE_SECONDS` ohne Zusatz; Browser halten die alte Zusage bis zu
  * ihrem Ablauf.
  */
-export const HSTS_ZONE_MAX_AGE_SECONDS: number | null = 300
+export const HSTS_ZONE_MAX_AGE_SECONDS: number | null = 86400
 
 /**
  * Turnstile lädt sein Skript von hier (`TurnstileWidget.vue`, `SCRIPT_URL`).
