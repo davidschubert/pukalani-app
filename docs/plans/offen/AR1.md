@@ -74,9 +74,6 @@ in `.claude/rules/tests.md` beschrieben.
     `mariadb:10.11` frisch: 102 von 102). **Offen bleibt nur:** eine
     Schreib- und Leseprüfung mit Kommentar-Votes gegen eine Instanz mit
     10.11.20 — der E2E-Lauf schreibt und liest Kommentare, aber keine Votes.
-  - `node-appwrite` 32 (neue Hauptversion, heute 32.5.0 vom 2026-11-28;
-    ändert die Parameter-Reihenfolge von `functions.update`): eigener
-    Schritt, kein Nebenbei. Dependabot-PR 637 schlägt 32.4.0 vor.
   - **Redis und MariaDB außerhalb der CI (braucht Davids Ja).** Der
     CI-Verbund fährt seit dem 2026-11-20 Redis 7.4.12; die
     Entwicklungs-Instanz und Production stehen laut Compose-Vorlage bei
