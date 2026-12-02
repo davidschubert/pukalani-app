@@ -71,7 +71,9 @@ export const MIN_HSTS_SECONDS = 86400
  * Die Zonen-Zusage des Apex (SE1 b): `includeSubDomains` Pflicht, die Dauer
  * mindestens die der ersten Stufe (300 s). Die Untergrenze bleibt bei den
  * späteren Stufen (ein Tag, ein Jahr) stehen — eine Stufe ist so EINE Zeile in
- * `packages/core/shared/securityHeaders.ts`.
+ * `packages/core/shared/securityHeaders.ts`. Bewusst NICHT mitgehoben: nach
+ * dem Merge sendet Production noch einige Minuten die alte, kürzere Stufe; eine
+ * höhere Untergrenze machte den täglichen Blick in dieser Lücke rot.
  */
 export const ZONE_APEX_HSTS = { minSeconds: 300, includeSubDomains: true }
 const PLAIN_HSTS = { minSeconds: MIN_HSTS_SECONDS, includeSubDomains: false }

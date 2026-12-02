@@ -88,6 +88,11 @@ describe('scripts/ops/verify-security-headers.mjs — HSTS je Host (SE1 b)', () 
     expect(HSTS_ZONE_MAX_AGE_SECONDS!).toBeGreaterThanOrEqual(ZONE_APEX_HSTS.minSeconds)
   })
 
+  it('die Lücke nach dem Merge bleibt grün: die alte Stufe (300) und die neue (86400) bestehen am Apex', () => {
+    expect(classifyResponse('api', withHsts('max-age=300; includeSubDomains'), 'zone')).toEqual([])
+    expect(classifyResponse('api', withHsts('max-age=86400; includeSubDomains'), 'zone')).toEqual([])
+  })
+
   it('Apex ohne Zusatz, mit zu kurzer Dauer oder mit preload ist rot', () => {
     expect(classifyResponse('api', withHsts('max-age=31536000'), 'zone')).toEqual(['strict-transport-security ohne includeSubDomains'])
     expect(classifyResponse('api', withHsts('max-age=60; includeSubDomains'), 'zone')).toEqual(['strict-transport-security ohne gültige Dauer'])
