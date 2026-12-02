@@ -82,8 +82,8 @@ catalogs:
       specifier: ^3.0.5
       version: 3.0.5
     node-appwrite:
-      specifier: ^31.3.0
-      version: 31.3.0
+      specifier: ^32.4.0
+      version: 32.4.0
     nodemailer:
       specifier: ^10.6.1
       version: 10.6.1
@@ -227,7 +227,7 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -321,7 +321,7 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -442,7 +442,7 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -503,22 +503,22 @@ importers:
         version: 1.2.103
       '@nuxt/content':
         specifier: 'catalog:'
-        version: 3.17.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@valibot/to-json-schema@1.7.1(valibot@1.4.2(typescript@6.0.3)))(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.154.0)(rolldown@1.2.19)(rollup@4.68.9)(valibot@1.4.2(typescript@6.0.3))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+        version: 3.17.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@valibot/to-json-schema@1.7.1(valibot@1.4.2(typescript@6.0.3)))(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.2.19)(rollup@4.68.9)(valibot@1.4.2(typescript@6.0.3))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
       '@nuxt/image':
         specifier: 'catalog:'
-        version: 2.2.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.154.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
+        version: 2.2.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@nuxt/ui':
         specifier: 'catalog:'
-        version: 4.12.2(9fc30a73bf8fd3d5aaf01898dc2d388d)
+        version: 4.12.2(ca2c197a77957462d989bd787ce4d68c)
       '@nuxtjs/i18n':
         specifier: 'catalog:'
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       '@nuxtjs/mdc':
         specifier: 'catalog:'
-        version: 0.23.4(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.154.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
+        version: 0.23.4(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@pinia/nuxt':
         specifier: 'catalog:'
-        version: 1.0.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.154.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
+        version: 1.0.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@pukalani/admin':
         specifier: workspace:*
         version: link:../../packages/admin
@@ -557,13 +557,13 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
       nuxt:
         specifier: 'catalog:'
-        version: 4.7.0(27fbf61a5e4878a23a6b00d235b72877)
+        version: 4.7.0(903c603a5e0d9611eb766f59456d0fb9)
       pinia:
         specifier: 'catalog:'
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
@@ -612,19 +612,19 @@ importers:
         version: 1.2.2
       '@nuxt/content':
         specifier: 'catalog:'
-        version: 3.17.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@valibot/to-json-schema@1.7.1(valibot@1.4.2(typescript@6.0.3)))(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.2.19)(rollup@4.68.9)(valibot@1.4.2(typescript@6.0.3))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
+        version: 3.17.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@valibot/to-json-schema@1.7.1(valibot@1.4.2(typescript@6.0.3)))(confbox@0.3.2)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(magic-string@1.4.5)(magicast@0.5.5)(mlly@1.8.2)(oxc-parser@0.154.0)(rolldown@1.2.19)(rollup@4.68.9)(valibot@1.4.2(typescript@6.0.3))(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
       '@nuxt/image':
         specifier: 'catalog:'
-        version: 2.2.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
+        version: 2.2.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.154.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@nuxt/ui':
         specifier: 'catalog:'
-        version: 4.12.2(ca2c197a77957462d989bd787ce4d68c)
+        version: 4.12.2(9fc30a73bf8fd3d5aaf01898dc2d388d)
       '@nuxtjs/i18n':
         specifier: 'catalog:'
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       '@pinia/nuxt':
         specifier: 'catalog:'
-        version: 1.0.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
+        version: 1.0.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.154.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@pukalani/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -642,13 +642,13 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
       nuxt:
         specifier: 'catalog:'
-        version: 4.7.0(903c603a5e0d9611eb766f59456d0fb9)
+        version: 4.7.0(27fbf61a5e4878a23a6b00d235b72877)
       pinia:
         specifier: 'catalog:'
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
@@ -715,7 +715,7 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -803,7 +803,7 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -924,7 +924,7 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -1015,7 +1015,7 @@ importers:
         version: 6.1.0
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -1095,7 +1095,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
     devDependencies:
       '@nuxt/eslint-config':
         specifier: 'catalog:'
@@ -1129,7 +1129,7 @@ importers:
         version: 0.23.4(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.0)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.160.0)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.9)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1163,7 +1163,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1197,7 +1197,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       stripe:
         specifier: 'catalog:'
         version: 23.2.0(@types/node@24.19.4)
@@ -1262,7 +1262,7 @@ importers:
         version: 0.8.3
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nuxt:
         specifier: 'catalog:'
         version: 4.7.0(494bbde2be13d943b19da9e62713da73)
@@ -1314,7 +1314,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       pinia:
         specifier: 'catalog:'
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))
@@ -1351,7 +1351,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1409,7 +1409,7 @@ importers:
         version: 3.0.5
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nodemailer:
         specifier: 'catalog:'
         version: 10.6.1
@@ -1464,7 +1464,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1529,7 +1529,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1563,7 +1563,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1597,7 +1597,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nuxt:
         specifier: 'catalog:'
         version: 4.7.0(494bbde2be13d943b19da9e62713da73)
@@ -1634,7 +1634,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       nuxt:
         specifier: 'catalog:'
         version: 4.7.0(494bbde2be13d943b19da9e62713da73)
@@ -1699,7 +1699,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1733,7 +1733,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1767,7 +1767,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1804,7 +1804,7 @@ importers:
         version: 1.9.4
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1841,7 +1841,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1878,7 +1878,7 @@ importers:
         version: 3.35.1(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1)(@tiptap/suggestion@3.35.1(@floating-ui/dom@1.8.0)(@tiptap/core@3.35.1(@tiptap/pm@3.35.1))(@tiptap/pm@3.35.1))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1912,7 +1912,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1940,7 +1940,7 @@ importers:
     dependencies:
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
     devDependencies:
       '@nuxt/eslint-config':
         specifier: 'catalog:'
@@ -1999,7 +1999,7 @@ importers:
         version: 10.7.0(@nuxt/schema@4.7.0)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.46)(dotenv@17.4.2)(esbuild@0.28.2)(giget@3.3.0)(jiti@2.7.0)(pinia@4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3)))(rolldown@1.2.19)(rollup@4.68.9)(typescript@6.0.3)(vite@8.3.8(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       node-appwrite:
         specifier: 'catalog:'
-        version: 31.3.0
+        version: 32.4.0
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -7072,8 +7072,8 @@ packages:
   node-addon-api@7.1.1:
     resolution: {integrity: sha512-5m3bsyrjFWE1xf7nz7YXdN4udnVtXK6/Yfgn5qnahL6bCkf2yKt4k3nuTKAtT4r3IG8JNR2ncsIMdZuAzJjHQQ==}
 
-  node-appwrite@31.3.0:
-    resolution: {integrity: sha512-M0aI4k7+h/41LQCKnBQ5WtOqTrIqHLwWCkNckf4vVg12+mDUOTQ8MXojDLGf5Kcf8NUMhba3+WchAFAPhdpDjQ==}
+  node-appwrite@32.4.0:
+    resolution: {integrity: sha512-m+NeMSCpqE8Vfe6rBQvOnzL+X7aEahizG60I2TdKQK7jHzVIKnlhgOfSAW8z87/fi5qp/bks5GHC8kdpehsMjQ==}
     engines: {node: '>=20.0.0'}
 
   node-emoji@2.2.0:
@@ -17258,7 +17258,7 @@ snapshots:
   node-addon-api@7.1.1:
     optional: true
 
-  node-appwrite@31.3.0:
+  node-appwrite@32.4.0:
     dependencies:
       json-bigint: 1.0.0
       undici: 6.29.1

@@ -30,6 +30,27 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### N24 — `node-appwrite` 31.3.0 → 32.4.0 (AR1 e, Dependabot 637) ✅ 2026-12-02
+
+**Was.** Die neue Hauptversion des Server-SDK, als eigener Schritt (so in AR1
+vermerkt). Der Pull Request ersetzt Dependabot 637, weil CLAUDE.md, README,
+CONCEPT und der Katalog-Kommentar die Version nennen.
+
+**Geprüft.** Frist: 32.4.0 erschien am 2026-11-26 19:40 UTC, über drei Tage
+vor der Prüfung. Die Tarballs 31.3.0 und 32.4.0 gegeneinander: beide senden
+`X-Appwrite-Response-Format: 2.7.2` — keine Kopplung an einen neueren Server,
+`RESPONSE_FORMAT` in `packages/core/server/utils/appwriteHealth.ts` bleibt.
+`query`, `id`, `permission`, `role` unverändert; `tables-db` und `users` nur
+neue Enum-Importe und Kommentartext; in `models` nichts entfernt. Der einzige
+Bruch (32.0.0: Reihenfolge der Parameter von `functions.update`, dazu
+`providerSilentMode` in `functions.create`) trifft den Dienst `Functions`,
+den kein Code im Repo nutzt (`git grep` nach `Functions`, `Sites`, `Teams`,
+`Messaging` aus dem SDK: leer). Lockfile: nur `node-appwrite`, dazu
+vertauschte Peer-Hashes (`oxc-parser` 0.154/0.160 zwischen zwei Importern),
+keine neue Paketversion. `pnpm check:single-copy` grün. 32.5.0 (Frist
+abgelaufen) bringt nur den Dienst `analytics` und kommt mit dem nächsten
+Dependabot-Lauf.
+
 ### BT1 (a) eigene Domain im Pool, zweiter Durchgang — `verify-custom-domain` nachts, `verify-brand-sessions` mit und ohne Modell ✅ 2026-12-01
 
 Die zwei Beweis-Skripte, die von Hand liefen, ohne es zu müssen, laufen im
