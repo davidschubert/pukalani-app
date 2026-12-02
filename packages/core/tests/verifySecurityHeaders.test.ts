@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error — reines .mjs ohne Typen (Betriebs-Skript)
-import { HOSTS, MIN_HSTS_SECONDS, classifyResponse, headerValues, servedFromSharedCache } from '../../../scripts/ops/verify-security-headers.mjs'
-import { HSTS_MAX_AGE_SECONDS, baseSecurityHeaders } from '../shared/securityHeaders'
+import { HOSTS, MIN_HSTS_SECONDS, ZONE_APEX_HSTS, classifyResponse, headerValues, servedFromSharedCache } from '../../../scripts/ops/verify-security-headers.mjs'
+import { HSTS_MAX_AGE_SECONDS, HSTS_ZONE_APEX_HOST, HSTS_ZONE_MAX_AGE_SECONDS, baseSecurityHeaders } from '../shared/securityHeaders'
 
 /**
  * SEC-006 (2026-11-16): der tägliche Blick zählt die Schutz-Kopfzeilen an den
@@ -64,6 +64,40 @@ describe('scripts/ops/verify-security-headers.mjs — Bewertung einer Antwort', 
   it('die Permissions-Policy enthält Kommas — sie zählt trotzdem als EINE', () => {
     expect(headerValues(appHeaders()).get('permissions-policy')).toEqual(['camera=(), microphone=(), geolocation=()'])
     expect(classifyResponse('api', appHeaders())).toEqual([])
+  })
+})
+
+describe('scripts/ops/verify-security-headers.mjs — HSTS je Host (SE1 b)', () => {
+  /** Was die App für `host` setzt, als Roh-Liste. */
+  const forHost = (host: string) => (Object.entries(baseSecurityHeaders(host)) as Array<[string, string]>).flatMap(([name, value]) => [name, value])
+  const withHsts = (value: string) => appHeaders().map(entry => (entry.startsWith('max-age=') ? value : entry))
+
+  it('der Apex mit Zonen-Zusage besteht; jeder andere Host mit dem Jahr ohne Zusatz auch', () => {
+    expect(classifyResponse('api', forHost('pukalani.app'), 'zone')).toEqual([])
+    for (const host of ['www.pukalani.app', 'admin.pukalani.app', 'pukalani.studio']) expect(classifyResponse('api', forHost(host)), host).toEqual([])
+  })
+
+  it('genau EIN Host trägt die Zonen-Erwartung, und es ist der Apex der App', () => {
+    const zone = (HOSTS as Array<{ host: string, hsts?: string }>).filter(entry => entry.hsts === 'zone').map(entry => entry.host)
+    expect(zone).toEqual(['pukalani.app'])
+    expect(zone).toEqual([HSTS_ZONE_APEX_HOST])
+  })
+
+  it('die Untergrenze des Wächters liegt nie über der Dauer, die die App sendet', () => {
+    expect(HSTS_ZONE_MAX_AGE_SECONDS).not.toBeNull()
+    expect(HSTS_ZONE_MAX_AGE_SECONDS!).toBeGreaterThanOrEqual(ZONE_APEX_HSTS.minSeconds)
+  })
+
+  it('Apex ohne Zusatz, mit zu kurzer Dauer oder mit preload ist rot', () => {
+    expect(classifyResponse('api', withHsts('max-age=31536000'), 'zone')).toEqual(['strict-transport-security ohne includeSubDomains'])
+    expect(classifyResponse('api', withHsts('max-age=60; includeSubDomains'), 'zone')).toEqual(['strict-transport-security ohne gültige Dauer'])
+    expect(classifyResponse('api', withHsts('max-age=300; includeSubDomains; preload'), 'zone')).toEqual(['strict-transport-security mit preload'])
+  })
+
+  it('ein anderer Host mit Zusatz, mit der Dauer der Zonen-Stufe oder mit preload ist rot', () => {
+    expect(classifyResponse('api', withHsts('max-age=31536000; includeSubDomains'))).toEqual(['strict-transport-security mit includeSubDomains'])
+    expect(classifyResponse('api', withHsts('max-age=300'))).toEqual(['strict-transport-security ohne gültige Dauer'])
+    expect(classifyResponse('api', withHsts('max-age=31536000; preload'))).toEqual(['strict-transport-security mit preload'])
   })
 })
 
