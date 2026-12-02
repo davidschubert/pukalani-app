@@ -73,6 +73,7 @@ davor. Für Auswertungen ist das ohne Belang.
 | Läufe außer Haus | Storage Box, Ordner `backups/docker-apps/runs/` (dieselbe Box wie das Appwrite-Backup; Zugang und Schnappschüsse: Appwrite-Runbook § 3) |
 | Läufe auf dem Server | `~/backup/runs/` (14 Tage), Stand in `~/backup/state/last-run` |
 | Skript, Liste, öffentlicher Schlüssel | auf dem Server in `~/ops/`, Quelle `ops/` in diesem Repo |
+| Tor für den Wächter | `~/ops/docker-apps-gate.sh` (Quelle `ops/docker-apps-gate.sh`), aufgerufen nur über den festen Befehl in `~/.ssh/authorized_keys` (§ 6.5) |
 | Privater Schlüssel | nur in Davids Passwort-Managern — nicht auf dem Server, nicht auf der Box, nicht im Repo |
 | Compose-Ordner der Dienste | auf dem Server unter einem gemeinsamen Ordner (`APPS_DIR` in der crontab-Zeile), Namen wie in `ops/docker-apps.conf` |
 
@@ -266,8 +267,8 @@ Die Stand-Datei nennt bei einem gescheiterten Lauf den Schritt
 (`<dienst>-<art>`, `verschluesseln`, `abgleich`, `pruefung-box`,
 `aufbewahrung`). Ein gescheiterter Lauf lässt alle früheren liegen.
 
-**Noch offen:** diesen Stand liest bisher kein Wächter. Ein roter oder
-ausgebliebener Lauf fällt erst auf, wenn jemand nachsieht (OPEN-ITEMS „DS1").
+Diesen Stand liest täglich der Produktions-Wächter (§ 6.5): rot bei einem
+gescheiterten Lauf und wenn der Lauf dieser Nacht fehlt.
 
 ### 6.3 Aufbewahrung
 
@@ -285,6 +286,64 @@ Schnappschüsse der Box.
   für mindestens einen Dienst.
 - **Bewusst aufgeräumt** (deutlich weniger Daten als beim letzten Lauf): der
   Lauf verweigert das. Einmal von Hand mit `BACKUP_ACCEPT_SHRINK=1`.
+- **Tor geändert** (`ops/docker-apps-gate.sh`):
+  `pnpm --filter @pukalani/core exec vitest run tests/verifyBackupStatus.test.ts`,
+  dann von Hand auf den Server kopieren (§ 6.5, Schritt 1).
+
+### 6.5 Der Wächter (DS1 a)
+
+Der tägliche Produktions-Wächter (`.github/workflows/production-watch.yml`,
+Job `server`, 04:17 UTC) fragt das Tor auf dem Docker-Server nach dem Wort
+`backup-status` und bekommt EINE Zeile zurück — dieselbe Form wie auf dem
+Appwrite-Server, ausgewertet von `scripts/ops/verify-backup-status.mjs`. Rot
+wird der Blick, wenn der letzte Lauf gescheitert ist, wenn der letzte gute
+Lauf im täglichen Lauf älter als 6 Stunden ist (bei einem Start von Hand: 26),
+und wenn keine lesbare Zeile kommt. Der Befund landet im Issue
+`produktions-alarm` (Label `alarm:server`), mit Mail. Probealarm:
+`gh workflow run production-watch.yml -f backup_drill=true` (macht beide
+Backup-Blicke rot; der nächste Lauf ohne Haken räumt auf).
+
+Was der Wächter braucht, und was **einmal von Hand** eingerichtet wird (mit
+Davids Ja; kein neuer Schlüssel — es ist der vorhandene Wächter-Schlüssel, der
+hier nur dieses eine Wort lesen kann):
+
+1. **Tor auf den Server.** `ops/docker-apps-gate.sh` nach `~/ops/` kopieren,
+   ausführbar machen. Probe dort:
+   `~/ops/docker-apps-gate.sh backup-status` ⇒ eine Zeile
+   `backup ergebnis=ok schritt=fertig alter_stunden=… groesse_mb=… dateien=…`.
+2. **Wächter-Schlüssel mit festem Befehl.** Den ÖFFENTLICHEN Teil des
+   Wächter-Schlüssels (dieselbe Zeile wie in `authorized_keys` auf
+   appwrite-prod; Kennung in
+   [CI-SCHLUESSEL-TAUSCHEN.md](CI-SCHLUESSEL-TAUSCHEN.md), § 1) in
+   `~/.ssh/authorized_keys` des Docker-Servers eintragen, als EINE Zeile:
+   `command="/home/ploi/ops/docker-apps-gate.sh",restrict ssh-ed25519 AAAA… pukalani-ci-watch-…`.
+   Ploi kennt keine Optionen — nach jeder Schlüssel-Änderung im Panel die
+   Zeile zurücklesen. Probe vom Mac mit dem Wächter-Schlüssel: jedes andere
+   Wort endet mit `Abgelehnt: erlaubt ist backup-status.`
+3. **Zwei Secrets** in der GitHub-Umgebung `production-watch` (das Repo ist
+   öffentlich, deshalb stehen sie nicht im Workflow):
+   - `DOCKER_APPS_SERVER` — die Adresse des Docker-Servers,
+   - `DOCKER_APPS_HOSTKEY` — sein Host-Key OHNE Adresse, also
+     `ssh-ed25519 AAAA…` (vom Server: `cat /etc/ssh/ssh_host_ed25519_key.pub`,
+     ohne den Kommentar am Ende).
+
+   ```bash
+   gh secret set DOCKER_APPS_SERVER --env production-watch --repo davidschubert/pukalani-app
+   ```
+
+   ```bash
+   gh secret set DOCKER_APPS_HOSTKEY --env production-watch --repo davidschubert/pukalani-app
+   ```
+
+   Den Wert jeweils nur als Eingabe, nie in der Befehlszeile.
+4. **Probe:** `gh workflow run production-watch.yml`, im Job `server` zeigt
+   der Schritt „Backup des Docker-Servers gelaufen?" die Zeile und ✔. Danach
+   einmal `-f backup_drill=true` (Issue mit „(Probealarm)" im Titel) und
+   einen Lauf ohne Haken zum Aufräumen.
+
+Solange die beiden Secrets fehlen, ist der Schritt nur eine Warnung, kein
+Befund. Sind sie gesetzt, ist „kein lesbarer Stand" rot — fehlt dann das Tor
+oder die Zeile in `authorized_keys`, meldet der Wächter das am nächsten Tag.
 
 ## 7 · Die Übung
 

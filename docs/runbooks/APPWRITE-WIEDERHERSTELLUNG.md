@@ -330,6 +330,31 @@ Fingerabdruck des Schlüssels und ob die Storage Box erreichbar ist, und ändert
 nichts. Zurück zur vorigen Fassung: `mv ~/ops/appwrite-backup.sh.vorher
 ~/ops/appwrite-backup.sh`.
 
+**Das Hilfs-Image (BU1 e).** Backup und Wiederherstellung lesen und füllen
+die Volumes über EIN kleines Image mit fester Version, Tag und Digest
+(`DEFAULT_HELPER_IMAGE` in `ops/appwrite-backup.sh` und
+`ops/appwrite-restore.sh`; ein Test hält beide gleich). Fehlt es, lädt der
+Lauf es einmal VOR dem ersten Schreibschritt; geht das nicht (kein Netz,
+Registry weg), endet er rot im Schritt `hilfs-image` und schreibt nichts.
+
+- Wer auf dem Server Images aufräumt (`docker image prune -a`, Ploi-Aufräumen
+  o. ä.), lässt dieses Image STEHEN — sonst hängt der nächste Lauf am Netz.
+- Eine neue Version kommt NUR zusammen mit den Skripten: beide Zeilen im Repo
+  ändern, Attrappe, dann Skript kopieren und Image ziehen wie unten.
+
+Ausrollen (mit Davids Ja; nach jeder Änderung an der Zeile): erst die
+Skripte wie oben kopieren, dann auf dem Server das Image ziehen und die
+Vorschau lesen — sie nennt das Image mit `(vorhanden)`:
+
+```bash
+IMG="$(sed -n "s/^DEFAULT_HELPER_IMAGE='\(.*\)'$/\1/p" ops/appwrite-backup.sh)"
+ssh "$S" "docker pull $IMG && docker image inspect --format '{{.Id}}' $IMG"
+ssh "$S" 'APPWRITE_COMPOSE_DIR=/home/ploi/appwrite OFFSITE_TARGET=storagebox:backups/appwrite ~/ops/appwrite-backup.sh | grep Hilfs-Image'
+```
+
+Das alte `alpine` ohne Version darf danach weg, wenn kein anderer Container
+es nutzt (`docker ps -a --filter ancestor=alpine`).
+
 Ändert sich `ops/appwrite-cert-gate.sh`, gehört das Tor dazu
 (`docs/runbooks/CI-SCHLUESSEL-TAUSCHEN.md`, Abschnitt „Tor auf appwrite-prod“).
 

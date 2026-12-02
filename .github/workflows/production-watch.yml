@@ -78,6 +78,12 @@
 #      nur „nicht älter als 26 Stunden". Wer eine der beiden Uhrzeiten ändert,
 #      prüft diese Schwelle mit. Runbook:
 #      docs/runbooks/APPWRITE-WIEDERHERSTELLUNG.md, § 6.3.
+#      7 b (DS1 a, 2026-12-02): dasselbe für das Backup des Docker-Servers
+#      (03:15 UTC, ops/docker-apps-backup.sh) über dessen eigenes Tor
+#      (ops/docker-apps-gate.sh, Wort `backup-status`): dieselbe Zeile,
+#      dieselbe Schwelle, dieselbe Auswertung
+#      (scripts/ops/verify-backup-status.mjs). `backup_drill` macht beide
+#      rot. Runbook: docs/runbooks/DOCKER-APPS-WIEDERHERSTELLUNG.md, § 6.5.
 #
 #   8. DATENBANK-STAND (OPS-008, 2026-11-16), zwei Stufen. Zweimal ging neues
 #      Programm live, bevor seine Migration gelaufen war (BI2 K5 und K7), und
@@ -387,7 +393,7 @@ on:
         type: boolean
         default: false
       backup_drill:
-        description: 'PROBEALARM BACKUP: verlangt ein Backup, das es nicht geben kann (Alter unter 0 h) — Backup-Blick rot, prüft die Kette; nächster Lauf ohne Haken räumt auf'
+        description: 'PROBEALARM BACKUP: verlangt ein Backup, das es nicht geben kann (Alter unter 0 h) — beide Backup-Blicke (Appwrite, Docker-Server) rot, prüft die Kette; nächster Lauf ohne Haken räumt auf'
         type: boolean
         default: false
       signals_drill:
@@ -708,43 +714,49 @@ jobs:
 
       # Blick 7 (s. Kopf). Geschickt wird nur das WORT; was es ausgibt, steht
       # im Tor-Skript auf dem Server (ops/appwrite-cert-gate.sh) — eine Zeile
-      # aus Wörtern und Zahlen, kein Pfad, kein Dateiname. Die Zeile wird hier
-      # noch einmal gegen ihre feste Form geprüft, bevor sie ins (öffentliche)
-      # Protokoll kommt.
+      # aus Wörtern und Zahlen, kein Pfad, kein Dateiname. Die Auswertung
+      # (scripts/ops/verify-backup-status.mjs) prüft die Zeile gegen ihre feste
+      # Form, bevor sie ins (öffentliche) Protokoll kommt. Dieselbe Auswertung
+      # liest im nächsten Schritt den Stand des Docker-Servers.
       - name: Nächtliches Backup gelaufen?
         if: always()
         env:
           # Probealarm: eine Schwelle, die kein Backup erfüllen kann.
           MAX_AGE_HOURS: ${{ inputs.backup_drill && '-1' || (github.event_name == 'schedule' && '6' || '26') }}
+          PUKALANI_FINDINGS_FILE: ${{ runner.temp }}/befunde.txt
         run: |
           set -u
-          code=0
-          line="$(ssh appwrite-prod backup-status 2>/dev/null)" || code=$?
-          form='^backup ergebnis=(ok|fehler) schritt=[a-z-]{1,24} alter_stunden=([0-9]{1,6}|nie) groesse_mb=[0-9]{1,9} dateien=[0-9]{1,6}$'
-          # Genau EINE Zeile in genau dieser Form — sonst kommt nichts davon
-          # ins Protokoll.
-          if [ "$code" -ne 0 ] || [ "$(printf '%s\n' "$line" | wc -l)" -ne 1 ] || ! printf '%s\n' "$line" | grep -Eq "$form"; then
-            echo "::error::Kein lesbarer Backup-Stand vom Appwrite-Server (Tor: Exit $code). Runbook: docs/runbooks/APPWRITE-WIEDERHERSTELLUNG.md, § 6.3"
-            exit 1
+          line="$(ssh appwrite-prod backup-status 2>/dev/null)" || true
+          node scripts/ops/verify-backup-status.mjs --quelle appwrite --line "$line" --max-age "$MAX_AGE_HOURS"
+
+      # Blick 7 b (DS1 a, s. Kopf): das Backup des Docker-Servers (03:15 UTC).
+      # Derselbe Wächter-Schlüssel, auf dem Server nur mit festem Befehl
+      # (ops/docker-apps-gate.sh). Adresse und Host-Key stehen NICHT hier,
+      # sondern als Secret in der Umgebung `production-watch` — das Repo ist
+      # öffentlich. Solange sie fehlen, ist der Schritt eine Warnung, kein
+      # Befund (Einrichtung: docs/runbooks/DOCKER-APPS-WIEDERHERSTELLUNG.md,
+      # § 6.5); sind sie gesetzt, ist „nicht lesbar" rot.
+      - name: Backup des Docker-Servers gelaufen?
+        if: always()
+        env:
+          DOCKER_APPS_SERVER: ${{ secrets.DOCKER_APPS_SERVER }}
+          DOCKER_APPS_HOSTKEY: ${{ secrets.DOCKER_APPS_HOSTKEY }}
+          # Dieselbe Schwelle wie oben: der tägliche Lauf (04:17 UTC) verlangt
+          # den Lauf DIESER Nacht (03:15 UTC).
+          MAX_AGE_HOURS: ${{ inputs.backup_drill && '-1' || (github.event_name == 'schedule' && '6' || '26') }}
+          PUKALANI_FINDINGS_FILE: ${{ runner.temp }}/befunde.txt
+        run: |
+          set -u
+          if [ -z "$DOCKER_APPS_SERVER" ] || [ -z "$DOCKER_APPS_HOSTKEY" ]; then
+            echo "::warning::Secrets DOCKER_APPS_SERVER/DOCKER_APPS_HOSTKEY fehlen in der Umgebung production-watch — der Stand des Docker-Backups wird noch nicht gelesen (DOCKER-APPS-WIEDERHERSTELLUNG.md, § 6.5)."
+            exit 0
           fi
-          echo "$line"
-          result="$(printf '%s' "$line" | sed -E 's/.* ergebnis=([a-z]+) .*/\1/')"
-          step="$(printf '%s' "$line" | sed -E 's/.* schritt=([a-z-]+) .*/\1/')"
-          age="$(printf '%s' "$line" | sed -E 's/.* alter_stunden=([0-9]+|nie) .*/\1/')"
-          rot=0
-          if [ "$result" != "ok" ]; then
-            echo "::error::Der letzte Backup-Lauf ist GESCHEITERT (Schritt: $step). Frühere Läufe liegen unberührt. Runbook: docs/runbooks/APPWRITE-WIEDERHERSTELLUNG.md, § 6.3"
-            rot=1
-          fi
-          if [ "$age" = "nie" ]; then
-            echo "::error::Es gab noch NIE einen guten Backup-Lauf."
-            rot=1
-          elif [ "$age" -gt "$MAX_AGE_HOURS" ]; then
-            echo "::error::Der letzte gute Backup-Lauf ist $age h alt (erlaubt: $MAX_AGE_HOURS h). Lief der Zeitplan heute Nacht? Runbook: docs/runbooks/APPWRITE-WIEDERHERSTELLUNG.md, § 6.3"
-            rot=1
-          fi
-          [ "$rot" -eq 0 ] && echo "Backup in Ordnung: letzter guter Lauf vor $age h (erlaubt: $MAX_AGE_HOURS h)."
-          exit "$rot"
+          # Host-Key unter einem Alias, nicht unter der Adresse: so steht die
+          # Adresse in keiner Datei, die ein Schritt ausgeben könnte.
+          printf 'docker-apps %s\n' "$DOCKER_APPS_HOSTKEY" >> ~/.ssh/known_hosts
+          printf 'Host docker-apps\n  HostName %s\n  HostKeyAlias docker-apps\n  User ploi\n  BatchMode yes\n  ConnectTimeout 20\n  StrictHostKeyChecking yes\n' "$DOCKER_APPS_SERVER" >> ~/.ssh/config
+          line="$(ssh docker-apps backup-status 2>/dev/null)" || true
+          node scripts/ops/verify-backup-status.mjs --quelle docker-apps --line "$line" --max-age "$MAX_AGE_HOURS"
 
       # Blick 9 (s. Kopf). Das Skript ruft je App das feste Zähl-Skript auf
       # dem App-Server auf (`ops/app-watch-counts.mjs`, vom Deploy dorthin

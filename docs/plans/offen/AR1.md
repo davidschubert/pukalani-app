@@ -27,7 +27,7 @@ in `.claude/rules/tests.md` beschrieben.
     (`docs/runbooks/PRODUKTIONS-ALARM.md`, Klickliste); ein Blick dort
     genügt, Umbenennen ändert nichts am Alarm.
 - **(e) Abhängigkeiten: was nach den Update-Runden offen bleibt** (zuletzt
-  gemessen am 2026-11-30 gegen 15:30 UTC mit `pnpm audit`, dem Lockfile,
+  gemessen am 2026-12-02; davor 2026-11-30 gegen 15:30 UTC mit `pnpm audit`, dem Lockfile,
   `npm view` und Docker Hub; die Runden stehen in der
   [Erledigt-Liste](../../OPEN-ITEMS-COMPLETE.md), „N19" und „N23"). Keine
   der vier Stellen mit Hinweis ist eine direkte Abhängigkeit, und keine lässt
@@ -64,6 +64,29 @@ in `.claude/rules/tests.md` beschrieben.
     `@nuxt/fonts`, das ohne h3 2 auskommt, oder den Wechsel auf die
     h3-2-Linie mit Nuxt selbst. Gegenprobe beim nächsten Versuch: einen
     Dev-Server starten, nicht nur bauen.
+  - **Neu geprüft am 2026-12-02** (`npm view`, `pnpm why`, `pnpm audit`,
+    alles nur lesend): KEIN Hinweis hat sich gelöst, nichts davon ist ohne
+    fremde Hauptversion lösbar. `archiver` 8.0.0, `nitropack` 2.14.0,
+    `@nuxt/content` 3.17.0 (zod ^3.25.76), `js-beautify` 2.0.3 (glob ^13.0.6),
+    `@nuxt/ui` 4.13.1, `@nuxt/fonts` 1.2.2 (`devframe` ^1.4.0 → h3 ^2.0.8),
+    `fontless` 1.4.0 und Nuxt 4.7.1 sind unverändert die neuesten Ausgaben;
+    Nuxt 4.7.1 hängt weiter an h3 ^1.15.11 und `nitropack` ^2.14.0. Die
+    Nitro-3-Linie (h3 2) liegt als eigenes Paket `@nuxt/nitro-v3-server` bei
+    — ein Wechsel darauf wäre ein Umbau mit Davids Ja, kein Bump. Issue 568
+    bleibt offen (Meldung beim Hersteller: nuxt/fonts#994). Der Befund hat
+    sich nur in den Behoben-Ständen verschoben: `glob` ab 14.0.6 (vorher
+    14.0.2), `minimatch` ab 11.0.8, `esbuild` ab 0.28.1 — alle weiter nur
+    über die genannten Wege.
+  - **Gehoben am 2026-12-02 (nur Lockfile, keine neue Abhängigkeit):** der
+    Audit zeigte darüber hinaus neue Treffer, die per Bereich lösbar waren:
+    `cross-spawn` 7.0.6 → 7.1.2 (kritisch, nur Windows-Batch-Dateien, kommt
+    über `eslint`), `node-forge` 1.4.3 → 1.4.4, `ws` 8.22.2 → 8.23.1. Weg:
+    kurzer Override, `pnpm install`, Override zurück — im Lockfile bleibt die
+    neue Version, die Datei `pnpm-workspace.yaml` ist unverändert.
+    **Bewusst nicht gehoben:** `ws` 8.21.3 (`engine.io-client` ~8.21, nur der
+    Dev-Verbund von `@nuxt/content`), `terser` 5.51.4 und `pnpm update` mit
+    Namen (zieht ProseMirror/Tiptap mit — Editor-Risiko, 1 800 Zeilen
+    Lockfile), und `tar` (nur ab 8, `@mapbox/node-pre-gyp` verlangt ^7).
   - MariaDB 10.11.20 im CI-Verbund (Issue 373 geschlossen, der Punkt lebt
     hier): das Image gibt es seit dem 2026-11-28 08:36 UTC, der bewegliche
     Tag `mariadb:10.11` zeigt darauf (gleiche Prüfsumme), und der E2E-Lauf auf

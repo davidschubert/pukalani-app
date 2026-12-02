@@ -32,7 +32,9 @@
 # mit dem privaten Schlüssel, und ein Ausfall der Quelle (fehlende .env,
 # fremder Schlüssel, App-Server nicht erreichbar) lässt das Backup der
 # Datenbank vollständig auf der Box und endet rot im Schritt
-# „app-einstellungen" · das Zurückspielen packt das Bündel nicht aus.
+# „app-einstellungen" · das Zurückspielen packt das Bündel nicht aus · fehlt
+# das Hilfs-Image und ist die Registry nicht erreichbar (BU1 e), enden Backup
+# und Zurückspielen rot, bevor sie etwas schreiben.
 #
 # Exit: 0 alles bestanden · 1 mindestens eine Prüfung gescheitert
 set -euo pipefail
@@ -302,6 +304,23 @@ sleep 1
 expect "Eingebundene Datei außerhalb der Liste" 1 'steht aber nicht in BACKUP_CONFIG_FILES' backup BACKUP_CONFIG_FILES='.env docker-compose.yml' bash /ops/appwrite-backup.sh --run
 untouched "Eingebundene Datei"
 sleep 1
+# Hilfs-Image fehlt und die Registry ist nicht erreichbar (BU1 e): rot VOR dem
+# ersten Schreibschritt. Geprüft mit einer ANDEREN festen alpine-Version als
+# der im Skript — die eigene liegt hier schon (die Attrappe selbst nutzt
+# `alpine`, das kann dasselbe Image sein), die andere sicher nicht. Der Weg im
+# Skript ist derselbe. „Kein Netz" = die Registry zeigt auf 127.0.0.1.
+OFFLINE_IMAGE='alpine:3.23.8@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2'
+# dockerd liest /etc/hosts höchstens alle 5 s neu — daher die Pause.
+registry_off() { cp /etc/hosts /tmp/hosts.vorher; printf '127.0.0.1 registry-1.docker.io auth.docker.io index.docker.io\n' >> /etc/hosts; sleep 6; }
+registry_on() { cat /tmp/hosts.vorher > /etc/hosts; sleep 6; }
+docker image inspect "$OFFLINE_IMAGE" >/dev/null 2>&1 && bad "Das Image für die Probe ohne Netz liegt schon da"
+registry_off
+expect "Hilfs-Image fehlt, Registry nicht erreichbar" 1 'GESCHEITERT im Schritt „hilfs-image“' backup BACKUP_HELPER_IMAGE="$OFFLINE_IMAGE" bash /ops/appwrite-backup.sh --run
+registry_on
+grep -q 'lässt sich nicht laden' /tmp/out.txt && ok "Ohne Image: die Meldung nennt den Grund" || bad "Ohne Image: Meldung fehlt"
+grep -q '^last_step=hilfs-image$' "$BK/state/last-run" && ok "Ohne Image: Stand-Datei meldet den Schritt „hilfs-image“" || bad "Ohne Image: Schritt in der Stand-Datei falsch"
+untouched "Ohne Image"
+sleep 1
 # Ablage nicht erreichbar: der Lauf liegt lokal, die Box bleibt, Ergebnis rot.
 expect "Ablage außer Haus nicht erreichbar" 1 'Abgleich mit der Ablage außer Haus ist gescheitert' backup OFFSITE_TARGET='box.invalid:backups/appwrite' bash /ops/appwrite-backup.sh --run
 [ "$(runs_local)" = 2 ] && [ "$(runs_box)" = 1 ] && [ "$(tree_sum "$BOX/runs")" = "$before_box" ] && ok "Box nicht erreichbar: Lauf liegt lokal, Box unverändert" || bad "Box nicht erreichbar: lokal $(runs_local), Box $(runs_box)"
@@ -432,6 +451,10 @@ mkdir -p "$NEW" && echo x > "$NEW/x"
 expect "Zielordner nicht leer" 4 'ist nicht leer' restore "$RUN" --key "$KEYS/richtig.private.asc" --target "$NEW" --apply
 [ "$(ls -A "$NEW")" = x ] && ok "… und der Zielordner blieb, wie er war" || bad "Zielordner wurde verändert"
 rm -rf "$NEW"
+registry_off
+expect "Zurückspielen ohne Hilfs-Image und ohne Registry" 1 'lässt sich nicht laden' env RESTORE_HELPER_IMAGE="$OFFLINE_IMAGE" bash /ops/appwrite-restore.sh "$RUN" --key "$KEYS/richtig.private.asc" --target "$NEW" --apply
+registry_on
+[ ! -e "$NEW" ] && ok "… und der Zielordner wurde nicht angelegt" || bad "Zurückspielen ohne Image hat den Zielordner angelegt"
 [ -z "$(docker ps -aq)" ] && [ -z "$(docker volume ls -q)" ] && ok "Gegenproben haben nichts angelegt" || bad "Gegenproben haben etwas angelegt"
 
 expect "Zurückspielen" 0 '✔ Zurückgespielt' restore "$RUN" --key "$KEYS/richtig.private.asc" --target "$NEW" --apply --services "mariadb appwrite"

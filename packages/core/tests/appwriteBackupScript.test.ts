@@ -34,6 +34,7 @@ vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 })
 
 const REPO = join(__dirname, '..', '..', '..')
 const BACKUP = join(REPO, 'ops', 'appwrite-backup.sh')
+const RESTORE = join(REPO, 'ops', 'appwrite-restore.sh')
 const GATE = join(REPO, 'ops', 'appwrite-cert-gate.sh')
 const CONF = join(REPO, 'ops', 'appwrite-volumes.conf')
 const PUBKEY = join(REPO, 'ops', 'appwrite-backup.pub.asc')
@@ -74,6 +75,9 @@ function run(args: string[], env: Record<string, string> = {}) {
 
 const runs = (root: string) => (existsSync(join(root, 'runs')) ? readdirSync(join(root, 'runs')).sort() : [])
 const state = () => Object.fromEntries(readFileSync(join(backupDir, 'state', 'last-run'), 'utf8').trim().split('\n').map(l => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]))
+const stubLines = (name: string) => (existsSync(join(stubDir, name)) ? readFileSync(join(stubDir, name), 'utf8').trim().split('\n').filter(Boolean) : [])
+/** Das feste Hilfs-Image aus einem Skript (BU1 e). */
+const helperImageOf = (file: string) => readFileSync(file, 'utf8').match(/^DEFAULT_HELPER_IMAGE='([^']+)'$/m)?.[1]
 const rsyncCalls = () => (existsSync(join(stubDir, 'rsync.log')) ? readFileSync(join(stubDir, 'rsync.log'), 'utf8') : '')
 /** Zeitstempel eines Laufs vor `days` Tagen, in der Form des Skripts. */
 const stampDaysAgo = (days: number) => `${new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10)}-033000`
@@ -151,7 +155,14 @@ beforeEach(() => {
     '        esac ;;',
     '    esac ;;',
     '  "volume inspect") [ -d "$STUB_DIR/volumes/$3" ] ;;',
-    '  "run --rm") name="${4%%:*}"; tar czf - -C "$STUB_DIR/volumes/$name" . ;;',
+    '  "run --rm") name="${4%%:*}"; echo "$5" >> "$STUB_DIR/run-images.log"; tar czf - -C "$STUB_DIR/volumes/$name" . ;;',
+    // Hilfs-Image (BU1 e): `image-missing` = nicht auf dem Rechner,
+    // `pull-fail` = kein Netz zur Registry.
+    '  "image inspect") [ ! -f "$STUB_DIR/image-missing" ] ;;',
+    '  "pull --quiet")',
+    '    echo "$3" >> "$STUB_DIR/pull.log"',
+    '    if [ -f "$STUB_DIR/pull-fail" ]; then echo "Error response from daemon: lookup registry-1.docker.io: no such host" >&2; exit 1; fi',
+    '    rm -f "$STUB_DIR/image-missing" ;;',
     '  *) echo "docker-Stellvertreter kennt das nicht: $*" >&2; exit 97 ;;',
     'esac',
   ].join('\n'))
@@ -352,6 +363,20 @@ describe('ops/appwrite-backup.sh — ein Fehler gleicht nichts ab und lässt Fr�
     expectUntouched('vorpruefung')
   })
 
+  it('Hilfs-Image fehlt und lässt sich nicht laden (kein Netz): rot vor dem ersten Schreibschritt', () => {
+    rmSync(join(stubDir, 'run-images.log'), { force: true }) // der gute Lauf aus beforeEach
+    writeFileSync(join(stubDir, 'image-missing'), '')
+    writeFileSync(join(stubDir, 'pull-fail'), '')
+    const { code, out } = run(['--run'])
+    expect(code).toBe(1)
+    expect(out).toContain('lässt sich nicht laden')
+    expect(out).toContain('GESCHEITERT im Schritt „hilfs-image“')
+    // Genau EIN Ladeversuch, kein docker run, kein Arbeitsordner, kein .partial.
+    expect(stubLines('pull.log')).toHaveLength(1)
+    expect(stubLines('run-images.log')).toEqual([])
+    expectUntouched('hilfs-image')
+  })
+
   it('Datenbank läuft nicht', () => {
     writeFileSync(join(stubDir, 'db-down'), '')
     expect(run(['--run']).code).toBe(1)
@@ -407,6 +432,33 @@ const DB_FILES = [
 ]
 const meta = (root: string, stamp: string) => readFileSync(join(root, 'runs', stamp, 'backup.meta'), 'utf8')
 const source = () => join(dir, 'bin', 'quelle')
+
+describe('ops/appwrite-backup.sh — Hilfs-Image (BU1 e)', () => {
+  it('jeder docker run nimmt das feste Image, und ein vorhandenes wird nicht geladen', () => {
+    expect(run(['--run']).code).toBe(0)
+    const used = stubLines('run-images.log')
+    expect(used.length).toBeGreaterThan(0)
+    expect(new Set(used)).toEqual(new Set([helperImageOf(BACKUP)]))
+    expect(stubLines('pull.log')).toEqual([])
+  })
+
+  it('fehlt es, lädt der Lauf es einmal und läuft durch', () => {
+    writeFileSync(join(stubDir, 'image-missing'), '')
+    const { code, out } = run(['--run'])
+    expect(code).toBe(0)
+    expect(out).toContain('Hilfs-Image geladen')
+    expect(stubLines('pull.log')).toEqual([helperImageOf(BACKUP)])
+  })
+
+  it('die Vorschau nennt ein fehlendes Image und lädt nichts', () => {
+    writeFileSync(join(stubDir, 'image-missing'), '')
+    const { code, out } = run([])
+    expect(code).toBe(0)
+    expect(out).toContain('FEHLT')
+    expect(stubLines('pull.log')).toEqual([])
+    expect(existsSync(backupDir)).toBe(false)
+  })
+})
 
 describe('ops/appwrite-backup.sh — App-Einstellungen', () => {
   it('nicht eingerichtet: kein Bündel, app_env=aus, Vorschau sagt es', () => {
@@ -710,6 +762,15 @@ describe('Backup — eine Liste, ein Schlüssel', () => {
     const fingerprint = createHash('sha1').update(Buffer.from([0x99, length >> 8, length & 0xFF])).update(body).digest('hex').toUpperCase()
     const script = readFileSync(BACKUP, 'utf8')
     expect(script).toContain(`DEFAULT_FINGERPRINT='${fingerprint}'`)
+  })
+
+  it('Backup und Wiederherstellung nutzen dasselbe Hilfs-Image, mit Tag UND Digest', () => {
+    const image = helperImageOf(BACKUP)
+    expect(image).toMatch(/^alpine:3\.\d+\.\d+@sha256:[0-9a-f]{64}$/)
+    expect(helperImageOf(RESTORE)).toBe(image)
+    for (const file of [BACKUP, RESTORE]) {
+      expect(readFileSync(file, 'utf8')).toMatch(/HELPER_IMAGE:-\$DEFAULT_HELPER_IMAGE\}/)
+    }
   })
 
   it('der Wächter fragt das Tor nur mit Wörtern, die es kennt', () => {

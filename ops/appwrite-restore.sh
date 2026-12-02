@@ -66,7 +66,11 @@ done
 [ -n "$RUN" ] && [ -n "$KEY" ] && [ -n "$TARGET" ] || usage
 case "$SERVICES" in *[!a-z0-9\ -]*) echo "--services: nur Dienstnamen, durch Leerzeichen getrennt." >&2; exit 2 ;; esac
 
-HELPER_IMAGE="${RESTORE_HELPER_IMAGE:-alpine}"
+# Das Hilfs-Image, das die Volumes füllt (BU1 e): dasselbe wie
+# DEFAULT_HELPER_IMAGE in appwrite-backup.sh, Tag UND Digest (ein Test hält
+# beide gleich). Neue Version nur zusammen mit beiden Skripten.
+DEFAULT_HELPER_IMAGE='alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf'
+HELPER_IMAGE="${RESTORE_HELPER_IMAGE:-$DEFAULT_HELPER_IMAGE}"
 WAIT_DB="${RESTORE_WAIT_DB:-180}"
 WAIT_UP="${RESTORE_WAIT_UP:-600}"
 # Tabellen, in die Appwrite laufend schreibt (samt ihrer Rechte-Tabellen).
@@ -168,11 +172,26 @@ echo "Einstellungen:   $(meta config_files)"
 echo "Prüfsummen:      stimmen"
 echo "Schlüssel:       passt ($want)"
 echo "Ziel:            $TARGET (Compose-Projekt „$PROJECT“), Rechner ohne Appwrite"
+if docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1; then
+  echo "Hilfs-Image:     $HELPER_IMAGE (vorhanden)"
+else
+  echo "Hilfs-Image:     $HELPER_IMAGE (fehlt — --apply lädt es einmal, vor dem ersten Schreibschritt)"
+fi
 [ -z "$SERVICES" ] || echo "Start am Ende:   nur $SERVICES"
 echo
 if [ "$APPLY" != 1 ]; then
   echo "Vorschau — nichts geändert. Zurückspielen: dieselbe Zeile mit --apply"
   exit 0
+fi
+
+# Hilfs-Image VOR dem ersten Schreibschritt laden — ohne es bliebe der Rechner
+# beim Füllen der Volumes halb zurückgespielt liegen.
+if ! docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1; then
+  log "Hilfs-Image $HELPER_IMAGE fehlt — wird einmal geladen"
+  docker pull --quiet "$HELPER_IMAGE" </dev/null >/dev/null \
+    || die "Das Hilfs-Image $HELPER_IMAGE fehlt und lässt sich nicht laden (Netz oder Registry). Nichts geändert."
+  docker image inspect "$HELPER_IMAGE" >/dev/null 2>&1 \
+    || die "Das Hilfs-Image $HELPER_IMAGE ist nach dem Laden nicht da. Nichts geändert."
 fi
 
 # ── Zurückspielen ───────────────────────────────────────────────────────────

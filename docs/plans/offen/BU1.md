@@ -38,13 +38,16 @@
   nachgemessen: der nächtliche Zeitplan steht als erwarteter Eintrag in
   `ops/cron.conf` und als Zeile im Runbook, und ein Probealarm über
   `backup_drill` trägt „(Probealarm)" im Titel.
-- **(e) Hilfs-Image festlegen.** Backup und Wiederherstellung lesen und
-  schreiben die Volumes über ein kleines Hilfs-Image (`alpine`, ohne Version;
-  `BACKUP_HELPER_IMAGE` und `RESTORE_HELPER_IMAGE` in
-  `ops/appwrite-backup.sh` und `ops/appwrite-restore.sh`). Fehlt es auf dem
-  Server, lädt Docker es beim Lauf neu — so geschehen im Lauf vom 2026-11-21
-  (das Image war seit der Vornacht weg; der Lauf ging gut, alle Prüfsummen
-  stimmen). Zu tun: eine feste Version eintragen, das Image auf dem Server
-  bereithalten, und einmal an der Attrappe zeigen, dass ein Lauf ohne das
-  Image und ohne Netz ROT endet und nicht halb fertig liegen bleibt. Wer auf
-  dem Server Images aufräumt, lässt dieses stehen.
+- **(e) Hilfs-Image festlegen — gebaut 2026-12-02, Ausrollen offen.**
+  Backup und Wiederherstellung lesen und schreiben die Volumes über ein
+  kleines Hilfs-Image; bis dahin `alpine` ohne Version, das im Lauf vom
+  2026-11-21 auf dem Server fehlte und mitten im Lauf nachgeladen wurde (der
+  Lauf ging gut). Gebaut: beide Skripte nutzen dieselbe feste Version mit Tag
+  UND Digest (`DEFAULT_HELPER_IMAGE`, ein Test hält sie gleich); fehlt das
+  Image, lädt der Lauf es einmal VOR dem ersten Schreibschritt, sonst endet er
+  rot im Schritt `hilfs-image` und schreibt nichts (Test mit Stellvertreter
+  und Attrappe mit gesperrter Registry; die Vorschau nennt das Image). Das
+  Runbook sagt: beim Aufräumen von Images stehen lassen, neue Version nur mit
+  den Skripten. **Offen, mit Davids Ja:** Skripte auf den Appwrite-Server
+  kopieren und das Image dort ziehen (Handgriff: Runbook
+  `APPWRITE-WIEDERHERSTELLUNG.md`, § 6.1 „Das Hilfs-Image").
