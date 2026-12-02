@@ -85,15 +85,15 @@ describe('baseSecurityHeaders', () => {
     expect(HSTS_MAX_AGE_SECONDS).toBe(31536000)
   })
 
-  it('SE1 b Stufe 2: Zonen-Zusage ein Tag, nur für den Apex `pukalani.app`', () => {
+  it('SE1 b Stufe 3: Zonen-Zusage ein Jahr, nur für den Apex `pukalani.app`', () => {
     expect(HSTS_ZONE_APEX_HOST).toBe('pukalani.app')
-    expect(HSTS_ZONE_MAX_AGE_SECONDS).toBe(86400)
+    expect(HSTS_ZONE_MAX_AGE_SECONDS).toBe(31536000)
   })
 })
 
 describe('HSTS je Host (SE1 b)', () => {
   // Erwartungen AUSGESCHRIEBEN, nicht aus den Konstanten gerechnet (Beweis-Regel 1).
-  const APEX = 'max-age=86400; includeSubDomains'
+  const APEX = 'max-age=31536000; includeSubDomains'
   const PLAIN = 'max-age=31536000'
 
   it('der Apex bekommt includeSubDomains — kein preload', () => {

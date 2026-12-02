@@ -53,14 +53,18 @@ export const HSTS_ZONE_APEX_HOST = 'pukalani.app'
  * 2026-12-02: jede Stufe ein eigener Pull Request, die nächste nur mit Davids
  * Ja — der Wert lässt sich nicht schneller zurücknehmen, als er gilt):
  *   Stufe 1: 300        (5 Minuten) — live 2026-12-02 (Build e74aaad1)
- *   Stufe 2: 86400      (ein Tag) — AKTIV, Davids Ja vom 2026-12-02
- *   Stufe 3: 31536000   (ein Jahr) — folgt nur mit Davids Ja
+ *   Stufe 2: 86400      (ein Tag) — live 2026-12-02 (Build 041e718e)
+ *   Stufe 3: 31536000   (ein Jahr) — AKTIV, Davids Ja vom 2026-12-02; ENDSTAND
  * Bestandsaufnahme vor Stufe 1: `docs/plans/offen/SE1.md` (b). KEIN `preload`
- * in keiner Stufe. Zurück: `null` — der Apex sendet dann wieder
- * `HSTS_MAX_AGE_SECONDS` ohne Zusatz; Browser halten die alte Zusage bis zu
- * ihrem Ablauf.
+ * in keiner Stufe — `preload` wäre eine eigene, spätere Entscheidung.
+ * Zurück: `null` — der Apex sendet dann wieder `HSTS_MAX_AGE_SECONDS` ohne
+ * Zusatz. Das hilft nach dieser Stufe nur noch BEGRENZT: ein Browser, der die
+ * Jahres-Zusage einmal gesehen hat, hält sie bis zu ihrem Ablauf, also bis zu
+ * einem Jahr, auch für jede Unter-Adresse der Zone. Wirklich zurück geht nur
+ * `max-age=0; includeSubDomains` am Apex, und auch das erreicht nur Browser,
+ * die den Apex danach noch einmal besuchen.
  */
-export const HSTS_ZONE_MAX_AGE_SECONDS: number | null = 86400
+export const HSTS_ZONE_MAX_AGE_SECONDS: number | null = 31536000
 
 /**
  * Turnstile lädt sein Skript von hier (`TurnstileWidget.vue`, `SCRIPT_URL`).
