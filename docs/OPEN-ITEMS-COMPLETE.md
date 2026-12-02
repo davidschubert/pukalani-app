@@ -30,6 +30,65 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### PD1 (c) 2 und 3 — Beitritt, Annahme einer Einladung und Kontolöschung unter der Team-Sperre ✅ 2026-12-02
+
+**Was.** Die drei Wege, die das Team einer Community ändern, ohne bisher die
+Sperre `team` zu nehmen (`withControlLock`, BE-013), nehmen sie jetzt — wie
+Rolle ändern, Entfernen, Übergabe und Owner-Platz vergeben:
+
+- **Beitritt** (`members/join.post.ts`): Community lesen (Projekt, offene
+  Registrierung), Bestand lesen, `decideJoin`, Anlegen — alles in EINEM
+  Abschnitt. Der Unique-Index `uq_member` bleibt das zweite Netz.
+- **Einladung annehmen** (`members/accept.post.ts`): die Einladung wird außen
+  nur gesucht, um ihre Community zu kennen; UNTER der Sperre frisch gelesen
+  und ALLE Prüfungen (offen, Adresse bestätigt und gleich, Community aktiv,
+  Bestand, „ein Owner wird nie zurückgestuft") und beide Schreibvorgänge.
+  Neu: ein Doppelklick findet die schon von SEINEM Konto angenommene
+  Einladung und bekommt dieselbe Antwort ohne Schreiben, solange die
+  Mitgliedschaft aktiv ist; nach einem Entfernen öffnet sie nichts mehr.
+- **Kontolöschung** (`eraseCommunityUserData`, `utils/communityErasure.ts`):
+  erst die eigenen Communities bestimmen, dann je Community die Team-Sperre
+  über die neue Hilfe `withTeamLocks` (`utils/controlLock.ts`: ohne Doppelte,
+  SORTIERT, eine in der anderen — zwei Läufe mit verschiedener Liste warten
+  nie gegenseitig, die Einzel-Routen halten nur eine Sperre). Unter den
+  Sperren wird frisch gelesen und entschieden (`decideOwnMemberships`).
+  Taucht dabei eine noch nicht gesperrte Community auf, beginnt der Lauf mit
+  der größeren Menge neu, nach drei Versuchen 409
+  `erase_memberships_changed`. Belegte Sperre (409 `busy`), nicht prüfbare
+  Sperre (503) und jeder Lesefehler brechen ab, BEVOR etwas geschrieben ist —
+  `deleteUserCompletely` löscht das Konto dann nicht (Löschung nur bei vollem
+  Erfolg). Die Vorschau vor der Löschung liest weiter ohne Sperre.
+
+Keine Migration, keine neue Route (der Wächter
+`core/tests/route-role-coverage.test.ts` wächst nicht).
+
+**Beweis.** `packages/control/tests/controlTeamRaceRules.test.ts` (echte
+Routen, echte Sperre, Renn-Ablage ohne Unique-Index): zwei gleichzeitige
+Beitritte desselben Kontos ⇒ eine Zeile; Annahme gleichzeitig mit der
+Übergabe an dieselbe Person ⇒ genau ein Owner; Doppelklick auf „Annehmen" ⇒
+eine Zeile, zweimal ok; Kontolöschung gleichzeitig mit „A macht B zum Admin"
+⇒ ein Owner bleibt; Sperren sortiert; nicht prüfbare Sperre ⇒ nichts
+geschrieben. GEGENPROBE mit einer Sperre, die nichts sperrt: 7 von 11 Fällen
+rot, darunter die Community ohne Owner (Annahme schrieb `moderator` über den
+frischen Owner; Löschung und Rollenänderung sahen beide „noch ein Owner").
+`withTeamLocks` selbst: `packages/control/tests/controlLock.test.ts`
+(Reihenfolge, umgekehrte Listen ohne gegenseitiges Warten, belegte Sperre ⇒
+409 ohne Arbeit, genommene Sperre fällt wieder).
+
+**Grenze.** Die Sperre wartet zusammen 1,8 s. Im Test liefen zehn
+gleichzeitige Beitritte in EINE Community teils in 409 `busy` — die Runtime
+macht daraus `unavailable` (`joinCommunity`), der nächste Auslöser versucht
+es neu. Festgehalten in `docs/plans/offen/PD1.md`; erst anfassen, wenn
+`rule_lock.busy` mit `scope: team` im Log steht. „Plätze" (eine
+Höchstzahl an Mitgliedern) gibt es heute nicht; der Test „letzter Platz"
+ist deshalb der Doppel-Beitritt desselben Kontos.
+
+**Gelernt:** Eine Sperre gilt nur, wenn ALLE Schreiber derselben Regel sie
+nehmen — „nie der letzte Owner" war unter Rolle/Entfernen/Übergabe
+geschützt, aber Annahme und Kontolöschung schrieben an derselben Zeile ohne
+Sperre vorbei. Wer mehrere Sperren braucht, nimmt sie sortiert; und ein
+Renn-Test beweist erst etwas mit Gegenprobe ohne Sperre.
+
 ### SE1 (b) — HSTS `includeSubDomains` am Apex `pukalani.app`, in drei Stufen bis zu einem Jahr ✅ 2026-12-02
 
 **Was.** „Nur verschlüsselt" gilt jetzt für die ganze Zone `*.pukalani.app`:

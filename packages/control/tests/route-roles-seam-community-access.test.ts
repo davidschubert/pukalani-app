@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { hashInviteToken } from '../server/utils/communityTeam'
+import { CONTROL_LOCK_TABLE } from '../server/utils/controlLock'
 import { COMMUNITY_INVITES_TABLE } from '../shared/types/communityInvite'
 import { COMMUNITY_MEMBERS_TABLE } from '../shared/types/communityMember'
 import { COMMUNITIES_TABLE } from '../shared/types/tenantRecord'
@@ -52,6 +53,12 @@ const seedSiloCommunity = (run: { seed: (table: string, row: Record<string, unkn
   run.seed(COMMUNITIES_TABLE, { $id: SILO_COMMUNITY, projectId: FOREIGN_PROJECT, name: 'Silo', host: 'silo.example.test', status: 'active', openRegistration: true })
 }
 
+/**
+ * Schreibvorgänge an DATEN — ohne die Team-Sperre (`system_runs`), die der
+ * Beitritt seit PD1 c 2 nimmt und wieder löst.
+ */
+const dataWrites = (run: ControlRun) => run.writes.filter(call => call.table !== CONTROL_LOCK_TABLE)
+
 const memberRowsOf = (run: ControlRun, userId: string) =>
   [...run.db.table(COMMUNITY_MEMBERS_TABLE).values()].filter(row => row.runtimeUserId === userId)
 
@@ -80,26 +87,26 @@ describe('POST /api/control/community/members/join — wer beitritt, sagt das JW
   it('Community eines anderen Projekts: 404, nichts geschrieben', async () => {
     const run = await probe(jwtOf('viewer'), SILO_COMMUNITY, 'registration', db => seedSiloCommunity(db))
     expect(run.status).toBe(404)
-    expect(run.writes).toEqual([])
+    expect(dataWrites(run)).toEqual([])
   })
 
   it('geschlossene Community, fremdes Konto: „closed", nichts geschrieben', async () => {
     const run = await probe(jwtOf('stranger'), COMMUNITY_ID, 'registration')
     expect(run.status).toBe(200)
     expect(run.result).toEqual({ outcome: 'closed', role: null })
-    expect(run.writes).toEqual([])
+    expect(dataWrites(run)).toEqual([])
   })
 
   it('entzogener Zugang schlägt jeden Auslöser: „removed", nichts geschrieben', async () => {
     const run = await probe(jwtOf('removed'), COMMUNITY_ID, 'legacy')
     expect(run.result).toEqual({ outcome: 'removed', role: null })
-    expect(run.writes).toEqual([])
+    expect(dataWrites(run)).toEqual([])
   })
 
   it('schon Mitglied: „member" mit der bestehenden Rolle, nichts geschrieben', async () => {
     const run = await probe(jwtOf('editor'), COMMUNITY_ID, 'contribution')
     expect(run.result).toEqual({ outcome: 'member', role: 'editor' })
-    expect(run.writes).toEqual([])
+    expect(dataWrites(run)).toEqual([])
   })
 
   it('offene Community: Beitritt als viewer, die Zeile trägt Konto und Projekt aus dem JWT', async () => {
