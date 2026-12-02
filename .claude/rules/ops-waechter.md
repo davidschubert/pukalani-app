@@ -85,9 +85,12 @@ Hosts und TLS: `.claude/rules/hosts-ops.md`.
   `realtime-status`); `~/ops/realtime-watchdog.sh` startet höchstens
   `MAX_RESTARTS` Mal in Folge neu, dann `aufgegeben`, bis ein Handshake wieder
   gelingt.
-- BACKUP-STAND: Tor-Wort `backup-status`, rot bei gescheitertem Lauf oder
-  wenn der Lauf dieser Nacht fehlt. Den Stand des Docker-Server-Backups liest
-  noch KEIN Wächter (OPEN-ITEMS „DS1").
+- BACKUP-STAND: Tor-Wort `backup-status` auf appwrite-prod UND auf dem
+  Docker-Server (`ops/docker-apps-gate.sh`, DS1 a), EINE Auswertung
+  `scripts/ops/verify-backup-status.mjs`: rot bei gescheitertem Lauf, wenn
+  der Lauf dieser Nacht fehlt, und bei unlesbarem Stand. Ohne die Secrets
+  `DOCKER_APPS_SERVER`/`DOCKER_APPS_HOSTKEY` ist der Docker-Blick nur eine
+  Warnung.
 - IN DIE APP HINEIN (OPS-011): jeder Zeit-Lauf meldet sich über
   `defineTimedJob` an (`core/server/utils/timedJob.ts`; Test
   `packages/core/tests/timedJobGuard.test.ts` rot bei `setInterval(` in einem Server-Plugin) und
