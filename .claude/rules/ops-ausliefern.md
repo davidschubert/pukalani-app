@@ -43,8 +43,9 @@ Wächter und Alarm: `.claude/rules/ops-waechter.md`.
   `~/ops/app-watch-gate.sh` (Quelle `ops/app-watch-gate.sh`; jedes Wort liest
   nur, aufgerufen über `scripts/ops/app-watch-gate.mjs`). appwrite-prod: NUR
   der Wächter-Schlüssel, `~/bin/pukalani-cert-gate.sh` (Quelle
-  `ops/appwrite-cert-gate.sh`). Die erlaubten Worte stehen im `case` jedes
-  Skripts.
+  `ops/appwrite-cert-gate.sh`). Docker-Server: derselbe Wächter-Schlüssel,
+  nur `~/ops/docker-apps-gate.sh` (DS1 a). Die erlaubten Worte stehen im
+  `case` jedes Skripts.
 - DIE TOR-SKRIPTE LIEGEN VON HAND AUF DEN SERVERN (ebenso
   `~/ops/realtime-watchdog.sh`): Änderung im Repo ⇒ einspielen, davor die
   Attrappe (`ops/app-release-attrappe.sh`, `ops/app-watch-gate-attrappe.sh`:

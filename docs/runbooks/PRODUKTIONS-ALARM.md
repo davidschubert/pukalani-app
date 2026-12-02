@@ -36,6 +36,7 @@ wurde das nur, weil Resend das Tageslimit per Mail an David meldete.
 | Live-Verbindung von außen | `scripts/ops/verify-realtime.mjs --handshake` | alle 30 min | drei WebSocket-Handshakes gegen `api.pukalani.app` in Folge gescheitert (der dritte erst nach 5½ Minuten). Ohne ssh, ohne Secret |
 | Realtime-Wächter | Tor-Wort `realtime-status` (`ops/appwrite-cert-gate.sh`), ausgewertet von `verify-realtime.mjs` | täglich | der Wächter auf dem Appwrite-Server hat aufgegeben; sein letzter Neustart half nicht; drei oder mehr Neustarts in 24 Stunden; sein letzter Lauf ist älter als 20 Minuten; kein lesbarer Stand |
 | Nächtliches Backup | Tor-Wort `backup-status` (`ops/appwrite-cert-gate.sh`) | täglich | der letzte Backup-Lauf der Appwrite-Instanz ist gescheitert, oder der letzte gute Lauf ist zu alt: im täglichen Lauf älter als 6 Stunden (verlangt wird der Lauf DIESER Nacht, 03:30 UTC), bei einem Start von Hand älter als 26 Stunden |
+| Backup des Docker-Servers (seit 2026-12-02, DS1 a) | Tor-Wort `backup-status` (`ops/docker-apps-gate.sh`) | täglich | wie oben, für das Backup von Chatwoot, Umami, Shlink und Plausible (03:15 UTC). Solange die Secrets `DOCKER_APPS_SERVER` und `DOCKER_APPS_HOSTKEY` fehlen, nur eine Warnung |
 | Server-Einstellungen | `scripts/ops/verify-server-config.mjs` (vergleicht auf den Servern mit `ops/nginx-check.mjs`, `ops/cron-check.sh` und dem Tor-Wort `cron-status`) | täglich | einer Site fehlt eine Pflicht-Zeile der Webserver-Vorlage (`ops/nginx/`), oder der Webserver setzt eine Schutz-Kopfzeile selbst oder beantwortet `/robots.txt` oder `/favicon.ico` in einem eigenen Block (Regeln `eigene-robots`, seit 2026-11-20, und `eigene-favicon`) oder setzt `Connection` fest (`feste-verbindung`, beide seit SE1 e); auf dem App-Server liegt eine Site, die `ops/nginx-sites.conf` nicht kennt; ein Zeitplan aus `ops/cron.conf` fehlt, steht doppelt, oder es gibt einen unbekannten. Verglichen werden Pflicht-Zeilen, nicht Zeichen — ein Handgriff in Ploi (Zertifikat, Alias) macht den Blick nicht rot |
 | Anmelde-Wege der Datenbank | `scripts/ops/verify-auth-methods.mjs` | täglich | in einem der vier Projekte nimmt die Datenbank eine Anmeldung ohne Schlüssel wieder an (Antwort 401 statt 501), oder die Probe bekommt eine unerwartete Antwort. Je Projekt ein Aufruf von außen mit erfundenen Zugangsdaten; legt nichts an. Störung (429, 5xx) ist „keine Aussage" |
 | Anmelde-Regeln der Datenbank | `scripts/ops/appwrite-auth-policies.mjs --ci` | täglich | in einem der vier Projekte weicht eine Passwort-, Adress- oder Sitzungs-Regel vom Soll im Skript ab, oder der Blick kann die Regeln nicht lesen (Schlüssel oder Leserecht fehlt). Nur lesend, mit den vier Schlüsseln des Schema-Blicks |
@@ -160,7 +161,11 @@ Dateien). Die Schwelle steht im Workflow, nicht auf dem Server. Eigener
 Probealarm: `gh workflow run production-watch.yml -f backup_drill=true` verlangt
 ein Backup, das es nicht geben kann, und macht damit genau diesen Blick rot;
 der nächste Lauf ohne Haken räumt auf. Was die Schritte bedeuten und was zu
-tun ist: [APPWRITE-WIEDERHERSTELLUNG.md](APPWRITE-WIEDERHERSTELLUNG.md), § 6.3.
+tun ist: [APPWRITE-WIEDERHERSTELLUNG.md](APPWRITE-WIEDERHERSTELLUNG.md), § 6.3. Seit 2026-12-02
+(DS1 a) liest derselbe Blick über ein eigenes Tor auf dem Docker-Server auch
+dessen Backup — dieselbe Zeile, dieselbe Schwelle, dieselbe Auswertung
+(`scripts/ops/verify-backup-status.mjs`); `backup_drill` macht beide rot.
+Einrichtung: [DOCKER-APPS-WIEDERHERSTELLUNG.md](DOCKER-APPS-WIEDERHERSTELLUNG.md), § 6.5.
 
 **Bot-Prüfung (seit 2026-11-16, OPS-012).** Ein roter Blick heißt: auf der
 genannten Site fehlt eine der zwei Turnstile-Variablen, oder der Prozess hat
@@ -1138,6 +1143,11 @@ gescheiterter Lauf lässt alle früheren liegen — es eilt, aber es brennt nich
 Ist der Lauf nur zu alt und das Protokoll endet mit dem Vortag, lief der
 Zeitplan nicht: `crontab -l` dort ansehen, dann EIN Lauf von Hand
 (`… appwrite-backup.sh --run`, mit den Variablen aus der crontab-Zeile).
+Nennt der Satz das **Backup des Docker-Servers**, gilt dasselbe dort:
+`~/ops/docker-apps-backup.sh --status`, `tail -30 ~/ops/logs/docker-apps-backup.log`,
+Schritte in [DOCKER-APPS-WIEDERHERSTELLUNG.md](DOCKER-APPS-WIEDERHERSTELLUNG.md), § 6.2.
+„Kein lesbarer Stand" heißt dort meist: Tor oder Zeile in `authorized_keys`
+fehlt (nach einer Schlüssel-Änderung im Ploi-Panel zurücklesen, § 6.5).
 
 **Node-Version rot.** Der Satz im Issue nennt, WAS abweicht. „Das Programm
 /usr/bin/node nennt …“: auf dem Server liegt ein anderes Paket als in

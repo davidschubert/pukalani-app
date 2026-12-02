@@ -12,6 +12,7 @@ N12 tragen beide Schlüssel auf app-prod einen festen Befehl).
 | Ausliefern | `DEPLOY_SSH_KEY` | `production` | app-prod, Benutzer `ploi` | nur `ops/app-release.sh` (`command=…`, `restrict`): die Worte des Auslieferns, kein rsync, keine freie Befehlszeile (§ 4) |
 | Wächter | `WATCH_SSH_KEY` | `production-watch` | app-prod, Benutzer `ploi` | nur `ops/app-watch-gate.sh` (`command=…`, `restrict`): feste, nur lesende Worte (§ 4) |
 | Wächter | derselbe | `production-watch` | appwrite-prod, Benutzer `ploi` | nur das Tor-Skript (`command=…`, `restrict`) |
+| Wächter | derselbe | `production-watch` | Docker-Server, Benutzer `ploi` (sobald eingerichtet, DS1 a) | nur `ops/docker-apps-gate.sh` (`command=…`, `restrict`): das Wort `backup-status`. Beim Tauschen auch hier die Zeile ersetzen — Einrichtung: [DOCKER-APPS-WIEDERHERSTELLUNG.md](DOCKER-APPS-WIEDERHERSTELLUNG.md), § 6.5 |
 
 Dazu in `production-watch`: `PRODUCTION_WATCH_HEARTBEAT_URL`,
 `PRODUCTION_WATCH_RESEND_KEY`, `PRODUCTION_ALARM_RESEND_KEY` (seit
