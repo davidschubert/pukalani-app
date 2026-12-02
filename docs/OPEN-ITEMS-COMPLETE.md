@@ -30,6 +30,53 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### SE1 (b) — HSTS `includeSubDomains` am Apex `pukalani.app`, in drei Stufen bis zu einem Jahr ✅ 2026-12-02
+
+**Was.** „Nur verschlüsselt" gilt jetzt für die ganze Zone `*.pukalani.app`:
+der Apex `pukalani.app` sendet `max-age=31536000; includeSubDomains`, nie
+`preload`. Nur er — genau dieser Name, Port und Großschreibung egal
+(`HSTS_ZONE_APEX_HOST` in `packages/core/shared/securityHeaders.ts`; derselbe
+Name als `OPERATOR_APEX` in control, ein Test hält beide gleich). Jeder andere
+Host — `www.`, `admin.`, `account.`, Community-Hosts, Kundendomains, die
+anderen Zonen — sendet weiter `max-age=31536000` ohne Zusatz, lokale Hosts gar
+nichts. An einer Kundendomain wäre die Zusage ein Übergriff auf deren
+Unter-Adressen, an einem Unter-Host brächte sie nichts. Davids Entscheidung
+vom 2026-12-02: ja, in Stufen, jede Stufe ein eigener Pull Request, die
+nächste nur mit Davids Ja.
+
+| Stufe | Dauer | Live seit Build |
+|---|---|---|
+| 1 | 300 (5 Minuten) | e74aaad1 (PR #674) |
+| 2 | 86400 (ein Tag) | 041e718e (PR #675) |
+| 3 | 31536000 (ein Jahr) | 72dd1cd8 (PR #676) — Endstand |
+
+**Bestandsaufnahme vor Stufe 1** (Leitstand, nur lesend von außen):
+`*.pukalani.app` ist ein Wildcard-DNS-Eintrag auf den App-Server mit gültigem
+Wildcard-Zertifikat, jede Unter-Adresse antwortet per HTTPS;
+`status.pukalani.app` (Cloudflare → UptimeRobot) ebenso. nginx setzt keine
+Schutz-Kopfzeilen, das macht die App (SEC-006). `*.functions.pukalani.app`
+(Appwrite, ohne Zertifikat) wird nicht genutzt.
+
+**Wächter.** Der tägliche Blick (`scripts/ops/verify-security-headers.mjs`)
+verlangt am Apex den Zusatz und mindestens 86400 s, an jedem anderen Host
+keinen Zusatz und nie `preload`.
+
+**Zurück.** `HSTS_ZONE_MAX_AGE_SECONDS = null` nimmt den Zusatz aus der
+Antwort, hilft nach der Jahres-Zusage aber nur begrenzt: ein Browser hält sie
+bis zu einem Jahr. Wirklich zurück geht nur `max-age=0; includeSubDomains` am
+Apex, und das erreicht nur Browser, die den Apex danach noch einmal besuchen.
+
+**Live-Beweis** (Leitstand, von außen, Build 72dd1cd8): `pukalani.app` sendet
+`max-age=31536000; includeSubDomains` ohne `preload`; admin, account, help,
+demo, branding.supply und pukalani.studio senden `max-age=31536000` ohne
+Zusatz; Apex, admin und demo antworten mit 200.
+
+**Gelernt:** Eine Zusage, die sich nicht schneller zurücknehmen lässt, als sie
+gilt, rollt man in Stufen aus — jede ein eigener Pull Request mit eigenem
+Live-Beweis. Die Untergrenze des Wächters steht dabei bei der VORIGEN Stufe,
+nicht bei der neuen: nach dem Merge sendet Production noch einige Minuten den
+alten Wert, eine mitgehobene Grenze wäre in dieser Lücke rot.
+
 ### N24 — `node-appwrite` 31.3.0 → 32.4.0 (AR1 e, Dependabot 637) ✅ 2026-12-02
 
 **Was.** Die neue Hauptversion des Server-SDK, als eigener Schritt (so in AR1
