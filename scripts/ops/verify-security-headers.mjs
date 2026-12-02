@@ -20,8 +20,8 @@
  *     fasst doppelte Kopfzeilen zusammen und sähe einen Doppelten nie)
  *   · HSTS mit einer Dauer von mindestens einem Tag, ohne `includeSubDomains`,
  *     nie mit `preload`; AUSNAHME der Apex `pukalani.app` (SE1 b, Stufen ab
- *     2026-12-02): dort MIT `includeSubDomains` und mindestens der Dauer der
- *     ersten Stufe (`ZONE_APEX_HSTS`)
+ *     2026-12-02): dort MIT `includeSubDomains` und mindestens einem Tag
+ *     (`ZONE_APEX_HSTS`)
  *   · KEIN `x-powered-by`, KEIN `x-frame-options`, KEIN `x-xss-protection`
  *     (die drei setzte früher der Webserver bzw. Nuxt; das Einbetten regelt
  *     allein `frame-ancestors`)
@@ -69,13 +69,13 @@ export const NEVER = ['x-powered-by', 'x-frame-options', 'x-xss-protection']
 export const MIN_HSTS_SECONDS = 86400
 /**
  * Die Zonen-Zusage des Apex (SE1 b): `includeSubDomains` Pflicht, die Dauer
- * mindestens die der ersten Stufe (300 s). Die Untergrenze bleibt bei den
- * späteren Stufen (ein Tag, ein Jahr) stehen — eine Stufe ist so EINE Zeile in
- * `packages/core/shared/securityHeaders.ts`. Bewusst NICHT mitgehoben: nach
- * dem Merge sendet Production noch einige Minuten die alte, kürzere Stufe; eine
- * höhere Untergrenze machte den täglichen Blick in dieser Lücke rot.
+ * mindestens ein Tag — das ist Stufe 2, die vor Stufe 3 (ein Jahr) schon live
+ * lief. Die Untergrenze steht bewusst bei der VORIGEN Stufe, nicht beim
+ * Endstand: nach dem Merge sendet Production noch einige Minuten die alte
+ * Stufe, eine Grenze von einem Jahr machte den täglichen Blick in dieser
+ * Lücke rot. Ein Rückfall auf die 5 Minuten aus Stufe 1 ist dagegen rot.
  */
-export const ZONE_APEX_HSTS = { minSeconds: 300, includeSubDomains: true }
+export const ZONE_APEX_HSTS = { minSeconds: 86400, includeSubDomains: true }
 const PLAIN_HSTS = { minSeconds: MIN_HSTS_SECONDS, includeSubDomains: false }
 const TIMEOUT_MS = 15_000
 const RETRY_AFTER_MS = 20_000

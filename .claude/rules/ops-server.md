@@ -60,8 +60,8 @@ Wächter und Alarm: `.claude/rules/ops-waechter.md`.
   `core/server/plugins/security-headers.ts`, für JEDE Antwort `nosniff`,
   `Referrer-Policy`, `Permissions-Policy`, HSTS (ein Jahr, ohne
   `includeSubDomains`, ohne `preload`, nie auf lokalen Hosts; einzig der
-  Apex `pukalani.app` trägt `includeSubDomains` mit der Dauer der
-  laufenden Stufe, SE1 b — eine Stufe weiter nur mit Davids Ja), auf Seiten
+  Apex `pukalani.app` trägt `includeSubDomains`, ein Jahr, SE1 b Endstand;
+  `preload` wäre eine eigene Entscheidung Davids), auf Seiten
   `frame-ancestors` (nur aus `core/server/utils/frameAncestors.ts`), die
   Skript-CSP und kein `x-powered-by`.
 - SKRIPT-CSP (SE1 a): `pukalani.csp.scripts`, Core `enforce` — scharf mit
