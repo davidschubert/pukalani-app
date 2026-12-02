@@ -236,7 +236,7 @@ catalog:
   # `typescript ^5.9.3` (Komponenten-Doku zur Build-Zeit) — harmlos, weil
   # dort nichts Typen mit unserem Code austauscht.
   typescript: ^6.0.3
-  vitest: ^5.1.1
+  vitest: ^5.1.2
   # Render-Tests (Q21, Davids Ja 2026-11-21 zu genau diesen drei Paketen):
   # `@nuxt/test-utils` baut eine Seite in einer gestellten Nuxt-Umgebung auf;
   # `happy-dom` ist die DOM-Umgebung, `@vue/test-utils` das Aufbauen/Bedienen.
