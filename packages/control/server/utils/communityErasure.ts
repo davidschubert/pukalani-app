@@ -24,6 +24,7 @@ import { INVITE_REQUESTS_TABLE, type InviteRequestRow } from '../../shared/types
 import { COMMUNITIES_TABLE, type TenantRow } from '../../shared/types/tenantRecord'
 import { listCommunityMembers, memberFacts } from './communityTeam'
 import { deleteTrialClaim, readTrialClaim } from './trialClaims'
+import { withTeamLocks } from './controlLock'
 
 /**
  * F3 — DSGVO-Auskunft und -Löschung für die Zeilen, die das CONTROL PLANE über
@@ -474,6 +475,56 @@ export async function previewCommunityErasure(
     .map(entry => retainedMembership(entry.row, entry.community))
 }
 
+/** Wie oft die Löschung die Menge ihrer Communities nachzieht, bevor sie aufgibt. */
+const TEAM_LOCK_ATTEMPTS = 3
+
+/**
+ * DIE MITGLIEDSCHAFTEN UNTER DEN TEAM-SPERREN AUFLÖSEN (PD1 c 3).
+ *
+ * „Nie der letzte Owner" zählt über ALLE Zeilen einer Community — dieselbe
+ * Regel wie Rolle, Entfernen und Übergabe, und die laufen unter der Sperre
+ * `team` je Community. Ohne sie las die Löschung „es gibt noch einen zweiten
+ * Owner" und löschte die eigene Zeile, während derselbe zweite Owner in
+ * derselben Sekunde zum Admin wurde: die Community stand ohne Owner da.
+ *
+ * Darum: erst die eigenen Communities bestimmen, dann JEDE ihrer
+ * Team-Sperren nehmen (`withTeamLocks`: sortiert, eine in der anderen — feste
+ * Reihenfolge, damit zwei solche Läufe einander nicht blockieren), UNTER den
+ * Sperren frisch lesen und entscheiden (`decideOwnMemberships`), dann
+ * schreiben. Taucht unter den Sperren eine Community auf, die noch nicht
+ * gesperrt ist (eine Annahme kam dazwischen), beginnt der Lauf mit der
+ * größeren Menge neu; nach `TEAM_LOCK_ATTEMPTS` Versuchen 409 — die Löschung
+ * gilt dann als gescheitert und `deleteUserCompletely` löscht das Konto
+ * nicht (Löschung nur bei vollem Erfolg). Eine belegte Sperre (409 `busy`)
+ * und ein Lesefehler brechen genauso ab, bevor etwas geschrieben ist.
+ */
+async function underOwnTeamLocks(
+  event: H3Event,
+  runtimeProjectId: string,
+  runtimeUserId: string,
+  work: (decided: Awaited<ReturnType<typeof decideOwnMemberships>>) => Promise<void>,
+): Promise<void> {
+  let locked = new Set((await listOwnMemberships(event, runtimeProjectId, runtimeUserId)).map(row => row.communityId))
+  for (let attempt = 0; attempt < TEAM_LOCK_ATTEMPTS; attempt++) {
+    const grown = await withTeamLocks(event, [...locked], async () => {
+      const decided = await decideOwnMemberships(event, runtimeProjectId, runtimeUserId)
+      const unlocked = decided.filter(entry => !locked.has(entry.row.communityId))
+      if (unlocked.length > 0) {
+        return new Set([...locked, ...unlocked.map(entry => entry.row.communityId)])
+      }
+      await work(decided)
+      return null
+    })
+    if (!grown) return
+    locked = grown
+  }
+  throw createError({
+    status: 409,
+    statusText: 'Memberships kept changing during erasure',
+    data: { code: 'erase_memberships_changed' },
+  })
+}
+
 export async function eraseCommunityUserData(
   event: H3Event,
   runtimeProjectId: string,
@@ -488,20 +539,22 @@ export async function eraseCommunityUserData(
   let deleted = 0
   let anonymized = 0
 
-  for (const { row, community, decision } of await decideOwnMemberships(event, runtimeProjectId, runtimeUserId)) {
-    if (decision.action === 'delete') {
-      await admin.tablesDB.deleteRow({ databaseId, tableId: COMMUNITY_MEMBERS_TABLE, rowId: row.$id })
-      deleted++
-      continue
-    }
+  await underOwnTeamLocks(event, runtimeProjectId, runtimeUserId, async (decided) => {
+    for (const { row, community, decision } of decided) {
+      if (decision.action === 'delete') {
+        await admin.tablesDB.deleteRow({ databaseId, tableId: COMMUNITY_MEMBERS_TABLE, rowId: row.$id })
+        deleted++
+        continue
+      }
 
-    retained.push(retainedMembership(row, community))
-    if (row.email === '') continue // schon entpersonalisiert (Re-Run)
-    await admin.tablesDB.updateRow<CommunityMemberRow>({
-      databaseId, tableId: COMMUNITY_MEMBERS_TABLE, rowId: row.$id, data: { email: '' },
-    })
-    anonymized++
-  }
+      retained.push(retainedMembership(row, community))
+      if (row.email === '') continue // schon entpersonalisiert (Re-Run)
+      await admin.tablesDB.updateRow<CommunityMemberRow>({
+        databaseId, tableId: COMMUNITY_MEMBERS_TABLE, rowId: row.$id, data: { email: '' },
+      })
+      anonymized++
+    }
+  })
 
   let invitesDeleted = 0
   let inviteRequestsDeleted = 0

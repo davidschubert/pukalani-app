@@ -23,15 +23,16 @@ unbestätigten Adresse den Kasten mit „Mail erneut senden".
   („Ohne Testphase"); der Schalter „freigegeben" in der Betreiber-Tabelle; die
   Domain-Seite eines Owners ohne Freigabe. Neu dazu: der Wizard mit einem
   Konto ohne bestätigte Adresse (Kasten und Knopf erscheinen).
-- **(c) Drei Grundsatzfragen, je mit Empfehlung.**
-  (1) Der Hinweis zur Domain steht in der Glocke unter „Zahlungsproblem" (Art
-  `billing`). Empfehlung: so lassen, bis der erste echte Fall zeigt, dass der
-  Titel verwirrt; eine eigene Art kostet einen Text je Sprache im Core.
-  (2) Beitritt und Annahme einer Einladung sind unter gleichzeitigen Anfragen
-  nicht geprüft. Empfehlung: die Sperre `team` nehmen (`withControlLock`),
-  sobald Beitritte in Zahl kommen; doppelte Zeilen verhindert heute schon der
-  Unique-Index. (3) Die Kontolöschung im Control Plane nimmt die Team-Sperre
-  nicht. Empfehlung: beim nächsten Griff an die Kontolöschung mitnehmen.
+- **(c) Grundsatzfrage zur Glocke.** Der Hinweis zur Domain steht in der
+  Glocke unter „Zahlungsproblem" (Art `billing`). Empfehlung: so lassen, bis
+  der erste echte Fall zeigt, dass der Titel verwirrt; eine eigene Art kostet
+  einen Text je Sprache im Core. Die zwei anderen Grundsatzfragen (Team-Sperre
+  für Beitritt, Annahme und Kontolöschung) sind seit 2026-12-02 gebaut
+  (COMPLETE „PD1 (c) 2 und 3"). Grenze daraus: die Sperre wartet 1,8 s; eine
+  Welle von mehr als einer Handvoll GLEICHZEITIGER Beitritte in EINE
+  Community kann 409 `busy` bekommen — die Runtime macht daraus
+  `unavailable`, der nächste Auslöser versucht es neu. Erst anfassen, wenn
+  `rule_lock.busy` mit `scope: team` im Log auftaucht.
 - **(c) Kleinigkeiten.** Der Schonfrist-Lauf ist seit 2026-11-17 scharf
   (Runbook: [EIGENE-DOMAIN-FREIGABE.md](../../runbooks/EIGENE-DOMAIN-FREIGABE.md));
   die erste echte Frist und die ersten echten Hinweis-Mails stehen noch aus —

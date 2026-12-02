@@ -5,6 +5,7 @@ import { decideJoin } from '../../../../../shared/communityTeam'
 import { COMMUNITY_MEMBERS_TABLE, type CommunityMemberRow } from '../../../../../shared/types/communityMember'
 import { COMMUNITIES_TABLE, resolveTenantOpenRegistration, type TenantRow } from '../../../../../shared/types/tenantRecord'
 import { verifyRuntimeIdentity } from '../../../../utils/onboardingService'
+import { withControlLock } from '../../../../utils/controlLock'
 import { softFail } from '../../../../../../core/server/utils/softFail'
 
 /**
@@ -40,6 +41,13 @@ import { softFail } from '../../../../../../core/server/utils/softFail'
  * dieser Naht (das Secret beweist, WELCHES Deployment fragt) und kein neues
  * Recht: das Label vergibt die Runtime ohnehin selbst. Protokolliert wird es
  * trotzdem eigens, damit sichtbar bleibt, wie lange es Bestand gibt.
+ *
+ * UNTER DER TEAM-SPERRE (PD1 c 2, `withControlLock`, scope `team`, wie Rolle,
+ * Entfernen und Übergabe): Bestand lesen, entscheiden und anlegen laufen in
+ * EINEM geschützten Abschnitt. Zwei gleichzeitige Auslöser (Kommentar UND
+ * Stimme) sehen so nacheinander den Stand — der Zweite findet die Zeile des
+ * Ersten und antwortet „member"; ein gleichzeitiges Entfernen sieht die neue
+ * Zeile. Der Unique-Index (uq_member) bleibt als zweites Netz.
  */
 const bodySchema = z.object({
   jwt: z.string().min(1).max(4096),
@@ -62,76 +70,19 @@ export default defineEventHandler(async (event): Promise<JoinResponse> => {
   const databaseId = config.public.appwriteDatabaseId
   const admin = createAdminClient(event)
 
-  const tenant = await admin.tablesDB.getRow<TenantRow>({
-    databaseId, tableId: COMMUNITIES_TABLE, rowId: body.communityId,
-  }).catch(softFail('control:api/control/community/members/join.post:getRow', null))
-  if (!tenant || tenant.projectId !== identity.projectId) {
-    throw createError({ status: 404, statusText: 'Site not found' })
-  }
-
-  // JEDEN Status lesen, nicht nur 'active': eine entzogene Zeile ist die
-  // wichtigste Antwort dieses Endpunkts.
-  const { rows: existing } = await admin.tablesDB.listRows<CommunityMemberRow>({
-    databaseId,
-    tableId: COMMUNITY_MEMBERS_TABLE,
-    queries: [
-      Query.equal('communityId', body.communityId),
-      Query.equal('runtimeProjectId', identity.projectId),
-      Query.equal('runtimeUserId', identity.userId),
-      Query.limit(1),
-    ],
-  }).catch((error) => { throw toH3Error(error, 'Could not read site membership') })
-
-  const current = existing[0]
-  const decision = decideJoin({
-    trigger: body.trigger,
-    openRegistration: resolveTenantOpenRegistration(tenant.openRegistration),
-    existing: current
-      ? { id: current.$id, runtimeUserId: current.runtimeUserId, role: current.role, status: current.status }
-      : null,
-  })
-
-  if (decision.outcome !== 'joined') {
-    // Nur die Ablehnungen protokollieren — „schon dabei" ist der Normalfall und
-    // würde das Log mit jedem Kommentar zumüllen.
-    if (decision.outcome !== 'member') {
-      logEvent('info', 'site.join_denied', {
-        communityId: body.communityId,
-        runtimeUserId: identity.userId,
-        trigger: body.trigger,
-        outcome: decision.outcome,
-      })
+  return await withControlLock(event, { scope: 'team', subject: body.communityId }, async (): Promise<JoinResponse> => {
+    // Auch die Community (Projekt, offene Registrierung) wird UNTER der Sperre
+    // gelesen — die Entscheidung fällt auf dem Stand, den sie sieht.
+    const tenant = await admin.tablesDB.getRow<TenantRow>({
+      databaseId, tableId: COMMUNITIES_TABLE, rowId: body.communityId,
+    }).catch(softFail('control:api/control/community/members/join.post:getRow', null))
+    if (!tenant || tenant.projectId !== identity.projectId) {
+      throw createError({ status: 404, statusText: 'Site not found' })
     }
-    return { outcome: decision.outcome, role: decision.role }
-  }
 
-  const role = decision.role ?? COMMUNITY_JOIN_ROLE
-  try {
-    await admin.tablesDB.createRow<CommunityMemberRow>({
-      databaseId,
-      tableId: COMMUNITY_MEMBERS_TABLE,
-      rowId: ID.unique(),
-      data: {
-        communityId: body.communityId,
-        runtimeProjectId: identity.projectId,
-        runtimeUserId: identity.userId,
-        role,
-        status: 'active',
-        email: identity.email ?? '',
-        removedAt: null,
-      },
-    })
-  }
-  catch (error) {
-    // Der Unique-Index über das Tripel (uq_member, control-015) ist das
-    // Rennen-Netz: zwei Auslöser im selben Moment (Kommentar UND Stimme) würden
-    // sonst zwei Mitgliedschaften anlegen. Der Verlierer fragt den Bestand
-    // erneut, statt zu raten — sonst meldete er „beigetreten", während in
-    // derselben Sekunde jemand den Zugang entzogen hat.
-    if ((error as { code?: number })?.code !== 409) {
-      throw toH3Error(error, 'Could not create membership')
-    }
-    const raced = await admin.tablesDB.listRows<CommunityMemberRow>({
+    // JEDEN Status lesen, nicht nur 'active': eine entzogene Zeile ist die
+    // wichtigste Antwort dieses Endpunkts.
+    const { rows: existing } = await admin.tablesDB.listRows<CommunityMemberRow>({
       databaseId,
       tableId: COMMUNITY_MEMBERS_TABLE,
       queries: [
@@ -140,18 +91,79 @@ export default defineEventHandler(async (event): Promise<JoinResponse> => {
         Query.equal('runtimeUserId', identity.userId),
         Query.limit(1),
       ],
-    }).then(res => res.rows[0] ?? null).catch(softFail('control:api/control/community/members/join.post:listRows', null))
-    return raced && raced.status === 'active'
-      ? { outcome: 'member', role: raced.role }
-      : { outcome: 'removed', role: null }
-  }
+    }).catch((error) => { throw toH3Error(error, 'Could not read site membership') })
 
-  logEvent('info', 'site.joined', {
-    communityId: body.communityId,
-    runtimeUserId: identity.userId,
-    trigger: body.trigger,
-    role,
+    const current = existing[0]
+    const decision = decideJoin({
+      trigger: body.trigger,
+      openRegistration: resolveTenantOpenRegistration(tenant.openRegistration),
+      existing: current
+        ? { id: current.$id, runtimeUserId: current.runtimeUserId, role: current.role, status: current.status }
+        : null,
+    })
+
+    if (decision.outcome !== 'joined') {
+      // Nur die Ablehnungen protokollieren — „schon dabei" ist der Normalfall und
+      // würde das Log mit jedem Kommentar zumüllen.
+      if (decision.outcome !== 'member') {
+        logEvent('info', 'site.join_denied', {
+          communityId: body.communityId,
+          runtimeUserId: identity.userId,
+          trigger: body.trigger,
+          outcome: decision.outcome,
+        })
+      }
+      return { outcome: decision.outcome, role: decision.role }
+    }
+
+    const role = decision.role ?? COMMUNITY_JOIN_ROLE
+    try {
+      await admin.tablesDB.createRow<CommunityMemberRow>({
+        databaseId,
+        tableId: COMMUNITY_MEMBERS_TABLE,
+        rowId: ID.unique(),
+        data: {
+          communityId: body.communityId,
+          runtimeProjectId: identity.projectId,
+          runtimeUserId: identity.userId,
+          role,
+          status: 'active',
+          email: identity.email ?? '',
+          removedAt: null,
+        },
+      })
+    }
+    catch (error) {
+      // Der Unique-Index über das Tripel (uq_member, control-015) ist das
+      // Rennen-Netz: zwei Auslöser im selben Moment (Kommentar UND Stimme) würden
+      // sonst zwei Mitgliedschaften anlegen. Der Verlierer fragt den Bestand
+      // erneut, statt zu raten — sonst meldete er „beigetreten", während in
+      // derselben Sekunde jemand den Zugang entzogen hat.
+      if ((error as { code?: number })?.code !== 409) {
+        throw toH3Error(error, 'Could not create membership')
+      }
+      const raced = await admin.tablesDB.listRows<CommunityMemberRow>({
+        databaseId,
+        tableId: COMMUNITY_MEMBERS_TABLE,
+        queries: [
+          Query.equal('communityId', body.communityId),
+          Query.equal('runtimeProjectId', identity.projectId),
+          Query.equal('runtimeUserId', identity.userId),
+          Query.limit(1),
+        ],
+      }).then(res => res.rows[0] ?? null).catch(softFail('control:api/control/community/members/join.post:listRows', null))
+      return raced && raced.status === 'active'
+        ? { outcome: 'member', role: raced.role }
+        : { outcome: 'removed', role: null }
+    }
+
+    logEvent('info', 'site.joined', {
+      communityId: body.communityId,
+      runtimeUserId: identity.userId,
+      trigger: body.trigger,
+      role,
+    })
+
+    return { outcome: 'joined', role }
   })
-
-  return { outcome: 'joined', role }
 })

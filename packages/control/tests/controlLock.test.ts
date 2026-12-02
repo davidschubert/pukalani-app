@@ -24,7 +24,7 @@ const race = createRaceTablesDB()
 vi.stubGlobal('useRuntimeConfig', () => ({ public: { appwriteDatabaseId: 'main' } }))
 vi.stubGlobal('createAdminClient', () => ({ tablesDB: race.tablesDB }))
 
-const { CONTROL_LOCK_STALL_MS, CONTROL_LOCK_TABLE, controlLockSubject, withControlLock } = await import('../server/utils/controlLock')
+const { CONTROL_LOCK_STALL_MS, CONTROL_LOCK_TABLE, controlLockSubject, withControlLock, withTeamLocks } = await import('../server/utils/controlLock')
 
 const event = { context: {} } as unknown as H3Event
 const handOff = () => new Promise<void>(resolve => setImmediate(resolve))
@@ -233,5 +233,62 @@ describe('withControlLock — Freigabe auch beim Wurf', () => {
     await withControlLock(event, { scope: 'team', subject: 'c1', store, pausesMs: [] }, async () => 'one')
     expect([...store.rows.values()].map(row => row.outcome)).toEqual(['rejected'])
     await expect(withControlLock(event, { scope: 'team', subject: 'c1', store, pausesMs: [] }, async () => 'two')).resolves.toBe('two')
+  })
+})
+
+describe('withTeamLocks — mehrere Team-Sperren in fester Reihenfolge (PD1 c 3)', () => {
+  it('nimmt jede Community einmal, sortiert, und hält alle, solange die Arbeit läuft', async () => {
+    const store = memoryStore()
+    const created: string[] = []
+    const create = store.create.bind(store)
+    store.create = async (id, data) => {
+      created.push(data.subject)
+      return await create(id, data)
+    }
+    let heldDuringWork = 0
+    const result = await withTeamLocks(event, ['c2', 'c1', 'c2'], async () => {
+      heldDuringWork = store.rows.size
+      return 'done'
+    }, { store, pausesMs: [] })
+
+    expect(result).toBe('done')
+    expect(created).toEqual([controlLockSubject('c1'), controlLockSubject('c2')])
+    expect(heldDuringWork).toBe(2)
+    expect(store.rows.size).toBe(0)
+  })
+
+  it('zwei Läufe mit umgekehrter Liste blockieren einander nicht: beide laufen, nie zugleich', async () => {
+    const store = memoryStore()
+    const { work, stats } = probe()
+    const pauses = Array.from({ length: 40 }, () => 5)
+    const results = await Promise.all([
+      withTeamLocks(event, ['c1', 'c2'], work(1), { store, pausesMs: pauses }),
+      withTeamLocks(event, ['c2', 'c1'], work(2), { store, pausesMs: pauses }),
+    ])
+    expect(results.sort()).toEqual([1, 2])
+    expect(stats().maxInside).toBe(1)
+    expect(store.rows.size).toBe(0)
+  })
+
+  it('ohne Communities läuft die Arbeit ohne Sperre', async () => {
+    const store = memoryStore()
+    await expect(withTeamLocks(event, [], async () => 'ran', { store })).resolves.toBe('ran')
+    expect(store.rows.size).toBe(0)
+  })
+
+  it('ist eine der Sperren belegt: 409 busy, die Arbeit läuft nicht, die schon genommene fällt wieder', async () => {
+    const store = memoryStore()
+    const subject = controlLockSubject('c2')
+    const now = Date.now()
+    const busyId = runLeaseRowId('team', subject, 1)
+    store.rows.set(busyId, {
+      $id: busyId, scope: 'team', subject, seq: 1,
+      startedAt: new Date(now).toISOString(), heartbeatAt: new Date(now).toISOString(), finishedAt: '', outcome: '', detail: '',
+    })
+    const work = vi.fn(async () => 'ran')
+    await expect(withTeamLocks(event, ['c1', 'c2'], work, { store, pausesMs: [1, 1] }))
+      .rejects.toMatchObject({ status: 409, data: { code: 'busy' } })
+    expect(work).not.toHaveBeenCalled()
+    expect([...store.rows.keys()]).toEqual([busyId])
   })
 })

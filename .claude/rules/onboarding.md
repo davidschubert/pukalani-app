@@ -38,8 +38,9 @@ paths:
   schreiben; ein abgestorbener Halter wird nach `CONTROL_LOCK_STALL_MS`
   übernommen, ohne prüfbare Sperre wird NICHT geschrieben (Scopes heute:
   `onboarding` = Anlage je Konto, Kontingent und Testphase; `team` = Rolle
-  ändern, entfernen, Besitz übertragen — Mitgliederliste unter der Sperre
-  lesen; `member-invite` = Wochen-Kontingent). (2) Zähler mit Obergrenze schreibt die Datenbank selbst:
+  ändern, entfernen, Besitz übertragen, Beitritt, Einladung annehmen —
+  Mitgliederliste unter der Sperre lesen; die Kontolöschung nimmt sie je
+  Community über `withTeamLocks` (sortiert, PD1 c); `member-invite` = Wochen-Kontingent). (2) Zähler mit Obergrenze schreibt die Datenbank selbst:
   der Einladungs-Code wird VOR der Anlage reserviert (`incrementRowColumn` mit
   `max`) und bei Fehlschlag oder Wiederholung zurückgegeben. Neue Regel dieser
   Art ⇒ einer der zwei Bausteine + ein Test mit zwei gleichzeitigen Anfragen.

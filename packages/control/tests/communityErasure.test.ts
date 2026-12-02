@@ -68,6 +68,12 @@ vi.mock('../server/utils/communityTeam', () => ({
   memberFacts: (row: FakeRow) => ({ id: row.$id, runtimeUserId: row.runtimeUserId, role: row.role, status: row.status }),
 }))
 
+// Die Team-Sperren (PD1 c 3) prüft `controlTeamRaceRules.test.ts` mit der
+// echten Sperre; hier geht es nur um WAS gelöscht wird.
+vi.mock('../server/utils/controlLock', () => ({
+  withTeamLocks: async (_event: unknown, _ids: readonly string[], work: () => Promise<unknown>) => await work(),
+}))
+
 vi.stubGlobal('useRuntimeConfig', () => ({ public: { appwriteDatabaseId: 'main' } }))
 vi.stubGlobal('createAdminClient', () => ({ tablesDB }))
 vi.stubGlobal('listAllRows', listAllRows)
