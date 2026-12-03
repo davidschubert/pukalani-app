@@ -2358,6 +2358,22 @@ Antwort herbeiführen (`registerEndpoint` mit 409) und auf das Ereignis warten.
 
 ---
 
+### BU1 (d) / DS1 (c) — alte Kopien auf den Servern gelöscht ✅ 2026-12-03
+
+Mit Davids Ja am 2026-12-03 gelöscht und danach zurückgelesen: auf dem Appwrite-Server alle `*.vorher*`-Kopien (11 Dateien, darunter `appwrite-backup.sh.vorher-bu1e`); auf dem Docker-Server `authorized_keys.vorher-ds1a`, die alten Hand-Abzüge von Juli und Oktober und zwei alte Compose-Sicherungen. Aktive Dateien und der Arbeitsordner des Backups blieben unberührt. Eine Kopie bleibt bis PA1 (b) stehen: die alte Fassung des Firewall-Skripts (gehört root).
+
+### PA1 (c)–(e) — Server-Audit: Zertifikate, Aufräum-Lauf, Cloudflare-Reste ✅ 2026-12-03
+
+Am 2026-12-03 selbst geprüft: (c) Die Zertifikate der Staging-Seiten haben sich von selbst erneuert, alle gültig bis Januar/Februar 2027. (d) Der nächtliche Lauf, der alte Protokolle wegräumt, läuft wieder: letzter Lauf 2026-12-03 00:00 UTC mit `success`, Systemzustand `running` statt `degraded`; kein Eingriff nötig. (e) Die drei weiteren Cloudflare-Adressen sind gelöscht (NXDOMAIN bei 1.1.1.1 und 8.8.8.8).
+
+**Gelernt:** Der Fehler in (d) verschwand ohne Eingriff, vermutlich mit dem Paketwechsel vom 2026-11-20 — erst messen, dann reparieren.
+
+### MV1 (2) — `anthropic` und `nike` bewusst stehen gelassen (keptStale) ✅ 2026-12-03
+
+Der geprüfte Neu-Entwurf für `anthropic` vom 2026-11-22 ging verloren (Notiz-Ordner der damaligen Session geleert). David entschied am 2026-12-03: der alte Eintrag bleibt. Vermerk `keptStale` (90 Tage) in `packages/market/shared/library/index.ts` gesetzt, wie bei `nike` (PR #689); der Montags-Wächter öffnet am 2026-12-07 kein Issue.
+
+**Gelernt:** Entwürfe, die nur im Notiz-Ordner einer Session liegen, überleben deren Aufräumen nicht — eine freigegebene Prüfung gehört sofort übernommen oder an einen dauerhaften Ort.
+
 ### MV1 — Bibliothek des Marktvergleichs neu gerechnet (Auffrischung vor dem 90-Tage-Stichtag) ✅ 2026-11-22
 
 **Was.** Die vier Einträge (`the-barn`, `apple`, `nike`, `anthropic`, alle vom
