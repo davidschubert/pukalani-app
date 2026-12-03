@@ -118,7 +118,7 @@ catalog:
   '@iconify-json/ph': ^1.2.2
   '@iconify-json/circle-flags': ^1.2.14
   '@iconify-json/lucide': ^1.2.160
-  '@iconify-json/simple-icons': ^1.2.103
+  '@iconify-json/simple-icons': ^1.2.105
   '@nuxt/content': ^3.17.0
   '@nuxt/eslint-config': ^1.17.0
   # MUSS zur Nuxt-Generation passen: 10.4 gehört zu Nuxt 4.4 und zieht
@@ -143,7 +143,9 @@ catalog:
   # 29.3.1 (2026-11-20, Issue 352): sendet Response-Format 2.7.2, Server läuft
   # auf 2.7.4. Neu ist `client.setEnvironment` (Projektumgebungen der Cloud):
   # ohne den Aufruf bleibt die Realtime-URL, wie sie war — wir rufen ihn nicht.
-  appwrite: ^29.3.1
+  # 29.5.0 (2026-12-03, Dependabot 683): weiter Response-Format 2.7.2, Client
+  # und Realtime unverändert; nur neu: OAuth-Anbieter (29.4), Dienst `videos`.
+  appwrite: ^29.5.0
   # Server-SDK auf 31.1 (2026-11-10): sendet Response-Format 2.6.2 — der
   # REST-Helfer core/server/utils/appwriteHealth.ts zieht mit. 30 entfernte
   # `users.listLogs`; den Endpunkt hatte schon Server 2.5 gestrichen (2.7.1:
@@ -161,7 +163,9 @@ catalog:
   # Reihenfolge der Parameter von `functions.update` (der Dienst `Functions`
   # ist ungenutzt). 32.1–32.4 bringen nur neue Dienste (Bird, monitors,
   # alerts, videos) und `client.setRequest`/`setForwardedIP` (nicht gerufen).
-  node-appwrite: ^32.4.0
+  # 32.5.0 (2026-12-03, Dependabot 685): weiter 2.7.2, nur neuer Dienst
+  # `analytics` (ungenutzt).
+  node-appwrite: ^32.5.0
   # Die Typen folgen der Laufzeit (DECISION-LOG 2026-11-18): Linie 24, nie darüber.
   '@types/node': ^24.19.4
   # 4.6.4 (2026-11-09) = Sicherheitsrelease vom 2026-11-02 (acht Nuxt-, drei
