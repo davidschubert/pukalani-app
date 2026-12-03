@@ -161,7 +161,7 @@ catalog:
   # Reihenfolge der Parameter von `functions.update` (der Dienst `Functions`
   # ist ungenutzt). 32.1–32.4 bringen nur neue Dienste (Bird, monitors,
   # alerts, videos) und `client.setRequest`/`setForwardedIP` (nicht gerufen).
-  node-appwrite: ^32.4.0
+  node-appwrite: ^32.5.0
   # Die Typen folgen der Laufzeit (DECISION-LOG 2026-11-18): Linie 24, nie darüber.
   '@types/node': ^24.19.4
   # 4.6.4 (2026-11-09) = Sicherheitsrelease vom 2026-11-02 (acht Nuxt-, drei
