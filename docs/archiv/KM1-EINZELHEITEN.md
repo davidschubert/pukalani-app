@@ -2,12 +2,6 @@
 
 > Archiv: der Punkt **KM1** ist erledigt und steht in [OPEN-ITEMS-COMPLETE.md](../OPEN-ITEMS-COMPLETE.md) („KM1 abgeschlossen“). Die Tiefe (Zählungen, Umschalt-Liste) bleibt hier nachlesbar.
 
-
-> Einzelheiten zum offenen Punkt **KM1** in [OPEN-ITEMS.md](../OPEN-ITEMS.md).
-> Die Liste dort bleibt die EINE Liste; hier steht nur die Tiefe dazu.
-> Ist der Punkt erledigt, zieht der Eintrag nach
-> [OPEN-ITEMS-COMPLETE.md](../OPEN-ITEMS-COMPLETE.md) und diese Datei wird gelöscht.
-
 **KM1 — Günstigeres Textmodell ansehen (Rest der Vorschläge nach dem KI-Alarm vom 2026-11-18).**
 Der Alarm (Issue 401) war ein falscher: der Anbieter führt die
 Europa-Endpunkte jetzt in einer zweiten Liste, die Aufrufe liefen die ganze
