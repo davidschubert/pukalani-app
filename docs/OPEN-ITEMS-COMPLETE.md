@@ -2358,6 +2358,10 @@ Antwort herbeiführen (`registerEndpoint` mit 409) und auf das Ereignis warten.
 
 ---
 
+### BU1 (d) / DS1 (c) — alte Kopien auf den Servern gelöscht ✅ 2026-12-03
+
+Mit Davids Ja am 2026-12-03 gelöscht und danach zurückgelesen: auf dem Appwrite-Server alle `*.vorher*`-Kopien (11 Dateien, darunter `appwrite-backup.sh.vorher-bu1e`); auf dem Docker-Server `authorized_keys.vorher-ds1a`, die alten Hand-Abzüge von Juli und Oktober und zwei alte Compose-Sicherungen. Aktive Dateien und der Arbeitsordner des Backups blieben unberührt. Eine Kopie bleibt bis PA1 (b) stehen: die alte Fassung des Firewall-Skripts (gehört root).
+
 ### PA1 (c)–(e) — Server-Audit: Zertifikate, Aufräum-Lauf, Cloudflare-Reste ✅ 2026-12-03
 
 Am 2026-12-03 selbst geprüft: (c) Die Zertifikate der Staging-Seiten haben sich von selbst erneuert, alle gültig bis Januar/Februar 2027. (d) Der nächtliche Lauf, der alte Protokolle wegräumt, läuft wieder: letzter Lauf 2026-12-03 00:00 UTC mit `success`, Systemzustand `running` statt `degraded`; kein Eingriff nötig. (e) Die drei weiteren Cloudflare-Adressen sind gelöscht (NXDOMAIN bei 1.1.1.1 und 8.8.8.8).
