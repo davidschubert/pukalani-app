@@ -2358,6 +2358,12 @@ Antwort herbeiführen (`registerEndpoint` mit 409) und auf das Ereignis warten.
 
 ---
 
+### MV1 (2) — `anthropic` und `nike` bewusst stehen gelassen (keptStale) ✅ 2026-12-03
+
+Der geprüfte Neu-Entwurf für `anthropic` vom 2026-11-22 ging verloren (Notiz-Ordner der damaligen Session geleert). David entschied am 2026-12-03: der alte Eintrag bleibt. Vermerk `keptStale` (90 Tage) in `packages/market/shared/library/index.ts` gesetzt, wie bei `nike` (PR #689); der Montags-Wächter öffnet am 2026-12-07 kein Issue.
+
+**Gelernt:** Entwürfe, die nur im Notiz-Ordner einer Session liegen, überleben deren Aufräumen nicht — eine freigegebene Prüfung gehört sofort übernommen oder an einen dauerhaften Ort.
+
 ### MV1 — Bibliothek des Marktvergleichs neu gerechnet (Auffrischung vor dem 90-Tage-Stichtag) ✅ 2026-11-22
 
 **Was.** Die vier Einträge (`the-barn`, `apple`, `nike`, `anthropic`, alle vom

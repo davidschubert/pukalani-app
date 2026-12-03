@@ -311,6 +311,12 @@ export const MARKET_LIBRARY_ENTRIES = [
     category: 'KI-Labor',
     verifiedAt: '2026-09-06',
     verifiedBy: 'David Schubert',
+    // MV1 (2026-12-03): geprüfter Entwurf vom 2026-11-22 verloren — David: alter Eintrag bleibt stehen.
+    keptStale: {
+      decidedAt: '2026-12-03',
+      decidedBy: 'David Schubert',
+      reason: 'geprüfter Neu-Entwurf vom 2026-11-22 verloren, alter Eintrag bleibt (Davids Entscheidung 2026-12-03)',
+    },
     fields: [
       {
         fieldId: 'categoryLanguage',
