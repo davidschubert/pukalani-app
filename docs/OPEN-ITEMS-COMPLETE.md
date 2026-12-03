@@ -2358,6 +2358,12 @@ Antwort herbeiführen (`registerEndpoint` mit 409) und auf das Ereignis warten.
 
 ---
 
+### PA1 (c)–(e) — Server-Audit: Zertifikate, Aufräum-Lauf, Cloudflare-Reste ✅ 2026-12-03
+
+Am 2026-12-03 selbst geprüft: (c) Die Zertifikate der Staging-Seiten haben sich von selbst erneuert, alle gültig bis Januar/Februar 2027. (d) Der nächtliche Lauf, der alte Protokolle wegräumt, läuft wieder: letzter Lauf 2026-12-03 00:00 UTC mit `success`, Systemzustand `running` statt `degraded`; kein Eingriff nötig. (e) Die drei weiteren Cloudflare-Adressen sind gelöscht (NXDOMAIN bei 1.1.1.1 und 8.8.8.8).
+
+**Gelernt:** Der Fehler in (d) verschwand ohne Eingriff, vermutlich mit dem Paketwechsel vom 2026-11-20 — erst messen, dann reparieren.
+
 ### MV1 (2) — `anthropic` und `nike` bewusst stehen gelassen (keptStale) ✅ 2026-12-03
 
 Der geprüfte Neu-Entwurf für `anthropic` vom 2026-11-22 ging verloren (Notiz-Ordner der damaligen Session geleert). David entschied am 2026-12-03: der alte Eintrag bleibt. Vermerk `keptStale` (90 Tage) in `packages/market/shared/library/index.ts` gesetzt, wie bei `nike` (PR #689); der Montags-Wächter öffnet am 2026-12-07 kein Issue.
