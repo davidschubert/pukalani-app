@@ -1,6 +1,6 @@
 # Günstigeres Textmodell – Probe und Entscheidung (KM1 c)
 
-> **Plan-Status (2026-11-30):** teils gebaut — offen: Schritt 4 nur noch als Klick (`aiModel` auf admin.pukalani.app und im Pool, Umschalt-Liste in [KM1](offen/KM1.md)); Schritt 1 bis 3 erledigt, branding.supply läuft seit 2026-11-25 mit Haiku 5.5, `reviewModel` und Ticket-Auswahl stehen seit 2026-11-30 im Code auf 5.5 ([OPEN-ITEMS](../OPEN-ITEMS.md) „KM1“, COMPLETE „KM1 c2“).
+> **Plan-Status (2026-11-30):** teils gebaut — offen: Schritt 4 nur noch als Klick (`aiModel` auf admin.pukalani.app und im Pool, Umschalt-Liste in [KM1](../archiv/KM1-EINZELHEITEN.md)); Schritt 1 bis 3 erledigt, branding.supply läuft seit 2026-11-25 mit Haiku 5.5, `reviewModel` und Ticket-Auswahl stehen seit 2026-11-30 im Code auf 5.5 ([OPEN-ITEMS](../OPEN-ITEMS.md) „KM1“, COMPLETE „KM1 c2“).
 
 Stand: 2026-11-22. Die Probe-Vorrichtung steht im Repo
 (`scripts/ki-modell-probe.mjs`), ein echter Probelauf ist gefahren (lokal,

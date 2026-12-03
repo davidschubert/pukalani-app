@@ -1,6 +1,6 @@
 # Offene Punkte
 
-**Stand: 46 offen · 2 geparkt/wartend · 15 bewusst zurückgestellt** (Zahlen bei JEDEM Umzug nach COMPLETE mitführen)
+**Stand: 44 offen · 2 geparkt/wartend · 15 bewusst zurückgestellt** (Zahlen bei JEDEM Umzug nach COMPLETE mitführen)
 
 Stand: **2026-11-25**. Hier steht **nur, was noch offen ist** — nach Produkt
 geordnet. Alles Erledigte (mit Begründung,
@@ -102,8 +102,6 @@ Betrieb und Ops, Core-Technik, Tests, Recht übergreifend.
 | SE1 | **Server-Einstellungen und Schutz-Kopfzeilen: Reste.** (b) ist seit 2026-12-02 live abgeschlossen (COMPLETE „SE1 b“). Offen: (d) den Erinnerungs-Lauf für nicht erreichbare Communities scharf stellen (zählt seit 2026-11-19 nur, COMPLETE „N17“). **Wartet auf:** (d) einen gezählten fälligen Termin auf Production. | Niedrig | S | David | Betrieb | Nein | [Einzelheiten](plans/offen/SE1.md) |
 | AW30 | **Reste nach den Appwrite-Upgrades (2.7.3, 2.7.4).** Production läuft seit dem 2026-11-20 auf 2.7.4 (COMPLETE „AW31"). Die Meldung bei gebremsten Code-Versuchen ist seit dem 2026-11-28 ehrlich (COMPLETE „AW30 (b)"). Offen: (c) ein Kommentar und eine Stimme mit einem Konto auf Production; (e) die Neustart-Regel der Container beim nächsten Paket-Update von Docker beobachten. Alle alten Dateien auf dem Server sind seit dem 2026-11-21 weg (COMPLETE „AW30 (d)"). **Wartet auf:** (e) ein solches Update. | Niedrig | S | Session | Betrieb | (c): **Ja** (öffentlicher Beitrag) | [Einzelheiten](plans/offen/AW30.md) · [Runbook](runbooks/APPWRITE-2-7-UPGRADE.md) |
 | RS1 | **Resend besser nutzen — Rest.** DMARC für `pukalani.app` nach ein paar Wochen sauberer Berichte auf `p=quarantine` stellen; zwei unbeschriebene Resend-Schlüssel vom 21.11. klären („Branding Supply", „admin.pukalani": Spalte „Last used"). Rechtstext-Satz: DT1. **Wartet auf:** David (Blick in Resend). | Niedrig | S | David | Betrieb | **Ja: Resend ansehen** | [Notiz RS1](plans/offen/RS1.md) |
-| BT1 | **Tests über den echten Kundenpfad: Nacharbeiten.** Von den Beweis-Skripten laufen 83 von 87 von selbst, (a) ist erledigt (COMPLETE „BT1 (a) eigene Domain im Pool, zweiter Durchgang"; die vier übrigen bleiben bewusst von Hand). Offen: (e) siehe Notiz. (c) ist erledigt, `buehne` steht seit 2026-11-30 im Ruleset von `main` (COMPLETE „BT1 (c)“). **Wartet auf:** (e) Davids Antwort. | Niedrig | S bis M je Teil | Session | Test | Ja: (e) eine Antwort | [Einzelheiten](plans/offen/BT1.md) |
-| KM1 | **Günstigeres Textmodell — alle Deployments mit Text-KI laufen mit Haiku 5.5.** Pool seit 2026-11-30 (Leitstand, `aiModelCheck: 'ok'`), branding.supply seit 2026-11-25, `reviewModel` und Ticket-Auswahl per Code (COMPLETE „KM1 c2“, „KM1 c3“). Ticket-Triage auf admin.pukalani.app ebenfalls seit 2026-11-30. Offen: ein paar Tage die KI-Ausfälle beobachten, `pnpm ops:ai-models`. | Niedrig | S | Session | Geld | Nein | [Einzelheiten](plans/offen/KM1.md) |
 | LL1 | **Lange Läufe: einmal einen echten Lauf über 60 Sekunden auf Production sehen.** Lokal ist das für alle Wege gezeigt; die bekannten Grenzen stehen seit dem 2026-11-25 in `docs/referenz/LANGE-LAEUFE-GRENZEN.md` (COMPLETE „LL1 (c)"). **Wartet auf:** David (ein bezahlter Lauf auf Production oder ein Blick in die Lauf-Zeilen dort). | Niedrig | S | David | Test | **Ja: Lauf oder Blick freigeben** | [Einzelheiten](plans/offen/LL1.md) |
 | AR1 | **Aufräumen: Reste.** (d) zwei Kleinigkeiten nur mit Davids Zugang (Datenbank-Server, UptimeRobot), (e) Abhängigkeiten: vier Hinweise (minimatch, zod 3, glob 13, esbuild) und die Vote-Probe auf MariaDB 10.11.20 bleiben offen (Stand 2026-12-02, neu geprüft: nichts hat sich gelöst; cross-spawn, node-forge und ws im Lockfile gehoben; COMPLETE „N19", „N23" und „N24"). **Wartet auf:** (e) neue Ausgaben fremder Pakete (`archiver`/`nitropack`, `@nuxt/content`, `js-beautify`, `@nuxt/fonts` ohne h3 2); die Issues 373 und 374 sind geschlossen, der Punkt lebt hier. | Niedrig | S | Session | Aufräumen | Nein | [Einzelheiten](plans/offen/AR1.md) |
 | VDB1 | **Semantische Suche — neu geprüft 2026-11-22: jetzt nicht bauen.** Appwrite 2.7.4 kann weiter nur Englisch und bräuchte ein zweites Postgres; besser später ein Vektor als Spalte mit EU-Embeddings, das hält die Mandanten-Grenze von selbst. [Plan](plans/SEMANTISCHE-SUCHE.md) · [Notiz](plans/offen/VDB1.md) | Niedrig | M | David | Feature | Ja: Strategie-Freigabe (erster Schritt: eine Mess-Session) | Insights-Basis mit einigen hundert Einträgen oder Nachfrage der Kundschaft |
@@ -114,8 +112,6 @@ Fehler, die heute auftreten, auch wenn sie zu einem Produkt gehören.
 
 | # | Was (einfach erklärt) | Prio | Aufwand | Wer | Bereich | Braucht David? | Details / Wartet auf |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-
-Verweise: Die Nacht-Probe der Bühne, die nachts rot wird: BT1, unter Projekt & Kern.
 
 Die bewusst zurückgestellten Punkte stehen am Ende des Anhangs.
 
