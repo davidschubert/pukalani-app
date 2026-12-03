@@ -234,6 +234,12 @@ export const MARKET_LIBRARY_ENTRIES = [
     category: 'Sportartikel',
     verifiedAt: '2026-09-06',
     verifiedBy: 'David Schubert',
+    // MV1 (2026-11-24, KR1 Block G): neuer Entwurf verworfen — David: alter Eintrag bleibt stehen.
+    keptStale: {
+      decidedAt: '2026-11-24',
+      decidedBy: 'David Schubert',
+      reason: 'neu gerechneter Entwurf verworfen (Belege von Hilfe-Seiten), Davids Entscheidung KR1 G',
+    },
     fields: [
       {
         fieldId: 'categoryLanguage',
