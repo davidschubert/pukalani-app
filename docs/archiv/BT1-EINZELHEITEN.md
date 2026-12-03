@@ -1,9 +1,12 @@
-# BT1 — Einzelheiten
+# BT1 — Einzelheiten (erledigt 2026-12-03)
 
-> Einzelheiten zum offenen Punkt **BT1** in [OPEN-ITEMS.md](../../OPEN-ITEMS.md).
+> Archiv: der Punkt **BT1** ist erledigt und steht in [OPEN-ITEMS-COMPLETE.md](../OPEN-ITEMS-COMPLETE.md) („BT1 abgeschlossen“). Die Tiefe (Zählungen, Umschalt-Liste) bleibt hier nachlesbar.
+
+
+> Einzelheiten zum offenen Punkt **BT1** in [OPEN-ITEMS.md](../OPEN-ITEMS.md).
 > Die Liste dort bleibt die EINE Liste; hier steht nur die Tiefe dazu.
 > Ist der Punkt erledigt, zieht der Eintrag nach
-> [OPEN-ITEMS-COMPLETE.md](../../OPEN-ITEMS-COMPLETE.md) und diese Datei wird gelöscht.
+> [OPEN-ITEMS-COMPLETE.md](../OPEN-ITEMS-COMPLETE.md) und diese Datei wird gelöscht.
 
 **BT1 — Tests über den echten Kundenpfad: Nacharbeiten (aus dem Gesamtaudit, Paket P27).**
 Erledigt am 2026-11-17 (COMPLETE „N09"): der dritte Server im nächtlichen

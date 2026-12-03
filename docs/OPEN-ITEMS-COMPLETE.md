@@ -30,6 +30,39 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### KM1 abgeschlossen — Haiku 5.5 ist das Textmodell, die Beobachtung blieb ruhig ✅ 2026-12-03
+
+**Was.** Der letzte Rest von KM1 war das Beobachten nach der Umstellung vom
+2026-11-30. Am 2026-12-03 gelesen, ohne Server und Schlüssel:
+`pnpm ops:ai-models` (alle 6 Modell-Wahlen unter unseren Bedingungen
+erreichbar, `reviewModel` auf Haiku 5.5 eingeschlossen, Exit 0) und der
+Schritt „In die App hinein" der vier täglichen Läufe von `production-watch.yml`
+seit der Umstellung (30.11., 01.12., 02.12., 03.12.): `KI-Ausfälle 0` bei allen
+sechs Apps, an jedem der vier Tage. Der Lauf vom 01.12. war rot, aber an der
+Backup-Prüfung (Appwrite-Backup, Schritt „Backup-Stand"), nicht an der KI. Die
+Umschalt-Liste und die Einzelheiten stehen jetzt in
+`docs/archiv/KM1-EINZELHEITEN.md`.
+
+**Gelernt:** Der Schritt „In die App hinein" läuft nur im täglichen Lauf (Job
+`server`, in den Halbstunden-Läufen übersprungen) — wer ihn im Protokoll
+sucht, filtert erst nach dem Lauf, dessen Job `server` nicht „skipped" ist,
+und findet die Zeilen unter „UNKNOWN STEP".
+
+### BT1 abgeschlossen — alle Teile (a) bis (g) erledigt, die Zeile in der Liste war veraltet ✅ 2026-12-03
+
+**Was.** In `OPEN-ITEMS.md` stand bei BT1 noch „Offen: (e) … Wartet auf: (e)
+Davids Antwort". Das war überholt: David hat (e) am 2026-11-21 beantwortet
+und der Punkt ist seit 2026-11-22 gebaut (COMPLETE „BT1 (e)"). Abgeglichen
+mit dem Plan: (a) 2026-12-01, (b) Bestand leer, (c) Pflicht seit 2026-11-30,
+(d) 2026-11-28, (e) 2026-11-22, (f) 2026-11-30, (g) 2026-11-29. Nichts war
+mehr offen; die vier Skripte, die bewusst von Hand bleiben, sind keine Aufgabe.
+Die Einzelheiten samt Zählung der Bühnen-Läufe stehen in
+`docs/archiv/BT1-EINZELHEITEN.md`.
+
+**Gelernt:** Wer den letzten Teil eines Punktes erledigt, streicht in
+DERSELBEN Runde die Zeile in der Liste — die Zeile blieb eine Woche mit einer
+Frage stehen, die längst beantwortet war.
+
 ### BU1 (e) — gepinntes Hilfs-Image für das Appwrite-Backup auf dem Server ausgerollt ✅ 2026-12-03
 
 Mit Davids Ja vom Leitstand ausgerollt (gebaut am 2026-12-02, PR 680): die
@@ -653,7 +686,7 @@ VOR dem Merge, das Tor direkt NACH dem Merge.
 ### BT1 (c) Bühne ist Pflicht — Mergen und Ausliefern warten auf die Bühne ✅ 2026-11-30
 
 - **Entschieden:** Davids „Jetzt Pflicht" vom 2026-11-30 (DECISION-LOG). Die
-  Zählung davor steht in `docs/plans/offen/BT1.md`, (c).
+  Zählung davor steht in `docs/archiv/BT1-EINZELHEITEN.md`, (c).
 - **Mergen:** der Job `buehne` lief schon an JEDEM Pull Request — der
   Workflow hat keinen `paths:`-Filter, nur die Browser-Tests hängen an
   `E2E_AM_PR`. Gezählt am 2026-11-30: auch Dependabot-Zweige, die die Bühne
@@ -1434,7 +1467,7 @@ den Fremddienst oder den fehlenden Server nennt (`scripts/buehne/beweise.mjs`).
   kann nur ein grüner Nacht-Lauf (`.github/workflows/buehne.yml`, Runbook
   `docs/runbooks/PRODUKTIONS-ALARM.md` § 1b). Vier Fälle mit nachgebautem `gh`
   durchgespielt.
-- Für die Entscheidung in BT1 (c) nachgezählt (Plan `plans/offen/BT1.md`):
+- Für die Entscheidung in BT1 (c) nachgezählt (Plan `archiv/BT1-EINZELHEITEN.md`):
   seit dem 18.11. drei Nächte grün, sechs rot; fünf davon lagen am Skript
   oder am Lauf, eine (26.11., Werkstatt-Seite zeigt den markierten Vorschlag
   doppelt) ist offen.

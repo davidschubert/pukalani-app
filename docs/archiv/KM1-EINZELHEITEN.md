@@ -1,9 +1,12 @@
-# KM1 — Einzelheiten
+# KM1 — Einzelheiten (erledigt 2026-12-03)
 
-> Einzelheiten zum offenen Punkt **KM1** in [OPEN-ITEMS.md](../../OPEN-ITEMS.md).
+> Archiv: der Punkt **KM1** ist erledigt und steht in [OPEN-ITEMS-COMPLETE.md](../OPEN-ITEMS-COMPLETE.md) („KM1 abgeschlossen“). Die Tiefe (Zählungen, Umschalt-Liste) bleibt hier nachlesbar.
+
+
+> Einzelheiten zum offenen Punkt **KM1** in [OPEN-ITEMS.md](../OPEN-ITEMS.md).
 > Die Liste dort bleibt die EINE Liste; hier steht nur die Tiefe dazu.
 > Ist der Punkt erledigt, zieht der Eintrag nach
-> [OPEN-ITEMS-COMPLETE.md](../../OPEN-ITEMS-COMPLETE.md) und diese Datei wird gelöscht.
+> [OPEN-ITEMS-COMPLETE.md](../OPEN-ITEMS-COMPLETE.md) und diese Datei wird gelöscht.
 
 **KM1 — Günstigeres Textmodell ansehen (Rest der Vorschläge nach dem KI-Alarm vom 2026-11-18).**
 Der Alarm (Issue 401) war ein falscher: der Anbieter führt die
@@ -18,7 +21,7 @@ abgelehnt und (e) gebaut (COMPLETE „KM1 a" und „KM1 e"). Offen:
   `demo.pukalani.app` gesetzt, Antwort `aiModelCheck: 'ok'`. Am selben Tag
   hat er auch `ticketsAiModel` auf admin.pukalani.app umgestellt. `reviewModel`
   und die Ticket-Auswahl stehen im Code auf Haiku 5.5 (Ergebnisse:
-  [Plan](../../plans/KI-TEXTMODELL-WECHSEL.md), „Lauf vom 2026-11-30").
+  [Plan](../plans/KI-TEXTMODELL-WECHSEL.md), „Lauf vom 2026-11-30").
   Offen: `pnpm ops:ai-models` und ein paar Tage die KI-Ausfälle beobachten.
 
   **Umschalt-Liste** (Wert jeweils `anthropic/claude-haiku-5.5`; das

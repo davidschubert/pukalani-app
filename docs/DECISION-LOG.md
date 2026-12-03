@@ -13,7 +13,7 @@ die kleinen, verstreuten Beschlüsse.
 Hinweis, um zwei Wochen zu zählen, wie oft er am Skript statt am Programm rot
 ist. Gezählt vom 17. bis 30.11.: kein roter Lauf lag am Programm, 9 an
 Skript, Test oder Entwicklungs-Server, 1 Abbruch des Runners
-(`docs/plans/offen/BT1.md`, (c)).
+(`docs/archiv/BT1-EINZELHEITEN.md`, (c)).
 
 **Davids Entscheidung** (2026-11-30) auf „Soll der Bühnen-Lauf ein
 Pflicht-Check werden, der Mergen und Ausliefern aufhält?": „Jetzt Pflicht".
