@@ -31,23 +31,11 @@
   ab dem 2026-12-02** (zwei ruhige Wochen nach dem 2026-11-18, Davids Ja):
   auf dem Appwrite-Server die Vorgänger der Skripte und des Zeitplans in
   `~/ops` und `~/bin` (`*.vorher-p11*`, `*.vorher-n11`, `*.vorher-n12`,
-  `*.vorher-p22`, `*.vorher-p23`) und die Kopien von `config` und
+  `*.vorher-p22`, `*.vorher-p23`, dazu `appwrite-backup.sh.vorher-bu1e`) und die Kopien von `config` und
   `known_hosts`; auf dem App-Server
-  `authorized_keys.vorher-n11-…`; auf dem Mac die drei
+  `authorized_keys.vorher-n11-…`; auf dem Docker-Server
+  `~/.ssh/authorized_keys.vorher-ds1a`; auf dem Mac die drei
   `*.env.vorher-n11` neben den Migrations-Schlüsseln. Erledigt und nur noch
   nachgemessen: der nächtliche Zeitplan steht als erwarteter Eintrag in
   `ops/cron.conf` und als Zeile im Runbook, und ein Probealarm über
   `backup_drill` trägt „(Probealarm)" im Titel.
-- **(e) Hilfs-Image festlegen — gebaut 2026-12-02, Ausrollen offen.**
-  Backup und Wiederherstellung lesen und schreiben die Volumes über ein
-  kleines Hilfs-Image; bis dahin `alpine` ohne Version, das im Lauf vom
-  2026-11-21 auf dem Server fehlte und mitten im Lauf nachgeladen wurde (der
-  Lauf ging gut). Gebaut: beide Skripte nutzen dieselbe feste Version mit Tag
-  UND Digest (`DEFAULT_HELPER_IMAGE`, ein Test hält sie gleich); fehlt das
-  Image, lädt der Lauf es einmal VOR dem ersten Schreibschritt, sonst endet er
-  rot im Schritt `hilfs-image` und schreibt nichts (Test mit Stellvertreter
-  und Attrappe mit gesperrter Registry; die Vorschau nennt das Image). Das
-  Runbook sagt: beim Aufräumen von Images stehen lassen, neue Version nur mit
-  den Skripten. **Offen, mit Davids Ja:** Skripte auf den Appwrite-Server
-  kopieren und das Image dort ziehen (Handgriff: Runbook
-  `APPWRITE-WIEDERHERSTELLUNG.md`, § 6.1 „Das Hilfs-Image").
