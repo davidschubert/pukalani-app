@@ -118,7 +118,7 @@ catalog:
   '@iconify-json/ph': ^1.2.2
   '@iconify-json/circle-flags': ^1.2.14
   '@iconify-json/lucide': ^1.2.160
-  '@iconify-json/simple-icons': ^1.2.103
+  '@iconify-json/simple-icons': ^1.2.104
   '@nuxt/content': ^3.17.0
   '@nuxt/eslint-config': ^1.17.0
   # MUSS zur Nuxt-Generation passen: 10.4 gehört zu Nuxt 4.4 und zieht
