@@ -143,7 +143,7 @@ catalog:
   # 29.3.1 (2026-11-20, Issue 352): sendet Response-Format 2.7.2, Server läuft
   # auf 2.7.4. Neu ist `client.setEnvironment` (Projektumgebungen der Cloud):
   # ohne den Aufruf bleibt die Realtime-URL, wie sie war — wir rufen ihn nicht.
-  appwrite: ^29.3.1
+  appwrite: ^29.5.0
   # Server-SDK auf 31.1 (2026-11-10): sendet Response-Format 2.6.2 — der
   # REST-Helfer core/server/utils/appwriteHealth.ts zieht mit. 30 entfernte
   # `users.listLogs`; den Endpunkt hatte schon Server 2.5 gestrichen (2.7.1:
