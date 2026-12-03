@@ -30,6 +30,28 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BU1 (e) — gepinntes Hilfs-Image für das Appwrite-Backup auf dem Server ausgerollt ✅ 2026-12-03
+
+Mit Davids Ja vom Leitstand ausgerollt (gebaut am 2026-12-02, PR 680): die
+Skript-Prüfsummen auf dem Appwrite-Server stimmen mit dem Repo überein, das
+gepinnte Image `alpine:3.24.4@sha256:f59abe65…` ist dort gezogen, und die
+Vorschau meldet es als „(vorhanden)". Die Vorgänger-Kopie liegt als
+`appwrite-backup.sh.vorher-bu1e` daneben und gehört zu BU1 (d).
+
+### DS1 (a) — Backup-Wächter für den Docker-Server eingerichtet und bewiesen ✅ 2026-12-03
+
+Mit Davids Ja vom Leitstand eingerichtet (gebaut in PR 678, Runbook § 6.5):
+Tor `~/ops/docker-apps-gate.sh` eingespielt, Prüfsumme = Repo, fremde Worte
+enden mit Exit 64. Der Wächter-Schlüssel steht mit `command=…,restrict` in
+`~/.ssh/authorized_keys` (Kopie davor: `authorized_keys.vorher-ds1a`, gehört zu
+BU1 (d)). Die Secrets `DOCKER_APPS_SERVER` und `DOCKER_APPS_HOSTKEY` stehen in
+der Umgebung `production-watch`.
+
+**Probe:** Der Lauf von production-watch ist grün und nennt „✔ Backup des
+Docker-Servers". Der Probealarm `backup_drill=true` meldet beide Backups rot,
+öffnet ein Issue und sendet eine Mail; der nächste saubere Lauf schließt das
+Issue wieder.
+
 ### PD1 (c) 2 und 3 — Beitritt, Annahme einer Einladung und Kontolöschung unter der Team-Sperre ✅ 2026-12-02
 
 **Was.** Die drei Wege, die das Team einer Community ändern, ohne bisher die
