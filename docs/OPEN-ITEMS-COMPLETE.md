@@ -30,6 +30,20 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### RS1 (g) Rest — DMARC für `pukalani.app` steht auf `p=quarantine` ✅ 2026-12-04
+
+**Was.** Der Bericht in Cloudflare „DMARC Management" zeigte für die letzten
+30 Tage 98 Mails, alle mit DMARC „pass" (0 durchgefallen): 80 über Amazon SES
+(Resend), 18 als „Unknown", ebenfalls SPF und DKIM aligned zu 100 %. David hat
+den TXT `_dmarc.pukalani.app` bei Cloudflare auf `p=quarantine` gestellt,
+sonst unverändert (Berichte weiter an Cloudflare). Beweis: `dig +short TXT
+_dmarc.pukalani.app` liefert `p=quarantine` bei 1.1.1.1 und 8.8.8.8.
+
+**Gelernt:** „SPF N/A" und „DKIM in use: No" in der Cloudflare-Übersicht
+betreffen die Hauptdomain selbst, nicht die Absender; maßgeblich ist die
+Tabelle „Sending service" mit der Spalte „DMARC pass". Ein Absender „Unknown"
+kann sauber sein, wenn SPF/DKIM aligned 100 % zeigen.
+
 ### KM1 abgeschlossen — Haiku 5.5 ist das Textmodell, die Beobachtung blieb ruhig ✅ 2026-12-03
 
 **Was.** Der letzte Rest von KM1 war das Beobachten nach der Umstellung vom
