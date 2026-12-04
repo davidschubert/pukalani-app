@@ -2368,6 +2368,12 @@ Am 2026-12-03 selbst geprüft: (c) Die Zertifikate der Staging-Seiten haben sich
 
 **Gelernt:** Der Fehler in (d) verschwand ohne Eingriff, vermutlich mit dem Paketwechsel vom 2026-11-20 — erst messen, dann reparieren.
 
+### PA1 (b), (f) — Server-Audit: Rückweg-Regeln aufgeräumt, Staging-Seite bleibt ✅ 2026-12-04
+
+(b) Die Rückweg-Regeln aus dem Umbau vom 2026-11-20 sind am 2026-12-03/04 aufgeräumt: Die vier alten Firewall-Regeln für die öffentliche Adresse des Proxy-Servers sind in Ploi gelöscht, die Container-Sperre auf dem Docker-Server lässt nur noch das private Netz durch. Danach antworten alle vier Apps von außen wie vorher (von außen geprüft). Eine nie aktive Ploi-Regel bleibt stehen, weil Ploi sie nicht löschen lässt; sie hat keine Wirkung. (f) Davids Entscheidung vom 2026-12-03: Die Staging-Seite bleibt stehen, keine Änderung.
+
+**Gelernt:** Die Ploi-Firewall wirkt nicht für Container-Ports; die eigentliche Sperre liegt in einem Skript, das root gehört. Ein solches Aufräumen braucht deshalb zwei Wege: das Panel und sudo.
+
 ### MV1 (2) — `anthropic` und `nike` bewusst stehen gelassen (keptStale) ✅ 2026-12-03
 
 Der geprüfte Neu-Entwurf für `anthropic` vom 2026-11-22 ging verloren (Notiz-Ordner der damaligen Session geleert). David entschied am 2026-12-03: der alte Eintrag bleibt. Vermerk `keptStale` (90 Tage) in `packages/market/shared/library/index.ts` gesetzt, wie bei `nike` (PR #689); der Montags-Wächter öffnet am 2026-12-07 kein Issue.
