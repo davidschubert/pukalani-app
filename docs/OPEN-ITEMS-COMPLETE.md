@@ -2514,6 +2514,30 @@ zeigte die vier noch veränderten Quellen.
 
 ---
 
+### PK1-EIN Schritt C — einmaliger Abmelde-Lauf auf Production ✅ 2026-12-04
+
+**Was.** Die vor dem Einschalten von `write` KOPIERTEN Sitzungen im Projekt
+`account` sind beendet (Davids Entscheidung „Einmalige Abmeldung aller",
+eingegrenzt auf die Stichzeit 2026-11-25T00:00:00Z). Werkzeug
+`scripts/ops/end-copied-sessions.mjs` mit einem eigenen, kurzlebigen
+Schlüssel (`users.read` + `sessions.write`, 7 Tage) in einer eigenen
+Env-Datei — der Migrations-Schlüssel darf keine Konten lesen.
+
+**Beweis.** Gezählt: 35 Konten, 24 Sitzungen, davon 21 vor der Stichzeit
+(15 Konten, höchstens 4 je Konto; Mail 18, Google 3). Davids Ja zu genau 21,
+dann `--apply --expect 21`: 21 beendet, 0 schon weg. Zweite Zählung danach:
+0 vor der Stichzeit, 3 Sitzungen insgesamt. Schlüssel in der Konsole
+gelöscht, ein Zählversuch danach ⇒ 401; die Env-Datei auf dem Mac gelöscht.
+Protokoll im Runbook PK1-EINSCHALTEN, Schritt C. Die betroffenen Konten melden
+sich einmal neu an, kein Datenverlust.
+
+**Gelernt:** Der Finder zeigt `~/.appwrite-secrets/` nicht (Punkt-Ordner).
+Die Datei mit Endpunkt und Projekt, aber leerem Schlüssel, vorher anlegen und
+mit `open -e <pfad>` öffnen: David trägt nur den Wert ein, und der Wert läuft
+nie durch den Chat.
+
+---
+
 ### PK1-EIN — Werkzeug für den Abmelde-Lauf, Obergrenze für Seiten-Sitzungen ✅ 2026-11-27
 
 **Was.** (1) Schritt C bekommt sein Werkzeug: `scripts/ops/end-copied-sessions.mjs`
