@@ -1924,6 +1924,23 @@ prüfen (`list-domains` zählen) — die Ablehnung kommt erst beim Anlegen.
 
 ---
 
+### RS1 (Schlüssel) — der unbeschriebene Resend-Schlüssel `admin.pukalani` ✅ 2026-12-05
+
+Bei Resend lagen zwei Schlüssel vom 2026-11-21 ohne Beschreibung („Branding
+Supply", `admin.pukalani`, beide „Full access"). **`admin.pukalani`:** zuletzt
+am Anlegetag benutzt, seitdem nie wieder; die Admin-Seite sandte in der Zeit
+Mails (z. B. `[control] Site-Health` am 28.11.) über einen anderen Schlüssel.
+David hat ihn am 2026-12-05 selbst in Resend gelöscht; `list-api-keys` zeigt
+danach sieben Schlüssel, `admin.pukalani` fehlt. **„Branding Supply":** am
+30.11. noch benutzt, bleibt; sein Zweck ist nicht belegt und steht als Rest in
+OPEN-ITEMS RS1.
+
+**Gelernt:** Resends Logs-Seite nennt je API-Anfrage den Schlüssel (Detail
+einer Zeile, Feld „API KEY"); Mails über SMTP stehen dort nicht, also zeigt
+„Last used" bei SMTP-Schlüsseln nur, DASS er benutzt wurde, nicht WOFÜR.
+
+---
+
 ### LA2 — Verwaisten Inhaber-Platz einer Community neu vergeben ✅ 2026-11-24
 
 **Anlass:** Löscht der einzige Owner einer Community sein Konto, behält die Löschung seine Zeile in

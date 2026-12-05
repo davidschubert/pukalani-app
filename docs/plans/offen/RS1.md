@@ -17,10 +17,12 @@ Offen:
   den Durchgang [DT1](DT1.md).
 - **(g) Rest.** DMARC für `pukalani.app` nach ein paar Wochen sauberer
   Berichte auf `p=quarantine` stellen.
-- **Zur Klärung (David):** bei Resend liegen zwei Schlüssel vom 2026-11-21,
-  die nirgends beschrieben sind: „Branding Supply" und „admin.pukalani".
-  Spalte „Last used" ansehen; nie benutzt ⇒ widerrufen, sonst im Runbook
-  eintragen, wo sie stecken.
+- **Zur Klärung: der Schlüssel „Branding Supply".** Vom 2026-11-21, „Full
+  access", zuletzt am 2026-11-30 benutzt, Zweck nirgends belegt (SMTP-Mails
+  zeigen den Schlüssel in Resends Logs nicht). Bleibt stehen. Sobald klar ist,
+  wo er steckt: im Runbook [RESEND-WEBHOOK.md](../../runbooks/RESEND-WEBHOOK.md)
+  eintragen und gegen einen engen Sende-Schlüssel tauschen.
+  (`admin.pukalani` ist erledigt: gelöscht, COMPLETE „RS1 (Schlüssel)".)
 
 Zur Kenntnis, kein Bau: Resend sperrt öffentlich gewordene Schlüssel selbst.
 Unser Repo ist öffentlich: landet der SMTP-Schlüssel dort, fallen alle Mails
