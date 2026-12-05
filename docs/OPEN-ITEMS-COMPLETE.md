@@ -30,6 +30,20 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### RS1 (g) Rest — DMARC für `pukalani.app` steht auf `p=quarantine` ✅ 2026-12-04
+
+**Was.** Der Bericht in Cloudflare „DMARC Management" zeigte für die letzten
+30 Tage 98 Mails, alle mit DMARC „pass" (0 durchgefallen): 80 über Amazon SES
+(Resend), 18 als „Unknown", ebenfalls SPF und DKIM aligned zu 100 %. David hat
+den TXT `_dmarc.pukalani.app` bei Cloudflare auf `p=quarantine` gestellt,
+sonst unverändert (Berichte weiter an Cloudflare). Beweis: `dig +short TXT
+_dmarc.pukalani.app` liefert `p=quarantine` bei 1.1.1.1 und 8.8.8.8.
+
+**Gelernt:** „SPF N/A" und „DKIM in use: No" in der Cloudflare-Übersicht
+betreffen die Hauptdomain selbst, nicht die Absender; maßgeblich ist die
+Tabelle „Sending service" mit der Spalte „DMARC pass". Ein Absender „Unknown"
+kann sauber sein, wenn SPF/DKIM aligned 100 % zeigen.
+
 ### KM1 abgeschlossen — Haiku 5.5 ist das Textmodell, die Beobachtung blieb ruhig ✅ 2026-12-03
 
 **Was.** Der letzte Rest von KM1 war das Beobachten nach der Umstellung vom
@@ -2514,6 +2528,30 @@ vor den Merge, im Ausliefern nur melden. Und eine Gegenprobe per `sed` braucht
 eine Sicherung, die wirklich eine Datei ist: `cp datei ordner/bak` schrieb in
 einen gleichnamigen Ordner, die Rückkopie scheiterte still; erst `git status`
 zeigte die vier noch veränderten Quellen.
+
+---
+
+### PK1-EIN Schritt C — einmaliger Abmelde-Lauf auf Production ✅ 2026-12-04
+
+**Was.** Die vor dem Einschalten von `write` KOPIERTEN Sitzungen im Projekt
+`account` sind beendet (Davids Entscheidung „Einmalige Abmeldung aller",
+eingegrenzt auf die Stichzeit 2026-11-25T00:00:00Z). Werkzeug
+`scripts/ops/end-copied-sessions.mjs` mit einem eigenen, kurzlebigen
+Schlüssel (`users.read` + `sessions.write`, 7 Tage) in einer eigenen
+Env-Datei — der Migrations-Schlüssel darf keine Konten lesen.
+
+**Beweis.** Gezählt: 35 Konten, 24 Sitzungen, davon 21 vor der Stichzeit
+(15 Konten, höchstens 4 je Konto; Mail 18, Google 3). Davids Ja zu genau 21,
+dann `--apply --expect 21`: 21 beendet, 0 schon weg. Zweite Zählung danach:
+0 vor der Stichzeit, 3 Sitzungen insgesamt. Schlüssel in der Konsole
+gelöscht, ein Zählversuch danach ⇒ 401; die Env-Datei auf dem Mac gelöscht.
+Protokoll im Runbook PK1-EINSCHALTEN, Schritt C. Die betroffenen Konten melden
+sich einmal neu an, kein Datenverlust.
+
+**Gelernt:** Der Finder zeigt `~/.appwrite-secrets/` nicht (Punkt-Ordner).
+Die Datei mit Endpunkt und Projekt, aber leerem Schlüssel, vorher anlegen und
+mit `open -e <pfad>` öffnen: David trägt nur den Wert ein, und der Wert läuft
+nie durch den Chat.
 
 ---
 

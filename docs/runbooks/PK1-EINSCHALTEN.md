@@ -176,6 +176,10 @@ Domain des Betreibers; offen als Punkt unter PK1-EIN.
 
 ### Schritt C — der einmalige Abmelde-Lauf (§ 6 Punkt 4 im Plan)
 
+- [x] **Gelaufen 2026-12-04** (Stichzeit 2026-11-25T00:00:00Z): 21 Sitzungen
+  in 15 Konten beendet, nachgezählt 0 vor der Stichzeit; eigener Schlüssel
+  danach gelöscht (Protokoll unten).
+
 Im Modus `write` gilt Klartext auf `*.pukalani.app` weiter (nur auf eigenen
 Domains nicht); die vor dem Einschalten KOPIERTEN Sitzungen leben also weiter.
 Der Lauf beendet sie: für jedes Konto im Projekt `account`
@@ -289,7 +293,6 @@ sie die 14-Tage-Frist. Darum gleich danach, nur lesend:
   Prozess.** pm2 fährt je App genau eine Instanz; wer das ändert, braucht
   einen geteilten Merker (Redis), sonst lässt sich ein Siegel je Instanz
   einmal einlösen.
-- Der einmalige Abmelde-Lauf (Schritt C) ist gebaut, aber auf Production noch nicht gelaufen.
 
 ## Protokoll
 
@@ -302,3 +305,4 @@ sie die 14-Tage-Frist. Darum gleich danach, nur lesend:
 | 2026-11-24 | B3: Konsole `write` | David (Befehl), Claude (Prüfung) | alle sieben Hosts `ok`, `mode: write`, `cards: true`, Datenbank `ok`. K6 NICHT gesetzt (`NUXT_CUSTOM_DOMAIN_PLATFORM_HEALTH_URL` leer) — erst nach der Live-Probe unter eigener Domain, eigenes Ja |
 | 2026-11-25 | B1 nachgeholt: Live-Probe unter eigener Domain | Claude (in Davids Chrome, mit seinem Ja) | Live-Verbindung über `wss://<eigene Domain>/api/live/realtime` angemeldet, ohne `jwt=`, kein Abruf von `realtime-token`; Kommentar aus Tab 2 erscheint sofort in Tab 1; Sitzung im Kundenbereich beendet ⇒ Tab auf der eigenen Domain springt in derselben Sekunde auf `/login`. Log dabei: zwei Zeilen `live_relay.upstream_failed` (Appwrite schließt), keine Fehler |
 | 2026-11-25 | K6: `NUXT_CUSTOM_DOMAIN_PLATFORM_HEALTH_URL` auf der Konsole | David (Befehl), Claude (Prüfung) | Konsole `ok`, `write`; vorher `custom_domain_approval_waiver` mit `reason: platform_url_missing`, ab 10:51 UTC `waived: true`, `reason: platform_confirms` (Freigabe-Pflicht eigener Domains aufgehoben, Testphasen-Sperre bleibt) |
+| 2026-12-04 | C: Abmelde-Lauf, Stichzeit 2026-11-25T00:00:00Z | David (Schlüssel, Ja zu 21), Claude (Befehle) | eigener Schlüssel `users.read` + `sessions.write`, 7 Tage; gezählt: 35 Konten, 24 Sitzungen, 21 vor der Stichzeit (15 Konten, höchstens 4 je Konto); `--apply --expect 21` ⇒ 21 beendet, 0 schon weg; Nachzählung: 0 vor der Stichzeit, 3 insgesamt. Schlüssel in der Konsole gelöscht, Probe danach ⇒ 401; Env-Datei auf dem Mac gelöscht |
