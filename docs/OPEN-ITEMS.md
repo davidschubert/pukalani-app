@@ -60,7 +60,6 @@ pukalani.studio.
 
 | # | Was (einfach erklärt) | Prio | Aufwand | Wer | Bereich | Braucht David? | Details / Wartet auf |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W2–W4 | **Studio-Funnel ausbauen.** (a) Die fünf `studio_*`-Goals in Plausible anlegen (nur David), (b) W3 ist gebaut (2026-11-22), die Texte liest David noch gegen, (c) W4 echte Kennzahlen in die Cases. **Wartet auf:** David (Goals, Zahlen). | Mittel | S–M je Paket | David | Feature | **Ja: Goals, Texte, Zahlen** | [STUDIO-ERSTGESPRAECH-FUNNEL.md](plans/STUDIO-ERSTGESPRAECH-FUNNEL.md) |
 
 Verweise: Rechtstexte Studio: A1 (Projekt & Kern). Erstgespräch-Probe: KR1.
 
