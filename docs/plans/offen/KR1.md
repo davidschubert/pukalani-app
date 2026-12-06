@@ -286,8 +286,8 @@ F2. **Texte zu Book & Kit** · `branding.supply/de` (Abschnitt „Was am Ende au
     Copy* (Gate von K7): passt oder ändern — die Sätze stehen in der Meldung
     von Bahn 9.
 
-Nicht Teil der Runde, weil sie auf den ersten Artikel warten: die Proben aus
-BI2 und IN1 (b), siehe BI5.
+Nicht Teil der Runde: die Proben aus BI2 und IN1 (b). Der erste Artikel ist
+seit 2026-12-06 öffentlich (COMPLETE „BI5"), sie stehen jetzt in BI2 und IN1.
 
 ## Block G — Marktvergleich: neu gerechnete Entwürfe prüfen (MV1) · ≈ 15 Min
 

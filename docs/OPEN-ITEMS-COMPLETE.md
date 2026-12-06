@@ -30,6 +30,78 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BI5 — Der erste Insights-Artikel ist öffentlich (IKEA) ✅ 2026-12-06
+
+**Was.** Auf branding.supply steht seit dem 2026-12-06, 08:44 UTC, der erste
+Brand-Insights-Artikel öffentlich:
+<https://branding.supply/de/insights/ikea-wie-ein-moebelhaus-zur-weltmarke-wurde>.
+David hat ihn freigegeben. Vorher stand er wegen acht Zitaten auf „gesperrt“.
+Von den vier Launch-Entwürfen kann heute nur dieser öffentlich werden.
+Markenprofil (Nike), Duell und Ranking bleiben bis zur Antwort des Anwalts
+gesperrt (BI1-3/BI1-4).
+
+**Warum die Zitate gesperrt waren.** Sieben Zitate kamen von ikea.com. Diese
+Seiten antworten dem Server app-prod mit **403**, vom Mac aus mit 200 (per
+`curl` gemessen, mit der Kennung des Beleg-Prüfers). Mit derselben
+Auswertung (`extractSiteContent` + `evidenceIsGrounded`) stehen alle sieben
+Zitate wörtlich auf den Seiten. Das achte Zitat (Quelle 9, „4.6 billion
+visitors … FY2024“) steht seit Ende 2026 wirklich nicht mehr in der englischen
+Wikipedia.
+
+**Die Lösung.** Archivierte Kopien bei archive.org, mit festem Zeitstempel in
+der Adresse. Es sind wörtlich dieselben Seiten, und der Server kann sie lesen.
+Im Dashboard sind sie eingetragen, im Seed sind die Adressen nachgezogen
+(`packages/insights/scripts/launch/sources.mjs`, `ikea.mjs`). Danach meldete
+„In die Redaktion geben“: „Alle sieben Regeln erfüllt“.
+
+**Öffentliche Beweise (2026-12-06, mit `curl` und Chrome):**
+- `GET /api/insights/public/posts` liefert einen Beitrag, `state: published`.
+- `/de/insights/ikea-…`: Antwort 200, `lang="de-DE"`, canonical auf sich selbst,
+  `robots: index, follow`, JSON-LD `Article` + `BreadcrumbList`, die
+  archive.org-Quellen stehen in der Quellenliste, Datum 06.12.2026.
+- `/insights/ikea-…` (englische Adresse): Antwort 200, zeigt die deutsche
+  Fassung mit `noindex, follow`. Das ist so gewollt, denn eine englische
+  Fassung gibt es nicht (`translationReviewed: false`). `/en/insights/…`
+  leitet mit 302 dorthin um. Die Sitemap nennt nur die deutsche Adresse.
+- Die Liste `/insights` und `/de/insights` verlinkt den Artikel.
+- og:image `/og/insights/ikea-….png`: Antwort 200, PNG 1200×630, mit dem Titel
+  im Bild. Dazu og:title, og:description, og:type `article` und
+  `summary_large_image`.
+- Unter dem Artikel steht der Faden „Kommentare (0)“ mit einem Eingabefeld.
+
+**Proben danach (2026-12-06, in Davids Chrome):**
+- IN1 (b): Am öffentlichen Artikel habe ich ein Zitat absichtlich falsch
+  gemacht und gespeichert. Die Seite meldete „Nicht gespeichert. Online steht
+  weiter die geprüfte Fassung“, und online fehlte das Probewort. Danach habe
+  ich ohne Speichern neu geladen.
+- BI2: Als David habe ich einen Kommentar und eine Antwort geschrieben. Der
+  Faden zählt sie mit („Kommentare (2)“, an der Wurzel eine Antwort). Danach
+  habe ich beide wieder gelöscht, der Faden steht wieder auf „(0)“. Eigene
+  Kommentare zeigen nur „Bearbeiten“ und „Löschen“, kein „Melden“.
+- Der Gast-Weg zeigt die Bot-Prüfung von Cloudflare mit Häkchen. Das Häkchen
+  setzt nur ein Mensch. Deshalb steht der Gast-Kommentar weiter in BI2.
+- Gefunden und behoben: In der Quellenliste stand jedes Zitat Wort für Wort
+  untereinander. `numbered?: boolean` war ohne Vorgabe `false` (die
+  Vue-Falle mit optionalen Boolean-Props). Die Nummer fiel weg, aber die
+  Spalte mit 2,5 rem blieb, und darin landete das Zitat.
+  `InSourceList.vue` hat jetzt `withDefaults({ numbered: true })`, die Spalte
+  gibt es nur noch mit Nummer.
+
+**Was offen bleibt:** Siehe BI2 (Gast-Häkchen, Meldung, Glocke) und
+IN1 (b) (Hinweis von Hand, KI-Vorschlag, Marke). Offen sind außerdem der Video-Entwurf und das
+Fundstück vom 2026-11-09 (BI1). Wenn Profil und Duell freigeschaltet
+werden, braucht Nike neue Quellen: nike.com zeigt in Deutschland einen
+deutschen Text, und about.nike.com ist größer als die 2 MB, die der Prüfer
+liest.
+
+**Gelernt:** Eine Marken-Website kann unseren Server sperren, obwohl sie
+den Mac durchlässt. „Zitat steht nicht wörtlich in der Quelle“ heißt dann
+nur: Die Seite war nicht lesbar. Zuerst vom Server aus abrufen (Antwort 403?),
+dann mit der echten Auswertung lokal gegenprüfen. Erst danach am Text
+zweifeln.
+
+---
+
 ### RS1 (g) Rest — DMARC für `pukalani.app` steht auf `p=quarantine` ✅ 2026-12-04
 
 **Was.** Der Bericht in Cloudflare „DMARC Management" zeigte für die letzten

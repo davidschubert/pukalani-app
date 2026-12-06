@@ -22,8 +22,10 @@ Kleinigkeiten (d).
   Lokal geklickt mit gestellter KI (COMPLETE „IN1 (a)"). OFFEN: ein Lauf mit
   echtem Modell (Prompt und Kosten je Klick unbelegt) — auf Live, wenn David
   ihn auslöst.
-- **(b) Klick-Probe auf Live.** Auf Production ist noch kein Artikel
-  veröffentlicht (BI5). Danach einmal: einen veröffentlichten Artikel
+- **(b) Klick-Probe auf Live.** Seit 2026-12-06 ist der IKEA-Artikel
+  öffentlich (COMPLETE „BI5"). ERLEDIGT am 2026-12-06: das regelwidrige
+  Speichern (erwartet und gesehen: „Nicht gespeichert“, online unverändert).
+  Offen bleibt: einen veröffentlichten Artikel
   regelwidrig ändern (erwartet: „nicht gespeichert", die Seite bleibt), einen
   Hinweis von Hand anlegen, einmal „Vorschlag holen (KI)" klicken. Der Klick
   auf den Vorschlags-Knopf ist auch lokal nicht geklickt, nur die Route

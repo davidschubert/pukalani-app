@@ -168,7 +168,7 @@ export const ikeaArticle = {
     /* 5 */ wiki(URL.ikeaWikiDe, 'In IKEA-Katalogen wurden bald Möbel nicht nur als einzelne Objekte, sondern als Teil eines gesamten, fertig eingerichteten Zimmers abgebildet.'),
     /* 6 */ wiki(URL.ikeaWikiDe, 'Die Kataloge wurden zum Bindeglied zu den Kunden und zum wichtigsten Marketinginstrument des Unternehmens.'),
     /* 7 */ wiki(URL.ikeaWikiEn, 'its annual catalogue ceased publication after 70 years in print.'),
-    /* 8 */ wiki(URL.ikeaWikiEn, 'there were over 4.6 billion visitors to IKEA\'s websites in FY2024'),
+    /* 8 */ wiki(URL.ikeaWikiEnArchive, 'there were over 4.6 billion visitors to IKEA\'s websites in FY2024'),
     /* 9 */ wiki(URL.ikeaWikiDe, 'Ab 1955 bot Kamprad erstmals eigens für IKEA entworfene Möbel an.'),
     /* 10 */ wiki(URL.ikeaWikiDe, 'Die Möbel wurden zur Einsparung von Montage- und Versandkosten ab 1956 als Bausatz verschickt.'),
     /* 11 */ wiki(URL.ikeaWikiDe, 'Zu einer weiteren Stütze des IKEA-Konzepts wurde der Selbsttransport der Möbel durch die Kunden.'),
