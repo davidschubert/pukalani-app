@@ -1,9 +1,9 @@
 # Pukalani-Konto, Etappe 2 — die zentrale Anmeldung
 
-> **Plan-Status (2026-11-23):** nicht gebaut — entschieden, Prototyp gebaut (§ 13, Schalter aus), wartet auf Davids Freigabe; der Bau wartet auf Schritt B von E1 ([OPEN-ITEMS](../OPEN-ITEMS.md) „PK1“).
+> **Plan-Status (2026-12-06):** nicht gebaut — entschieden, Prototyp gebaut (§ 13, Schalter aus) und von David freigegeben (§ 13.1); der Bau von E2a–E2d darf beginnen ([OPEN-ITEMS](../OPEN-ITEMS.md) „PK1“).
 
-**Sorte:** Plan (noch nicht gebaut). **Stand: 2026-11-23 · Status:
-entschieden, Prototyp gebaut (§ 13).** Davids sechs Antworten stehen in § 12;
+**Sorte:** Plan (noch nicht gebaut). **Stand: 2026-12-06 · Status:
+entschieden, Prototyp gebaut und freigegeben (§ 13.1).** Davids sechs Antworten stehen in § 12;
 nichts an Production.
 
 Dieses Dokument vertieft die **zweite** Etappe des Gesamtkonzepts
@@ -328,6 +328,27 @@ Farbwelt). Lokal läuft die Eintrittskarte im Modus `off`: die Seite bekommt
 eine KOPIE der zentralen Sitzung, „Mit einem anderen Konto" meldet darum auch
 die Seite ab, und ein Siegel lässt sich zweimal einlösen. Beides endet erst mit
 `write` — der Grund, warum der Bau auf Schritt B wartet (§ 4).
+
+### 13.1 Freigabe des Prototyps (2026-12-06)
+
+David hat den Prototyp lokal angesehen (Bühne `kunde-a`/`kunde-b`, Schalter
+`on`, Platform-Server aus einem Worktree) und fünf Klickwege durchgegangen:
+
+1. Anmelden auf Community A ⇒ zentrale Seite „Anmelden bei …" ⇒ zurück auf A,
+   angemeldet.
+2. Community B ⇒ „Weiter als …" ohne Passwort.
+3. „Mit einem anderen Konto anmelden" mit einem zweiten Konto.
+4. Kästchen „Auf diesem Gerät angemeldet bleiben" ohne Haken ⇒ nach dem
+   Schließen des Browsers neu anmelden.
+5. Hinweis „Konto verwalten" in den Einstellungen des Dashboards.
+
+**Davids Antwort (2026-12-06):** „Ja, alles frei". Keine Änderungswünsche.
+
+**Folge:** Der Bau von E2 (E2a–E2c, danach E2d) ist entsperrt. Schritt B von
+E1 (Production `write` seit 2026-11-24) und Schritt C (Abmelde-Lauf
+2026-12-04) sind erledigt, die Voraussetzung aus Entscheidung 6 ist damit
+erfüllt. Eingeschaltet wird erst nach einer Woche ohne Befund nach Schritt C
+und mit Davids Ja je Etappe.
 
 ## 14. Schritt E2d — Bedenkzeit beim Löschen (nur Konzept)
 
