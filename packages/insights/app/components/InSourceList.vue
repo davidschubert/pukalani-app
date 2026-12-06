@@ -22,14 +22,17 @@ import { insightsDay, insightsHost, insightsLicenseHref, insightsSourceHref } fr
  * CC-BY-SA verlangt Namensnennung (§4.1 c). Das Schema erzwingt sie; diese
  * Liste ZEIGT sie, sonst wäre die Pflicht erfüllt und unsichtbar.
  */
-defineProps<{
+// `withDefaults`, weil Vue ein fehlendes optionales Boolean-Prop als `false`
+// liefert, nicht als `undefined`: ohne Vorgabe fiel die Nummer weg, die
+// Raster-Spalte blieb, und das Zitat stand Wort für Wort in 2,5 rem (BI5).
+const props = withDefaults(defineProps<{
   sources: readonly InsightsSource[]
   locale: string
   /** Öffnet die Quelle; im Prototyp zeigen die Adressen ins Erfundene. */
   resolveHref?: (source: InsightsSource) => string
   /** Nummerierung: die Belege der Faktenzeilen zeigen auf diese Zahlen. */
   numbered?: boolean
-}>()
+}>(), { numbered: true, resolveHref: undefined })
 
 const { t } = useI18n()
 
@@ -52,8 +55,8 @@ const KIND_KEY: Record<InsightsSourceKind, string> = {
     <p v-if="sources.length === 0" class="bw-pending mt-4">{{ t('insights.sources.empty') }}</p>
 
     <ol v-else class="mt-4 space-y-4">
-      <li v-for="(source, index) in sources" :key="`${source.url}-${index}`" class="grid gap-x-4 sm:grid-cols-[2.5rem_minmax(0,1fr)]">
-        <p v-if="numbered !== false" class="bw-label" style="color: var(--bw-muted)">{{ index + 1 }}</p>
+      <li v-for="(source, index) in sources" :key="`${source.url}-${index}`" class="grid gap-x-4" :class="props.numbered ? 'sm:grid-cols-[2.5rem_minmax(0,1fr)]' : ''">
+        <p v-if="props.numbered" class="bw-label" style="color: var(--bw-muted)">{{ index + 1 }}</p>
         <div class="min-w-0">
           <p class="bw-label flex flex-wrap items-center gap-2">
             <!-- Das Wort zuerst: Eigenaussage oder Fremdquelle (§4.1 a). -->

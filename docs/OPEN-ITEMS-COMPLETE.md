@@ -30,6 +30,124 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### KR1 — Sitzung 2: Klick-Proben auf Production; PB1 erledigt, BP1 (a) und IN1 (a) geklickt ✅ 2026-12-07
+
+**Was.** Zweite Klick-Runde aus KR1 (2026-12-05 bis 2026-12-07). Die Session
+klickte in Davids Chrome mit seinen Konten (Davids Wort: „immer ja, alles
+simulieren“); Passwort und Mail-Code tippte David selbst. Kein Test-Konto:
+das Registrieren scheiterte im privaten Fenster an der Bot-Prüfung (TS3).
+
+**Passt (Production, Build d9d52657):**
+
+- A3 Studio-Erstgespräch und A4 Erstgespräch branding.supply: Token kommt
+  ohne Klick, je genau eine Mail; die Bestätigung an die Person enthält ihren
+  eigenen Text nicht.
+- B6 / **PB1 (a)**: Profilbild auf admin. und portfolio (leitet auf
+  pukalani.studio) hochgeladen, erst „Speichern“ schreibt, nach Neuladen da,
+  danach wieder entfernt. branding.supply bietet keinen Upload (nur
+  „Avatar-URL“), also nichts zu prüfen. PB1 ist damit erledigt.
+- D13 / **BP1 (a)**: CSV-Export ⇒ sofort „Zur Sicherheit neu anmelden … Es
+  wurde nichts herausgegeben“; nach der Anmeldung zurück auf „Personen“,
+  Export kommt, die Karte „Aktivität“ zeigt `user.csv_exported`.
+- H6 / **IN1 (a)**: KI-Prüfung am Artikel „adidas vs. Nike“: Doppelklick ⇒
+  genau ein `POST …/review` (202), Knopf gesperrt, nach unter 40 Sekunden
+  sieben Hinweise, Artikel unverändert. Ein leerer Artikel sperrt den Knopf.
+- D14: der Assistent fragt zuerst nach dem Code, ohne Haken bei den
+  Betreiber-Bedingungen bleibt „Community erstellen“ gesperrt. Die Anlage
+  selbst scheiterte an der Testphasen-Regel (TP1).
+- D15 c (Freigabe-Schalter an einer stillgelegten Probe-Community an und
+  zurück) und d (Domain-Seite in der Testphase: „noch keine eigene Domain“).
+- C11 an Comments: Hauptsprache Deutsch ⇒ canonical der Diskussionen auf
+  `/de/…`, zurück auf Englisch ⇒ ohne Präfix. Endstand Englisch.
+- H1 (Ausfall der Liste ⇒ Satz mit „Noch einmal versuchen“, danach Daten),
+  H2 (KI-Training an Comments: `robots.txt` folgt nach 20–40 s, Endstand
+  aus), H4 (Pläne & Limits, Pro 5000 pro Tag / 250.000 gesamt).
+- E1 (Preise in „Plan & Rechnung“ wie auf pukalani.app), E6 (Zeichen hell und
+  dunkel, Fußzeilen zeigen aufeinander), E7 (demo bei 375 px: Menü links,
+  Schublade vollständig, Feedback-Knopf verdeckt nichts), E9 (og-Tags), E10
+  (Sprunglink), E11 (keine Hydration-Zeilen), E12 (canonical und noindex).
+
+**Fehler, neu in OPEN-ITEMS:** TS3, TP1, LF1 (kurzes „leer“ vor den Daten,
+E2/E11), NT1 (Not-Zugang: Schalter klickbar, Toast „gleich nochmal“ bei 403).
+
+**Gelernt:** KR1 nahm an, David sei Owner der Demo — er ist dort nur
+Betreiber im Not-Zugang, Owner-Proben scheitern dann mit 403 und sehen aus wie
+Fehler. Eine Klick-Liste nennt künftig das Konto UND die Community, an der die
+Rolle wirklich besteht. Und: ein Test-Konto ist der Engpass jeder Klick-Runde —
+wer die Runde plant, legt es vorher an und prüft dabei die Bot-Prüfung.
+
+### BI5 — Der erste Insights-Artikel ist öffentlich (IKEA) ✅ 2026-12-06
+
+**Was.** Auf branding.supply steht seit dem 2026-12-06, 08:44 UTC, der erste
+Brand-Insights-Artikel öffentlich:
+<https://branding.supply/de/insights/ikea-wie-ein-moebelhaus-zur-weltmarke-wurde>.
+David hat ihn freigegeben. Vorher stand er wegen acht Zitaten auf „gesperrt“.
+Von den vier Launch-Entwürfen kann heute nur dieser öffentlich werden.
+Markenprofil (Nike), Duell und Ranking bleiben bis zur Antwort des Anwalts
+gesperrt (BI1-3/BI1-4).
+
+**Warum die Zitate gesperrt waren.** Sieben Zitate kamen von ikea.com. Diese
+Seiten antworten dem Server app-prod mit **403**, vom Mac aus mit 200 (per
+`curl` gemessen, mit der Kennung des Beleg-Prüfers). Mit derselben
+Auswertung (`extractSiteContent` + `evidenceIsGrounded`) stehen alle sieben
+Zitate wörtlich auf den Seiten. Das achte Zitat (Quelle 9, „4.6 billion
+visitors … FY2024“) steht seit Ende 2026 wirklich nicht mehr in der englischen
+Wikipedia.
+
+**Die Lösung.** Archivierte Kopien bei archive.org, mit festem Zeitstempel in
+der Adresse. Es sind wörtlich dieselben Seiten, und der Server kann sie lesen.
+Im Dashboard sind sie eingetragen, im Seed sind die Adressen nachgezogen
+(`packages/insights/scripts/launch/sources.mjs`, `ikea.mjs`). Danach meldete
+„In die Redaktion geben“: „Alle sieben Regeln erfüllt“.
+
+**Öffentliche Beweise (2026-12-06, mit `curl` und Chrome):**
+- `GET /api/insights/public/posts` liefert einen Beitrag, `state: published`.
+- `/de/insights/ikea-…`: Antwort 200, `lang="de-DE"`, canonical auf sich selbst,
+  `robots: index, follow`, JSON-LD `Article` + `BreadcrumbList`, die
+  archive.org-Quellen stehen in der Quellenliste, Datum 06.12.2026.
+- `/insights/ikea-…` (englische Adresse): Antwort 200, zeigt die deutsche
+  Fassung mit `noindex, follow`. Das ist so gewollt, denn eine englische
+  Fassung gibt es nicht (`translationReviewed: false`). `/en/insights/…`
+  leitet mit 302 dorthin um. Die Sitemap nennt nur die deutsche Adresse.
+- Die Liste `/insights` und `/de/insights` verlinkt den Artikel.
+- og:image `/og/insights/ikea-….png`: Antwort 200, PNG 1200×630, mit dem Titel
+  im Bild. Dazu og:title, og:description, og:type `article` und
+  `summary_large_image`.
+- Unter dem Artikel steht der Faden „Kommentare (0)“ mit einem Eingabefeld.
+
+**Proben danach (2026-12-06, in Davids Chrome):**
+- IN1 (b): Am öffentlichen Artikel habe ich ein Zitat absichtlich falsch
+  gemacht und gespeichert. Die Seite meldete „Nicht gespeichert. Online steht
+  weiter die geprüfte Fassung“, und online fehlte das Probewort. Danach habe
+  ich ohne Speichern neu geladen.
+- BI2: Als David habe ich einen Kommentar und eine Antwort geschrieben. Der
+  Faden zählt sie mit („Kommentare (2)“, an der Wurzel eine Antwort). Danach
+  habe ich beide wieder gelöscht, der Faden steht wieder auf „(0)“. Eigene
+  Kommentare zeigen nur „Bearbeiten“ und „Löschen“, kein „Melden“.
+- Der Gast-Weg zeigt die Bot-Prüfung von Cloudflare mit Häkchen. Das Häkchen
+  setzt nur ein Mensch. Deshalb steht der Gast-Kommentar weiter in BI2.
+- Gefunden und behoben: In der Quellenliste stand jedes Zitat Wort für Wort
+  untereinander. `numbered?: boolean` war ohne Vorgabe `false` (die
+  Vue-Falle mit optionalen Boolean-Props). Die Nummer fiel weg, aber die
+  Spalte mit 2,5 rem blieb, und darin landete das Zitat.
+  `InSourceList.vue` hat jetzt `withDefaults({ numbered: true })`, die Spalte
+  gibt es nur noch mit Nummer.
+
+**Was offen bleibt:** Siehe BI2 (Gast-Häkchen, Meldung, Glocke) und
+IN1 (b) (Hinweis von Hand, KI-Vorschlag, Marke). Offen sind außerdem der Video-Entwurf und das
+Fundstück vom 2026-11-09 (BI1). Wenn Profil und Duell freigeschaltet
+werden, braucht Nike neue Quellen: nike.com zeigt in Deutschland einen
+deutschen Text, und about.nike.com ist größer als die 2 MB, die der Prüfer
+liest.
+
+**Gelernt:** Eine Marken-Website kann unseren Server sperren, obwohl sie
+den Mac durchlässt. „Zitat steht nicht wörtlich in der Quelle“ heißt dann
+nur: Die Seite war nicht lesbar. Zuerst vom Server aus abrufen (Antwort 403?),
+dann mit der echten Auswertung lokal gegenprüfen. Erst danach am Text
+zweifeln.
+
+---
+
 ### RS1 (g) Rest — DMARC für `pukalani.app` steht auf `p=quarantine` ✅ 2026-12-04
 
 **Was.** Der Bericht in Cloudflare „DMARC Management" zeigte für die letzten
