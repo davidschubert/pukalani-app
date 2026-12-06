@@ -26718,3 +26718,47 @@ heisst wörtlich wie der Prüfer liest, nicht wie es schön aussähe. (3) Ein Se
 setzte, wäre eine zweite Skala neben dem Produkt — die ehrliche Form ist Score 0 mit Vermerk, bis der
 Brand-Check gelaufen ist. (4) Die Marken-Belege prüft das Gate NICHT (nur die des Beitrags) — sie sind
 nur lokal gegen dieselbe Extraktion geprüft.
+
+## W2 — Studio-Funnel: die fünf `studio_*`-Goals in Plausible (2026-12-06)
+
+Die fünf Custom-Event-Goals `studio_cta_erstgespraech`, `studio_wizard_start`,
+`studio_wizard_step`, `studio_wizard_submitted` und `studio_booking_click`
+stehen in Plausible auf der Site **`portfolio.pukalani.app`** (Team „Pukalani
+App“). Beweis am selben Tag: die Goal-Tabelle zählte nach einem Klick auf den
+Erstgespräch-Link `start`, `step`, `cta_erstgespraech` und `submitted`;
+`studio_booking_click` hatte noch keinen Treffer, weil niemand die
+cal.com-Buchung geklickt hatte. Der Rest von W2–W4 (Texte gegenlesen,
+Kennzahlen) bleibt in OPEN-ITEMS.
+
+**Gelernt:** Die Site `pukalani.studio` in Plausible (Team „Hawaii Studio“)
+ist LEER — `pukalani.studio` sendet an das Skript `pa-lXh3…`, und das gehört
+zu `portfolio.pukalani.app`. Goals auf der leeren Site zählen nichts. Vor dem
+Anlegen eines Goals die Site über die Script-Id aus `apps/portfolio/app/app.config.ts`
+bestimmen, nicht über den Domainnamen.
+
+## W4 — Studio-Funnel: Fallstudien als Beispielprojekte gekennzeichnet (2026-12-06)
+
+David (2026-12-06): die Fallstudien der Startseite sind Demo-Cases, keine
+Kundenprojekte. Der Hinweis „Alle Ergebnisse stammen aus echten Projekten“
+(`RESULTS_DISCLAIMER`) war damit falsch. Jetzt sagt der Hinweis „Beispielprojekte,
+Zahlen illustrativ“, jede Karte trägt die Marke „Beispielprojekt“
+(`EXAMPLE_LABEL`), Case 4 hat zwei Beispiel-Kennzahlen (de+en). PR 700.
+
+**Gelernt:** Die Plan-Zeile „nur echte Zahlen, sonst weglassen“ galt für echte
+Kundenprojekte. Sind die Cases Demo, wird nicht still erfunden, sondern die
+Seite sagt es offen. Zahlen unter dem Satz „echte Projekte“ wären eine falsche
+Aussage gewesen.
+
+## W3/W4 Abschluss — Studio-Funnel: Texte gelesen, Stimmen als Beispiel (2026-12-06)
+
+David hat die W3-Texte (Problem-Spiegel, Vergleich, „Passt das?“, Hinweis)
+gegengelesen und die SEO-Sicht an Claude übergeben: Texte freigegeben. Die vier
+Kundenstimmen sind erfunden (David) und heißen jetzt „Beispiel-Rückmeldungen“
+mit offenem Hinweis (PR 700). W2 bis W4 sind damit vollständig erledigt.
+
+**Gelernt:** Neben den Fallstudien trugen auch die Kundenstimmen eine
+Echtheits-Behauptung („Das sagen Kunden“, „anonymisiert“). Wer Demo-Inhalte
+kennzeichnet, sucht ALLE Stellen mit Echtheits-Wörtern (Kunden, Referenzen,
+echt, anonymisiert), nicht nur die eine. Die Stimmen standen nicht in JSON-LD
+(`Review`/`aggregateRating`) — das bleibt so: erfundene Bewertungen dürfen nie
+ins Markup.
