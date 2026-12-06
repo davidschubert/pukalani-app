@@ -16,6 +16,7 @@ import {
   HERO,
   HOME_META,
   KEY_FACTS,
+  EXAMPLE_LABEL,
   KNOWS_ABOUT,
   PROBLEMS,
   PROCESS_STEPS,
@@ -375,6 +376,7 @@ usePortfolioSeo({
         <div class="grid-2 studies">
           <article v-for="project in CASE_STUDIES" :key="project.title.en" class="card">
             <ul class="chips" :aria-label="t('portfolio.common.categories')">
+              <li class="chip chip--accent">{{ EXAMPLE_LABEL[lang] }}</li>
               <li v-for="tag in project.tags" :key="tag" class="chip">{{ tag }}</li>
             </ul>
             <h3 class="study__title">{{ project.title[lang] }}</h3>
