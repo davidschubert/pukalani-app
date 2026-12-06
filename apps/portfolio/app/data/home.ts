@@ -1042,12 +1042,12 @@ export const SECTIONS = {
   },
   testimonials: {
     title: {
-      de: 'Das sagen Kunden über die Zusammenarbeit',
-      en: 'What clients say about working together',
+      de: 'Beispiel-Rückmeldungen zur Zusammenarbeit',
+      en: 'Example feedback on working together',
     },
     lead: {
-      de: 'Alle Stimmen aus Vertraulichkeitsgründen anonymisiert – Referenzen mit Klarnamen gern auf Anfrage im Erstgespräch.',
-      en: 'All quotes anonymised for confidentiality — named references gladly on request during the intro call.',
+      de: 'Illustrative Beispiele, keine Zitate echter Kunden – sie zeigen, welche Rückmeldungen wir anstreben. Echte Referenzen folgen, sobald sie freigegeben sind.',
+      en: 'Illustrative examples, not quotes from real clients — they show the feedback we aim for. Real references will follow once they are cleared.',
     },
   },
   about: {
@@ -1259,8 +1259,8 @@ export const FIT = {
 
 /** Hinweis an den Ergebnissen der Referenzen (W3, § 7.4). */
 export const RESULTS_DISCLAIMER: Localized = {
-  de: 'Diese Fallstudien sind Beispielprojekte. Die Zahlen sind illustrativ und keine Ergebnisse echter Kunden – sie zeigen, wie ich arbeite und was ich messe. Jedes Vorhaben startet mit eigenen Voraussetzungen, und genau darüber sprechen wir im Erstgespräch.',
-  en: 'These case studies are example projects. The figures are illustrative and not results from real clients — they show how I work and what I measure. Every project starts from its own conditions, and that is exactly what we talk about in the intro call.',
+  de: 'Diese Fallstudien sind Beispielprojekte. Die Zahlen sind illustrativ und keine Ergebnisse echter Kunden – sie zeigen, wie wir arbeiten und was wir messen. Jedes Vorhaben startet mit eigenen Voraussetzungen, und genau darüber sprechen wir im Erstgespräch.',
+  en: 'These case studies are example projects. The figures are illustrative and not results from real clients — they show how we work and what we measure. Every project starts from its own conditions, and that is exactly what we talk about in the intro call.',
 }
 
 /** Kennzeichnung je Fallstudie (W4): die Cases sind Beispiele, keine Kundenprojekte. */
