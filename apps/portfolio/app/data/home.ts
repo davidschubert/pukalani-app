@@ -610,8 +610,8 @@ export const CASE_STUDIES: CaseStudy[] = [
       en: 'A complete design system, user testing and a developer-ready Figma library, delivered in sprints.',
     },
     results: {
-      de: ['Launch in 12 Wochen', 'Komplettes Design System', 'Developer-ready Figma Library'],
-      en: ['Launched in 12 weeks', 'Complete design system', 'Developer-ready Figma library'],
+      de: ['Launch in 12 Wochen', '9 von 10 Testnutzern lösen die Kernaufgabe', '−60 % Rückfragen aus der Entwicklung'],
+      en: ['Launched in 12 weeks', '9 of 10 test users complete the core task', '−60% questions from development'],
     },
   },
 ]
@@ -1259,9 +1259,12 @@ export const FIT = {
 
 /** Hinweis an den Ergebnissen der Referenzen (W3, § 7.4). */
 export const RESULTS_DISCLAIMER: Localized = {
-  de: 'Alle gezeigten Ergebnisse stammen aus echten Projekten. Sie sind Beispiele, keine Garantie – jedes Vorhaben startet mit eigenen Voraussetzungen, und genau darüber sprechen wir im Erstgespräch.',
-  en: 'All results shown come from real projects. They are examples, not a guarantee — every project starts from its own conditions, and that is exactly what we talk about in the intro call.',
+  de: 'Diese Fallstudien sind Beispielprojekte. Die Zahlen sind illustrativ und keine Ergebnisse echter Kunden – sie zeigen, wie ich arbeite und was ich messe. Jedes Vorhaben startet mit eigenen Voraussetzungen, und genau darüber sprechen wir im Erstgespräch.',
+  en: 'These case studies are example projects. The figures are illustrative and not results from real clients — they show how I work and what I measure. Every project starts from its own conditions, and that is exactly what we talk about in the intro call.',
 }
+
+/** Kennzeichnung je Fallstudie (W4): die Cases sind Beispiele, keine Kundenprojekte. */
+export const EXAMPLE_LABEL: Localized = { de: 'Beispielprojekt', en: 'Example project' }
 
 export const SERVICES_NOTE: Localized = {
   de: 'Alle Preise netto, als Festpreis nach Value-Based Pricing – Sie zahlen für Ergebnisse, nicht für Stunden. Zusätzlich buchbar: Design-Sprint-Moderation, WCAG-Audits sowie KI-Workshops für Teams.',
