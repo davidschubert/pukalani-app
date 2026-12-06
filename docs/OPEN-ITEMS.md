@@ -62,7 +62,7 @@ pukalani.studio.
 
 | # | Was (einfach erklärt) | Prio | Aufwand | Wer | Bereich | Braucht David? | Details / Wartet auf |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W2–W4 | **Studio-Funnel ausbauen.** (a) Goals sind angelegt und zählen (2026-12-06, Rest siehe `OPEN-ITEMS-COMPLETE.md`), (b) W3 ist gebaut (2026-11-22), die Texte liest David noch gegen, (c) W4 echte Kennzahlen in die Cases. **Wartet auf:** David (Texte, Zahlen). | Mittel | S–M je Paket | David | Feature | **Ja: Texte, Zahlen** | [STUDIO-ERSTGESPRAECH-FUNNEL.md](plans/STUDIO-ERSTGESPRAECH-FUNNEL.md) |
+| W2–W4 | **Studio-Funnel: Reste.** (b) W3-Texte (Problem-Spiegel, Vergleich, „Passt das?“, Hinweis) liest David noch gegen. (c) Die vier Kundenstimmen (`TESTIMONIALS` in `apps/portfolio/app/data/home.ts`) sind als echte, anonymisierte Zitate formuliert; sind sie erfunden, müssen sie wie die Fallstudien als Beispiel gekennzeichnet oder raus. **Wartet auf:** David (Texte, Antwort zu den Stimmen). | Mittel | S | David | Feature | **Ja: Texte, Stimmen** | [STUDIO-ERSTGESPRAECH-FUNNEL.md](plans/STUDIO-ERSTGESPRAECH-FUNNEL.md) |
 
 Verweise: Rechtstexte Studio: A1 (Projekt & Kern). Erstgespräch-Probe: KR1.
 

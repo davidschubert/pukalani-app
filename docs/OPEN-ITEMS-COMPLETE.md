@@ -26617,3 +26617,16 @@ ist LEER — `pukalani.studio` sendet an das Skript `pa-lXh3…`, und das gehör
 zu `portfolio.pukalani.app`. Goals auf der leeren Site zählen nichts. Vor dem
 Anlegen eines Goals die Site über die Script-Id aus `apps/portfolio/app/app.config.ts`
 bestimmen, nicht über den Domainnamen.
+
+## W4 — Studio-Funnel: Fallstudien als Beispielprojekte gekennzeichnet (2026-12-06)
+
+David (2026-12-06): die Fallstudien der Startseite sind Demo-Cases, keine
+Kundenprojekte. Der Hinweis „Alle Ergebnisse stammen aus echten Projekten“
+(`RESULTS_DISCLAIMER`) war damit falsch. Jetzt sagt der Hinweis „Beispielprojekte,
+Zahlen illustrativ“, jede Karte trägt die Marke „Beispielprojekt“
+(`EXAMPLE_LABEL`), Case 4 hat zwei Beispiel-Kennzahlen (de+en). PR 700.
+
+**Gelernt:** Die Plan-Zeile „nur echte Zahlen, sonst weglassen“ galt für echte
+Kundenprojekte. Sind die Cases Demo, wird nicht still erfunden, sondern die
+Seite sagt es offen. Zahlen unter dem Satz „echte Projekte“ wären eine falsche
+Aussage gewesen.
