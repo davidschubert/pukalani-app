@@ -29,6 +29,14 @@ Sinn, nicht das Wort.
   B8 (NordPass hatte keinen Eintrag für das Konto — Markup stimmt, mit
   gespeichertem Eintrag wiederholen). Danach A2, A4, A5 nachholen.
 
+**Stand Sitzung 2 (2026-12-05 bis 2026-12-07, Session klickt in Davids Chrome, Passwort und Code tippt David):**
+
+- **Passt:** A3 Studio-Erstgespräch und A4 Erstgespräch branding.supply (Bot-Prüfung ohne Klick, je genau eine Mail), B6 auf admin. und portfolio (portfolio leitet auf pukalani.studio), C11 (an Comments statt einer Wegwerf-Community, zurückgestellt), D13 (BP1 a), D14 Code und Kästchen, D15 c und d, E1, E2 teils, E6, E7, E9, E10, E11 (keine Hydration), E12, H1 und H2 (an Comments), H4, H6 (IN1 a, echter Lauf). Einzelheiten: COMPLETE „KR1 — Sitzung 2“.
+- **Fehler, neu in der Liste:** TS3 (Registrieren im privaten Fenster: Bot-Prüfung scheitert), TP1 (Assistent verspricht Testphase, lehnt dann ab), LF1 (Listen zeigen kurz „leer“, das ist E2/E11), NT1 (Not-Zugang: Schalter klickbar, Fehlertext irreführend).
+- **Nicht anwendbar:** A4 Warteliste (die Beta ist offen, kein Formular), B6 auf branding.supply (nur ein Feld „Avatar-URL“, kein Upload), KK1 b (Comments misst nicht). H5 ist seit 2026-11-24 erledigt (COMPLETE „SI1 (b) — scharf“).
+- **Offen, braucht ein Test-Konto (wartet auf TS3):** A2, A5, B7, B8, Block C (C9, C10), H3, D15 a und b. Dazu H2 „nur bei öffentlicher Sichtbarkeit“.
+- **Korrektur:** David ist NICHT Owner der Demo (dort nur Betreiber im Not-Zugang). Owner-Proben laufen an „Comments“ (`comments.pukalani.app`). H4 heißt richtig „5000 pro Tag“, nicht „je Seite“.
+
 **Reihenfolge und Zeit je Block** (die Buchstaben bleiben, andere Einträge
 verweisen darauf):
 
@@ -97,7 +105,7 @@ anfassen.
 
 ## Block B — als Wegwerf-Konto (privates Fenster) · ≈ 15 Min
 
-6. **Profilbild auf den drei Seiten** ([PB1 a](PB1.md)) · `admin.pukalani.app`,
+6. **Profilbild auf den drei Seiten** (PB1 a, erledigt 2026-12-07) · `admin.pukalani.app`,
    `portfolio.pukalani.app`, `branding.supply` · DEIN Konto, nicht das
    Wegwerf-Konto: die drei sind eigene Projekte, das Wegwerf-Konto gibt es
    dort nicht (admin. zeigt ihm eine leere Seite). Gehört deshalb in
@@ -245,7 +253,7 @@ H3. **Moderator im Not-Zugang: Übersicht und Statistik zu** (BT1 e) · in der
 H4. **Kontingent-Katalog in der Konsole** (KK1 c) · `admin.pukalani.app` →
     Konsole → Kasten „Pläne & Limits". *Sehen:* je Plan (Basic, Personal,
     Pro) eine Zeile je Art — Kommentare, Seiten, Termine, Mediathek —; bei
-    Pro Kommentare 5000 je Seite und 250.000 gesamt. Nichts speichern.
+    Pro Kommentare 5000 pro Tag und 250.000 gesamt. Nichts speichern.
     *Sonst:* welche Art fehlt oder welche Zahl abweicht.
 H5. **Der zählende Sicherungs-Lauf: die drei Mitgliedschaften** (SI1 b) ·
     Appwrite-Konsole, Projekt `admin` (Control Plane): Tabelle
@@ -286,8 +294,8 @@ F2. **Texte zu Book & Kit** · `branding.supply/de` (Abschnitt „Was am Ende au
     Copy* (Gate von K7): passt oder ändern — die Sätze stehen in der Meldung
     von Bahn 9.
 
-Nicht Teil der Runde, weil sie auf den ersten Artikel warten: die Proben aus
-BI2 und IN1 (b), siehe BI5.
+Nicht Teil der Runde: die Proben aus BI2 und IN1 (b). Der erste Artikel ist
+seit 2026-12-06 öffentlich (COMPLETE „BI5"), sie stehen jetzt in BI2 und IN1.
 
 ## Block G — Marktvergleich: neu gerechnete Entwürfe prüfen (MV1) · ≈ 15 Min
 
