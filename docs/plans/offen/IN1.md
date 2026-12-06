@@ -12,16 +12,9 @@ der Kasten der Prüfregeln sagt an einem öffentlichen Artikel das Richtige.
 Abgeschlossen am 2026-12-01 (COMPLETE „KK1 (c), BP1 (b), IN1 (d), SV1 (d)"): die
 Kleinigkeiten (d).
 
-- **(a) KI-Prüfung als eigener Knopf — GEBAUT (2026-11-22), Klick offen.**
-  Knopf „KI-Prüfung starten" im Editor; `POST`/`GET
-  /api/insights/posts/:id/review`: Lauf-Sperre in `insights_runs` (Art
-  `review`), eigenes Kontingent, `202` und Abfrage, Ergebnis nur angezeigt.
-  Das Ergebnis liegt im Speicher des Prozesses (keine neue Spalte, keine
-  Migration); nach einem Neustart sagt die Seite „Ergebnis nicht mehr da".
-  Begründung im Kopf von `packages/insights/server/utils/insightsAiReviewRun.ts`.
-  Lokal geklickt mit gestellter KI (COMPLETE „IN1 (a)"). OFFEN: ein Lauf mit
-  echtem Modell (Prompt und Kosten je Klick unbelegt) — auf Live, wenn David
-  ihn auslöst.
+- **(a) KI-Prüfung als eigener Knopf — erledigt am 2026-12-06** (COMPLETE
+  „KR1 — Sitzung 2“): erster Lauf mit echtem Modell auf Live, unter 40
+  Sekunden, sieben Hinweise, der Artikel blieb unverändert.
 - **(b) Klick-Probe auf Live.** Seit 2026-12-06 ist der IKEA-Artikel
   öffentlich (COMPLETE „BI5"). ERLEDIGT am 2026-12-06: das regelwidrige
   Speichern (erwartet und gesehen: „Nicht gespeichert“, online unverändert).
