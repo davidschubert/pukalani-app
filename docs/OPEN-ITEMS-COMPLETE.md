@@ -26600,3 +26600,20 @@ heisst wörtlich wie der Prüfer liest, nicht wie es schön aussähe. (3) Ein Se
 setzte, wäre eine zweite Skala neben dem Produkt — die ehrliche Form ist Score 0 mit Vermerk, bis der
 Brand-Check gelaufen ist. (4) Die Marken-Belege prüft das Gate NICHT (nur die des Beitrags) — sie sind
 nur lokal gegen dieselbe Extraktion geprüft.
+
+## W2 — Studio-Funnel: die fünf `studio_*`-Goals in Plausible (2026-12-06)
+
+Die fünf Custom-Event-Goals `studio_cta_erstgespraech`, `studio_wizard_start`,
+`studio_wizard_step`, `studio_wizard_submitted` und `studio_booking_click`
+stehen in Plausible auf der Site **`portfolio.pukalani.app`** (Team „Pukalani
+App“). Beweis am selben Tag: die Goal-Tabelle zählte nach einem Klick auf den
+Erstgespräch-Link `start`, `step`, `cta_erstgespraech` und `submitted`;
+`studio_booking_click` hatte noch keinen Treffer, weil niemand die
+cal.com-Buchung geklickt hatte. Der Rest von W2–W4 (Texte gegenlesen,
+Kennzahlen) bleibt in OPEN-ITEMS.
+
+**Gelernt:** Die Site `pukalani.studio` in Plausible (Team „Hawaii Studio“)
+ist LEER — `pukalani.studio` sendet an das Skript `pa-lXh3…`, und das gehört
+zu `portfolio.pukalani.app`. Goals auf der leeren Site zählen nichts. Vor dem
+Anlegen eines Goals die Site über die Script-Id aus `apps/portfolio/app/app.config.ts`
+bestimmen, nicht über den Domainnamen.
