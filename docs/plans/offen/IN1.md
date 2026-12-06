@@ -23,7 +23,9 @@ Kleinigkeiten (d).
   echtem Modell (Prompt und Kosten je Klick unbelegt) — auf Live, wenn David
   ihn auslöst.
 - **(b) Klick-Probe auf Live.** Seit 2026-12-06 ist der IKEA-Artikel
-  öffentlich (COMPLETE „BI5"). Jetzt einmal: einen veröffentlichten Artikel
+  öffentlich (COMPLETE „BI5"). ERLEDIGT am 2026-12-06: das regelwidrige
+  Speichern (erwartet und gesehen: „Nicht gespeichert“, online unverändert).
+  Offen bleibt: einen veröffentlichten Artikel
   regelwidrig ändern (erwartet: „nicht gespeichert", die Seite bleibt), einen
   Hinweis von Hand anlegen, einmal „Vorschlag holen (KI)" klicken. Der Klick
   auf den Vorschlags-Knopf ist auch lokal nicht geklickt, nur die Route

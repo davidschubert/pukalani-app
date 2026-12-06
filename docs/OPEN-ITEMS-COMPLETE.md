@@ -69,8 +69,26 @@ Im Dashboard sind sie eingetragen, im Seed sind die Adressen nachgezogen
   `summary_large_image`.
 - Unter dem Artikel steht der Faden „Kommentare (0)“ mit einem Eingabefeld.
 
-**Was offen bleibt:** Die Proben der Kommentare (BI2) und der Redaktion
-(IN1 b) klickt David. Offen sind außerdem der Video-Entwurf und das
+**Proben danach (2026-12-06, in Davids Chrome):**
+- IN1 (b): Am öffentlichen Artikel habe ich ein Zitat absichtlich falsch
+  gemacht und gespeichert. Die Seite meldete „Nicht gespeichert. Online steht
+  weiter die geprüfte Fassung“, und online fehlte das Probewort. Danach habe
+  ich ohne Speichern neu geladen.
+- BI2: Als David habe ich einen Kommentar und eine Antwort geschrieben. Der
+  Faden zählt sie mit („Kommentare (2)“, an der Wurzel eine Antwort). Danach
+  habe ich beide wieder gelöscht, der Faden steht wieder auf „(0)“. Eigene
+  Kommentare zeigen nur „Bearbeiten“ und „Löschen“, kein „Melden“.
+- Der Gast-Weg zeigt die Bot-Prüfung von Cloudflare mit Häkchen. Das Häkchen
+  setzt nur ein Mensch. Deshalb steht der Gast-Kommentar weiter in BI2.
+- Gefunden und behoben: In der Quellenliste stand jedes Zitat Wort für Wort
+  untereinander. `numbered?: boolean` war ohne Vorgabe `false` (die
+  Vue-Falle mit optionalen Boolean-Props). Die Nummer fiel weg, aber die
+  Spalte mit 2,5 rem blieb, und darin landete das Zitat.
+  `InSourceList.vue` hat jetzt `withDefaults({ numbered: true })`, die Spalte
+  gibt es nur noch mit Nummer.
+
+**Was offen bleibt:** Siehe BI2 (Gast-Häkchen, Meldung, Glocke) und
+IN1 (b) (Hinweis von Hand, KI-Vorschlag, Marke). Offen sind außerdem der Video-Entwurf und das
 Fundstück vom 2026-11-09 (BI1). Wenn Profil und Duell freigeschaltet
 werden, braucht Nike neue Quellen: nike.com zeigt in Deutschland einen
 deutschen Text, und about.nike.com ist größer als die 2 MB, die der Prüfer
