@@ -38,11 +38,18 @@ export const URL = {
   nikeWikiDe: 'https://de.wikipedia.org/wiki/Nike_Inc.',
   adidasWikiEn: 'https://en.wikipedia.org/wiki/Adidas',
   adidasWikiDe: 'https://de.wikipedia.org/wiki/Adidas',
-  ikeaGlobal: 'https://www.ikea.com/global/en/',
-  ikeaBusiness: 'https://www.ikea.com/global/en/our-business/',
-  ikeaAboutUs: 'https://www.ikea.com/us/en/this-is-ikea/about-us/',
-  ikeaAboutDe: 'https://www.ikea.com/de/de/this-is-ikea/about-us/',
+  // ikea.com antwortet unserem Server mit 403 (gemessen 2026-12-06 auf
+  // app-prod; vom Mac aus 200). Die Eigenaussagen von IKEA stehen deshalb als
+  // archivierte Kopie bei archive.org da — wörtlich dieselbe Seite, für den
+  // Beleg-Prüfer lesbar (BI5, COMPLETE „BI5").
+  ikeaGlobal: 'https://web.archive.org/web/20250727082144/https://www.ikea.com/global/en/',
+  ikeaBusiness: 'https://web.archive.org/web/20260116011543/https://www.ikea.com/global/en/our-business/',
+  ikeaAboutUs: 'https://web.archive.org/web/20251220105850/https://www.ikea.com/us/en/this-is-ikea/about-us/',
+  ikeaAboutDe: 'https://web.archive.org/web/20260107173840/https://www.ikea.com/de/de/this-is-ikea/about-us/',
   ikeaWikiEn: 'https://en.wikipedia.org/wiki/IKEA',
+  // Der Satz zu den 4,6 Milliarden Besuchen steht seit Ende 2026 nicht mehr
+  // im Artikel; die Kopie vom 2026-11-02 trägt ihn noch.
+  ikeaWikiEnArchive: 'https://web.archive.org/web/20261102041753/https://en.wikipedia.org/wiki/IKEA',
   ikeaWikiDe: 'https://de.wikipedia.org/wiki/IKEA',
   appleHome: 'https://www.apple.com/',
   anthropicCompany: 'https://www.anthropic.com/company',
