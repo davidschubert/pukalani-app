@@ -62,7 +62,6 @@ pukalani.studio.
 
 | # | Was (einfach erklärt) | Prio | Aufwand | Wer | Bereich | Braucht David? | Details / Wartet auf |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W2–W4 | **Studio-Funnel: Reste.** (b) W3-Texte (Problem-Spiegel, Vergleich, „Passt das?“, Hinweis) liest David noch gegen. (c) Die vier Kundenstimmen (`TESTIMONIALS` in `apps/portfolio/app/data/home.ts`) sind als echte, anonymisierte Zitate formuliert; sind sie erfunden, müssen sie wie die Fallstudien als Beispiel gekennzeichnet oder raus. **Wartet auf:** David (Texte, Antwort zu den Stimmen). | Mittel | S | David | Feature | **Ja: Texte, Stimmen** | [STUDIO-ERSTGESPRAECH-FUNNEL.md](plans/STUDIO-ERSTGESPRAECH-FUNNEL.md) |
 
 Verweise: Rechtstexte Studio: A1 (Projekt & Kern). Erstgespräch-Probe: KR1.
 

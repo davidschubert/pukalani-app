@@ -26630,3 +26630,17 @@ Zahlen illustrativ“, jede Karte trägt die Marke „Beispielprojekt“
 Kundenprojekte. Sind die Cases Demo, wird nicht still erfunden, sondern die
 Seite sagt es offen. Zahlen unter dem Satz „echte Projekte“ wären eine falsche
 Aussage gewesen.
+
+## W3/W4 Abschluss — Studio-Funnel: Texte gelesen, Stimmen als Beispiel (2026-12-06)
+
+David hat die W3-Texte (Problem-Spiegel, Vergleich, „Passt das?“, Hinweis)
+gegengelesen und die SEO-Sicht an Claude übergeben: Texte freigegeben. Die vier
+Kundenstimmen sind erfunden (David) und heißen jetzt „Beispiel-Rückmeldungen“
+mit offenem Hinweis (PR 700). W2 bis W4 sind damit vollständig erledigt.
+
+**Gelernt:** Neben den Fallstudien trugen auch die Kundenstimmen eine
+Echtheits-Behauptung („Das sagen Kunden“, „anonymisiert“). Wer Demo-Inhalte
+kennzeichnet, sucht ALLE Stellen mit Echtheits-Wörtern (Kunden, Referenzen,
+echt, anonymisiert), nicht nur die eine. Die Stimmen standen nicht in JSON-LD
+(`Review`/`aggregateRating`) — das bleibt so: erfundene Bewertungen dürfen nie
+ins Markup.
