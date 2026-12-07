@@ -22,3 +22,21 @@ Alles andere aus LL1 ist erledigt oder als bekannte Grenze beschrieben
   `market_runs` oder `pages_runs` auf Production nach einem fertigen Lauf
   suchen, dessen Dauer über 60 Sekunden lag. Gibt es einen, ist der Punkt
   ohne neuen Lauf erledigt.
+
+## Zwischenstand 2026-12-05/06 (Production, nur lesend und ein öffentlicher Check)
+
+- `brand_runs` auf Production: vier Läufe (`check`), alle `done`, jeder mit
+  Start und Ende in DERSELBEN Minute, also unter 60 s (die Konsole zeigt
+  keine Sekunden). `market_runs` und `pages_runs`: leer. Die Sperre arbeitet
+  auf Production, der Beleg „über 60 s" fehlt weiter.
+- Öffentlicher Brand-Check einer sehr großen Startseite: Ergebnis nach rund
+  30 s. Auch große Seiten bleiben unter einer Minute. Die Tagesgrenze der
+  kostenlosen Checks war am 05.12. schon erreicht (nicht umgehen).
+- Werkstatt-Dokument-Prüfung: geht erst nach Foundation-Abschluss. Die
+  vorhandenen Brandings stehen bei 7 bis 10 Prozent (rund 55 Felder offen).
+- Seiten-Übersetzung: auf branding.supply ohne Knopf (KI für Seiten dort
+  nicht freigeschaltet); es gibt dort nur vier kurze Rechtsseiten.
+- **Nächster Schritt:** Beleg abwarten, bis ohnehin ein langer Lauf anfällt
+  (Seiten-Übersetzung auf einer Site mit aktiver KI, oder eine Marke, die
+  den Foundation-Teil abschließt). Dann `brand_runs` bzw. `pages_runs`
+  lesen: Ende in einer späteren Minute als der Start ⇒ LL1 erledigt.
