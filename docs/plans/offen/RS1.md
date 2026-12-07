@@ -24,14 +24,19 @@ Offen:
   Im Protokoll der letzten Tage kommt er bei keiner API-Anfrage vor (nur der
   Budget-Schlüssel mit `GET /usage` und der Resend-Zugang dieser Sitzungen);
   SMTP-Mails zeigen den Schlüssel dort nicht. Er entstand 13 Minuten nach
-  `appwrite-projekte` — vermutlich ein erster Versuch dafür. **Weg:** David
-  schaut in Resend → API Keys → „Last used". Steht dort weiter der 30.11.
-  (oder älter), ist er seit über einer Woche stumm: löschen, KEIN Ersatz
-  nötig. Hat er sich bewegt, wird er noch gebraucht: dann Ersatz
-  `sending_access` an die Domain, in die Stelle eintragen, erst danach den
-  alten löschen. Nach dem Löschen: am nächsten Tag Resend-Protokoll und den
-  Wächter ansehen (keine 401). Resend kann Rechte eines Schlüssels nicht
-  nachträglich ändern.
+  `appwrite-projekte` — vermutlich ein erster Versuch dafür. **Geklärt am 2026-12-07 (Resend im Browser):** „Last used" war „vor 15
+  Stunden", also in Gebrauch. Die Logs-Zeile einer SMTP-Mail nennt den
+  Schlüssel doch (Feld „API KEY" im Detail): die Mail „Neue Anmeldung bei
+  Pukalani" (Appwrite-Mailer, Absender `noreply@pukalani.app`, 2026-12-06
+  08:57) lief über „Branding Supply". Also steckt er in Appwrite, sehr
+  wahrscheinlich als `_APP_SMTP_PASSWORD` der Instanz oder in der SMTP-
+  Einstellung eines Projekts (Runbook § 6.1 nennt dort `pukalani-smtp-send`
+  bzw. `appwrite-projekte` — das stimmt für diese Stelle nicht). Auffällig:
+  `appwrite-projekte` steht bei Resend als „Full access", das Runbook sagt
+  „nur Senden". **Weg:** welche Stelle genau (Instanz-`.env` oder welches
+  Projekt), mit `sha256`-Präfix-Vergleich nach Runbook § 6.2; dann Ersatz
+  `sending_access` an `pukalani.app`, dort eintragen, „Send test email",
+  erst danach den alten löschen. NICHT vorher löschen: Anmelde-Mails fielen aus.
   (`admin.pukalani` ist erledigt: gelöscht, COMPLETE „RS1 (Schlüssel)".)
 
 Zur Kenntnis, kein Bau: Resend sperrt öffentlich gewordene Schlüssel selbst.
