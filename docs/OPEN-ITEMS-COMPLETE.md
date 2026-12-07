@@ -148,6 +148,22 @@ zweifeln.
 
 ---
 
+### PK1 E2 — Prototyp der zentralen Anmeldung freigegeben ✅ 2026-12-06
+
+**Was.** David hat den Prototyp der Variante A lokal angesehen und fünf
+Klickwege durchgegangen: Anmelden über die zentrale Seite mit Rücksprung,
+„Weiter als …" auf der zweiten Community, anderes Konto, Kästchen „Auf diesem
+Gerät angemeldet bleiben", Hinweis „Konto verwalten". Seine Antwort: „Ja,
+alles frei", ohne Änderungswünsche. Damit ist der Bau von E2 entsperrt
+(Plan PUKALANI-KONTO-E2 § 13.1). Nichts an Production.
+
+**Gelernt:** Zum Ansehen genügt die Bühne mit Platform- und Control-Server aus
+einem Worktree und `NUXT_PUBLIC_CENTRAL_LOGIN=on` nur am Platform-Server; die
+Anmeldedaten der Test-Konten liegen für David in `.buehne/` (nicht im Repo),
+nie im Chat.
+
+---
+
 ### RS1 (g) Rest — DMARC für `pukalani.app` steht auf `p=quarantine` ✅ 2026-12-04
 
 **Was.** Der Bericht in Cloudflare „DMARC Management" zeigte für die letzten
