@@ -23,7 +23,6 @@ jobs:
       !contains(github.event.issue.labels.*.name, 'geheimnis-alarm') &&
       !contains(github.event.issue.labels.*.name, 'produktions-alarm')
     runs-on: ubuntu-latest
-    environment: ai-automation
     timeout-minutes: 45
     permissions:
       contents: write
@@ -39,7 +38,8 @@ jobs:
           ref: main
           persist-credentials: false
 
-      # Kein API-Key im Repository. Erst die GitHub-OIDC-Föderation bei Anthropic
+      # Kein API-Key und keine Umgebung mit Secrets. Ausschließlich OIDC.
+      # Erst die GitHub-OIDC-Föderation bei Anthropic
       # einrichten und die drei Platzhalter über einen eigenen PR ersetzen.
       # Bis dahin existiert das Freigabe-Label absichtlich noch nicht.
       - name: Freigegebenes Wartungs-Issue durch Claude Code bearbeiten
