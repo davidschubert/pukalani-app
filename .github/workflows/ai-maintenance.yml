@@ -45,6 +45,7 @@ jobs:
       - name: Freigegebenes Wartungs-Issue durch Claude Code bearbeiten
         uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
         with:
+          label_trigger: ai-implement-approved
           anthropic_federation_rule_id: fdrl_CONFIGURE_BEFORE_ENABLE
           anthropic_organization_id: 00000000-0000-0000-0000-000000000000
           anthropic_service_account_id: svac_CONFIGURE_BEFORE_ENABLE
