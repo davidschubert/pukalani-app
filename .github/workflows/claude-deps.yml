@@ -1,0 +1,423 @@
+name: Claude (Abhängigkeit heben)
+
+# Ein freigegebenes Abhängigkeits-Issue → Claude ändert die Versionsangabe →
+# ein Pull Request. KEIN Merge, KEIN Ausliefern: der Pull Request durchläuft
+# danach dieselben Pflicht-Prüfungen wie jeder andere, ein Mensch führt
+# zusammen. Plan und Sicherheitsanalyse: Beschreibung des Pull Requests, der
+# diese Datei eingeführt hat.
+#
+# Auslöser ist NUR das Setzen des Labels `claude:deps-freigabe` (ein Issue, das
+# mit dem Label angelegt wird, löst `labeled` ebenfalls aus). Ein Issue ohne
+# Label startet nichts. `issues`-Läufe nehmen den Workflow von `main` — vor dem
+# Merge dieser Datei läuft nichts.
+#
+# Fünf Jobs, damit Modell-Schlüssel und fremder Code sich nie begegnen
+# (SEC-042, `pnpm check:workflows`):
+#   gate          prüft Label-Setzer, Issue-Autor, Label, Doppel-PRs — liest nur
+#   agent         Claude, MIT Schlüssel (Umgebung `claude-automation`), ohne
+#                 Shell und ohne Installieren; Ergebnis: ein Patch
+#   lock          Zaun-Prüfung, dann Lockfile ohne Skripte und mit Drei-Tage-Frist
+#   test          installiert und testet — OHNE Secret, nur Leserecht
+#   pull-request  prüft erneut, schreibt Zweig und Pull Request — installiert nichts
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+concurrency:
+  group: claude-deps-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    if: github.event.label.name == 'claude:deps-freigabe' && github.event.issue.pull_request == null
+    timeout-minutes: 5
+    permissions:
+      issues: read
+      pull-requests: read
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - name: Freigabe, Autor und Doppel-PRs prüfen
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          SENDER: ${{ github.event.sender.login }}
+          SENDER_TYPE: ${{ github.event.sender.type }}
+          AUTHOR: ${{ github.event.issue.user.login }}
+          AUTHOR_ASSOCIATION: ${{ github.event.issue.author_association }}
+          MAIN_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # Jede Ablehnung endet GRÜN mit go=false und einem Satz in der
+          # Zusammenfassung: ein abgelehnter Versuch ist kein Fehler der CI.
+          stop() {
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            { echo "### Kein Lauf"; echo; echo "$1"; } >> "$GITHUB_STEP_SUMMARY"
+            echo "Kein Lauf: $1"
+            exit 0
+          }
+          schreibrecht() {
+            perm=$(gh api "repos/$REPO/collaborators/$1/permission" --jq .permission 2>/dev/null || echo none)
+            [ "$perm" = "admin" ] || [ "$perm" = "write" ]
+          }
+
+          # 1. Wer hat das Label gesetzt? Ein Mensch mit Schreibrecht.
+          [ "$SENDER_TYPE" = "User" ] || stop "Das Label hat kein Mensch gesetzt."
+          schreibrecht "$SENDER" || stop "Wer das Label gesetzt hat, hat kein Schreibrecht."
+
+          # 2. Wer hat das Issue geschrieben? Claude liest seinen Text — auf einem
+          #    öffentlichen Repo kommt er deshalb nur von jemandem mit Schreibrecht.
+          case "$AUTHOR_ASSOCIATION" in
+            OWNER|MEMBER|COLLABORATOR) ;;
+            *) stop "Das Issue stammt nicht von einem Mitglied des Repos." ;;
+          esac
+          schreibrecht "$AUTHOR" || stop "Wer das Issue geschrieben hat, hat kein Schreibrecht."
+
+          # 3. Stand JETZT (nicht der des Ereignisses): offen, beide Labels.
+          gh api "repos/$REPO/issues/$NUMBER" > issue.json
+          jq -e '.state == "open"' issue.json > /dev/null || stop "Das Issue ist geschlossen."
+          jq -e '[.labels[].name] | (index("dependencies") != null) and (index("claude:deps-freigabe") != null)' issue.json > /dev/null \
+            || stop "Das Issue braucht beide Labels: dependencies und claude:deps-freigabe."
+
+          # 4. Kein zweiter Pull Request für dasselbe Issue.
+          gh api "repos/$REPO/pulls?state=open&per_page=100" > pulls.json
+          doppelt=$(jq -r --arg n "$NUMBER" '[.[] | select(((.title + " " + (.body // "")) | test("#" + $n + "\\b")) or (.head.ref | startswith("claude/deps-issue-" + $n + "-"))) | "#\(.number)"] | join(", ")' pulls.json)
+          [ -z "$doppelt" ] || stop "Für dieses Issue ist schon ein Pull Request offen: $doppelt"
+          #    … und keiner, der es schon umgesetzt hat (gemergt, Issue aber
+          #    noch offen, etwa wegen eines Handgriffs im „Erledigt, wenn …").
+          gh api "repos/$REPO/pulls?state=closed&sort=updated&direction=desc&per_page=100" > closed.json
+          erledigt=$(jq -r --arg n "$NUMBER" '[.[] | select(.merged_at != null) | select((.title + " " + (.body // "")) | test("#" + $n + "\\b")) | "#\(.number)"] | join(", ")' closed.json)
+          [ -z "$erledigt" ] || stop "Dieses Issue hat schon ein gemergter Pull Request umgesetzt: $erledigt"
+
+          # 5. Auftrag für Claude: Issue-Text (vom Autor mit Schreibrecht) und
+          #    eine Übersicht — Titel nur von Mitgliedern und Dependabot, KEINE
+          #    Kommentare (die darf auf einem öffentlichen Repo jeder schreiben).
+          mkdir -p auftrag
+          {
+            echo "# Issue #$NUMBER"
+            echo
+            jq -r '"Titel: " + .title' issue.json
+            echo
+            jq -r '.body // ""' issue.json
+          } > auftrag/issue.md
+          gh api "repos/$REPO/issues?state=open&labels=dependencies&per_page=100" > deps.json
+          {
+            echo "# Kontext"
+            echo
+            echo "Stand von main: $MAIN_SHA"
+            echo
+            echo "## Offene Pull Requests (von Mitgliedern und Dependabot)"
+            jq -r '.[] | select((.author_association | IN("OWNER","MEMBER","COLLABORATOR")) or .user.login == "dependabot[bot]") | "- #\(.number) \(.title)"' pulls.json
+            echo
+            echo "## Offene Abhängigkeits-Issues (von Mitgliedern)"
+            jq -r '.[] | select(.pull_request == null) | select(.author_association | IN("OWNER","MEMBER","COLLABORATOR")) | "- #\(.number) \(.title)"' deps.json
+          } > auftrag/kontext.md
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.check.outputs.go == 'true'
+        with:
+          name: auftrag
+          path: auftrag/
+          retention-days: 3
+          if-no-files-found: error
+
+  # Der EINZIGE Job mit dem Modell-Schlüssel. Er installiert nichts, baut
+  # nichts und startet nichts aus dem Projekt: Claude hat nur Lesen, Suchen und
+  # Bearbeiten von Manifesten (keine Shell, kein Netz), Hooks sind aus. Was
+  # Claude ändert, verlässt den Job nur als Patch.
+  agent:
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: claude-automation
+      deployment: false
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: auftrag
+          path: .claude-auftrag
+
+      - name: Claude Code
+        uses: anthropics/claude-code-action@d305b0f28abc435c6c13fb5a49abec683fbfc74f # v1.0.296
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          prompt: |
+            Lies .github/claude/deps-auftrag.md und arbeite den Auftrag genau danach ab.
+          settings: |
+            {
+              "disableAllHooks": true,
+              "permissions": {
+                "deny": [
+                  "Bash", "WebFetch", "WebSearch", "NotebookEdit", "Task",
+                  "Read(//proc/**)", "Read(//sys/**)", "Read(//etc/**)",
+                  "Read(//home/runner/work/_temp/**)", "Read(~/.*/**)",
+                  "Edit(.github/**)", "Edit(.claude/**)", "Edit(scripts/**)",
+                  "Write(.github/**)", "Write(.claude/**)", "Write(scripts/**)"
+                ]
+              }
+            }
+          claude_args: >-
+            --model claude-sonnet-5-5
+            --max-turns 40
+            --permission-mode dontAsk
+            --allowedTools "Read,Glob,Grep,Edit(pnpm-workspace.yaml),Edit(**/package.json),Write(agent-out/bericht.md)"
+            --disallowedTools "Bash,WebFetch,WebSearch,NotebookEdit,Task"
+
+      - name: Änderung als Patch sichern
+        run: |
+          set -euo pipefail
+          mkdir -p agent-out
+          # Weiter reisen NUR Manifeste; den Inhalt prüft danach der Zaun.
+          # Alles andere bleibt hier und steht nur im Protokoll.
+          git diff --no-ext-diff --no-textconv HEAD -- pnpm-workspace.yaml ':(glob)**/package.json' > agent-out/aenderung.patch
+          [ -s agent-out/bericht.md ] || echo "(Claude hat keinen Bericht geschrieben.)" > agent-out/bericht.md
+          echo "Alle Änderungen im Arbeitsbaum (nur die Manifeste reisen weiter):"
+          git status --porcelain=v1 --untracked-files=all
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-out
+          path: agent-out/
+          retention-days: 3
+          if-no-files-found: error
+
+  # Zaun-Prüfung VOR jedem Installieren, dann der Lockfile — mit
+  # `--ignore-scripts` (kein Paket-Code läuft) und der Drei-Tage-Frist.
+  lock:
+    needs: agent
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-out
+          path: ${{ runner.temp }}/agent-out
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Änderung anwenden und gegen den Zaun prüfen
+        env:
+          IN: ${{ runner.temp }}/agent-out
+        run: |
+          set -euo pipefail
+          [ -s "$IN/aenderung.patch" ] || { echo "Claude hat nichts geändert — Bericht:"; cat "$IN/bericht.md"; exit 1; }
+          git apply --check "$IN/aenderung.patch"
+          git apply "$IN/aenderung.patch"
+          node scripts/deps-agent-scope.mjs
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - name: Lockfile schreiben (ohne Skripte, Frist drei Tage)
+        run: pnpm install --lockfile-only --ignore-scripts --config.minimumReleaseAge=4320
+
+      - name: Erneut prüfen und Lockfile sichern
+        env:
+          OUT: ${{ runner.temp }}/lock
+        run: |
+          set -euo pipefail
+          mkdir -p "$OUT"
+          node scripts/deps-agent-scope.mjs --allow-lockfile --affected "$OUT/betroffen.txt"
+          git diff --no-ext-diff --no-textconv -- pnpm-lock.yaml > "$OUT/lock.patch"
+          git diff --stat -- pnpm-lock.yaml | tail -1 | tee "$OUT/lock-stat.txt"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lock
+          path: ${{ runner.temp }}/lock/
+          retention-days: 3
+          if-no-files-found: error
+
+  # Hier läuft fremder Code (Installation, Tests) — ohne Secret, ohne Umgebung,
+  # nur mit Leserecht und ohne Cache. Das Ergebnis zählt nur als
+  # Job-Ergebnis (grün/rot), keine Datei aus diesem Job reist weiter.
+  test:
+    needs: lock
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-out
+          path: ${{ runner.temp }}/agent-out
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lock
+          path: ${{ runner.temp }}/lock
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Änderung und Lockfile anwenden, Zaun prüfen
+        env:
+          IN: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          git apply "$IN/agent-out/aenderung.patch"
+          git apply "$IN/lock/lock.patch"
+          node scripts/deps-agent-scope.mjs --allow-lockfile
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm check:single-copy
+
+      - name: Tests und Typecheck der betroffenen Pakete
+        env:
+          BETROFFEN: ${{ runner.temp }}/lock/betroffen.txt
+        run: |
+          set -euo pipefail
+          if grep -qx '\*' "$BETROFFEN"; then
+            pnpm -r test
+            pnpm -r typecheck
+            exit 0
+          fi
+          while IFS= read -r paket; do
+            [ -n "$paket" ] || continue
+            echo "::group::$paket"
+            pnpm --filter "$paket" run --if-present test
+            pnpm --filter "$paket" run --if-present typecheck
+            echo "::endgroup::"
+          done < "$BETROFFEN"
+
+  # Schreibt Zweig und Pull Request. Installiert und startet nichts aus dem
+  # Projekt außer dem Zaun-Skript (ohne Abhängigkeiten). Auch bei roten Tests
+  # entsteht ein Pull Request — dann als Entwurf mit Hinweis.
+  pull-request:
+    needs: [gate, agent, lock, test]
+    if: always() && needs.lock.result == 'success' && (needs.test.result == 'success' || needs.test.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-out
+          path: ${{ runner.temp }}/agent-out
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: lock
+          path: ${{ runner.temp }}/lock
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Anwenden, Zaun prüfen, nach Zugangsdaten suchen
+        env:
+          IN: ${{ runner.temp }}
+        run: |
+          set -euo pipefail
+          git apply "$IN/agent-out/aenderung.patch"
+          git apply "$IN/lock/lock.patch"
+          node scripts/deps-agent-scope.mjs --allow-lockfile
+          # Was in den öffentlichen Pull Request geht, darf nichts
+          # Schlüsselförmiges enthalten.
+          if grep -qE 'sk-ant-|ghp_|gho_|ghs_|ghu_|github_pat_|-----BEGIN' \
+              "$IN/agent-out/bericht.md" "$IN/agent-out/aenderung.patch" "$IN/lock/lock.patch"; then
+            echo "Schlüsselförmiger Text im Ergebnis — Abbruch ohne Pull Request."; exit 1
+          fi
+
+      - name: Zweig und Pull Request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IN: ${{ runner.temp }}
+          NUMBER: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          BRANCH: claude/deps-issue-${{ github.event.issue.number }}-${{ github.run_id }}
+          TESTS: ${{ needs.test.result }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add -u
+          git commit --no-verify -q -m "chore(deps): Abhängigkeit aus Issue #$NUMBER heben"
+          git push -q origin "HEAD:refs/heads/$BRANCH"
+
+          if [ "$TESTS" = "success" ]; then ergebnis="grün"; entwurf=""; else ergebnis="ROT — bitte im Lauf nachsehen"; entwurf="--draft"; fi
+          {
+            echo "Setzt #$NUMBER um (automatisch, Workflow \`claude-deps.yml\`)."
+            echo
+            echo "**Kein automatischer Merge, kein Ausliefern.** Zusammenführen nur nach Prüfung durch einen Menschen."
+            echo
+            echo "## Ergebnis"
+            echo "- Zaun-Prüfung (\`scripts/deps-agent-scope.mjs\`): bestanden"
+            echo "- Lockfile mit Drei-Tage-Frist: $(cat "$IN/lock/lock-stat.txt")"
+            echo "- Betroffene Pakete: $(paste -sd ', ' "$IN/lock/betroffen.txt")"
+            echo "- Tests und Typecheck dieser Pakete, \`check:single-copy\`: $ergebnis"
+            echo "- Lauf: $RUN_URL"
+            echo
+            echo "## Bericht von Claude"
+            echo
+            head -c 6000 "$IN/agent-out/bericht.md" | sed 's/@/(at)/g'
+            echo
+            echo
+            echo "## Noch von Hand"
+            echo "- Die Pflicht-Prüfungen starten bei einem Pull Request aus GitHub Actions nicht von selbst: einmal schließen und wieder öffnen."
+            echo "- \`git diff --stat pnpm-lock.yaml\` lesen: viel mehr als erwartet ⇒ so nicht zusammenführen (\`.claude/rules/deps-build.md\`)."
+            echo "- Die Punkte unter „Erledigt, wenn …" im Issue, die kein Test abdeckt."
+            echo
+            echo "🤖 Erstellt mit Claude Code (GitHub Actions)"
+          } > body.md
+          gh pr create --base main --head "$BRANCH" $entwurf \
+            --title "chore(deps): Abhängigkeit aus Issue #$NUMBER heben" \
+            --body-file body.md > pr-url.txt
+          gh issue comment "$NUMBER" --body "Pull Request angelegt: $(cat pr-url.txt) (Tests: $ergebnis). Kein automatischer Merge."
+
+  # Endet der Lauf nach der Freigabe ohne Pull Request, steht das am Issue.
+  failure-note:
+    needs: [gate, agent, lock, test, pull-request]
+    if: always() && needs.gate.outputs.go == 'true' && needs.pull-request.result != 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Hinweis am Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh issue comment "$NUMBER" -R "$REPO" --body "Automatischer Lauf ohne Pull Request beendet (Zaun, Frist, Lockfile oder Abbruch): $RUN_URL"
