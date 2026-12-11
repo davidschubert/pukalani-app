@@ -174,7 +174,7 @@ catalog:
   # ohne Set-Cookie/private/no-store. Zog vue 3.5.45 + vue-router 5.4 nach.
   # 4.7.0 (2026-12-01, mit @nuxtjs/i18n 10.7.0, Issue 651): bleibt auf h3
   # ^1.15.11 und nitropack ^2.14, verlangt vue ^3.5.46 und vue-router ^5.5.1.
-  nuxt: ^4.7.0
+  nuxt: ^4.7.1
   # 4.12.0 (UL1-Nachtrag 2026-11-08): Paginierung + Toast-Region holen ihre aria-Labels aus dem Sprachpaket. Zog unhead doppelt — nach jedem Bump check:single-copy. 4.11.0 brachte USplitter (Werkstatt-Zonen im brand-Layer).
   # 4.12.2 (2026-11-18) = Sicherheitsrelease vom 2026-11-16, GHSA-x9jw-j844-v24h
   # („critical", betroffen < 4.12.2): Markdown aus fremder Hand beim Server-
