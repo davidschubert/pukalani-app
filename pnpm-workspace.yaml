@@ -128,7 +128,9 @@ catalog:
   # 10.7.0 (2026-12-01, Issue 651) verlangt @nuxt/kit ^4.7.0, unhead ^3.5.2,
   # vue-router ^5.5.1 und kam darum MIT Nuxt 4.7. Es enthält den Fix aus I18N1
   # (eingefrorener Preload-Cache), der Patch auf 10.6.0 ist damit entfallen.
-  '@nuxtjs/i18n': ^10.7.0
+  # 10.8.0 (2026-12-02, Issue 717/709) kam MIT Nuxt 4.7.1: hebt vue-i18n und
+  # @intlify auf ^11.4.25, Kern-Ranges (kit, unhead, router, h3) unverändert.
+  '@nuxtjs/i18n': ^10.8.0
   eslint: ^10.16.0
   # In-Memory-Zip für das Brand-Kit-Bündel (BK1 K6, Konzept §2.17). Pur, ohne
   # Abhängigkeiten, läuft in Node und im Browser — gebraucht wird nur
@@ -174,7 +176,9 @@ catalog:
   # ohne Set-Cookie/private/no-store. Zog vue 3.5.45 + vue-router 5.4 nach.
   # 4.7.0 (2026-12-01, mit @nuxtjs/i18n 10.7.0, Issue 651): bleibt auf h3
   # ^1.15.11 und nitropack ^2.14, verlangt vue ^3.5.46 und vue-router ^5.5.1.
-  nuxt: ^4.7.0
+  # 4.7.1 (2026-11-30, mit @nuxtjs/i18n 10.8.0, Issue 717): zieht unhead
+  # 3.5.5 — nach dem Bump check:single-copy (unhead stand sonst doppelt).
+  nuxt: ^4.7.1
   # 4.12.0 (UL1-Nachtrag 2026-11-08): Paginierung + Toast-Region holen ihre aria-Labels aus dem Sprachpaket. Zog unhead doppelt — nach jedem Bump check:single-copy. 4.11.0 brachte USplitter (Werkstatt-Zonen im brand-Layer).
   # 4.12.2 (2026-11-18) = Sicherheitsrelease vom 2026-11-16, GHSA-x9jw-j844-v24h
   # („critical", betroffen < 4.12.2): Markdown aus fremder Hand beim Server-
@@ -230,7 +234,8 @@ catalog:
   # die alte vue-Version und nuxt zieht daneben die neue: mit ZWEI vue-Kopien
   # läuft der Nitro-Externals-Tracer im Zyklus vue → @vue/server-renderer → vue
   # und der Prod-Build stirbt an ENAMETOOLONG.
-  vue: ^3.5.46
+  # 3.5.47 (2026-12-03, Issue 703) mit vue-tsc 3.4.1 zusammen.
+  vue: ^3.5.47
   # 6.0 ist die DECKE, nicht 7 (2026-11-10 ausprobiert): TypeScript 7 ist der
   # native Compiler und exportiert die klassische JS-API nicht mehr (Paket-
   # Wurzel = nur `version.cjs`). vue-tsc stirbt an `./lib/tsc` (ERR_PACKAGE_
@@ -260,7 +265,8 @@ catalog:
   # verschwunden, nicht bewiesen behoben. Darum bleibt der Pin EXAKT; taucht
   # TS2339 „Property 'value'" an einem reactive()-Formular auf, ist es dieser
   # Fehler — zurück auf 3.3.11 und Issue bei vuejs/language-tools.
-  vue-tsc: 3.3.14
+  # 3.4.1 (2026-12-07, Issue 705) mit vue 3.5.47 zusammen gehoben, weiter EXAKT.
+  vue-tsc: 3.4.1
   # 4.6.7 (2026-11-09): Speicher-DoS bei übergroßen begrenzten Listen behoben
   # (Advisory „<4.6.6“) — zod prüft bei uns die Request-Bodies im Server.
   zod: ^4.6.7
