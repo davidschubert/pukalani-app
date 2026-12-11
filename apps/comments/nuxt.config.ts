@@ -14,22 +14,26 @@ export default defineNuxtConfig({
   },
 
   /**
-   * DevTools bleiben im normalen Dev-Betrieb AN — nur der E2E-Kontext schaltet
-   * sie ab (`PW_E2E`, gesetzt vom webServer in playwright.config.ts).
+   * DevTools sind AUS, auch beim täglichen Entwickeln (2026-12-11, PR 724,
+   * Entscheidung über den Leitstand).
    *
-   * WARUM (F9-Rest, 2026-08-01): das DevTools-Abzeichen schwebt über jeder
-   * Seite und trägt eine bei jedem Laden andere ms-Zahl. Es steckte in allen
-   * NEUN Theme-Baselines und fiel nur deshalb nicht auf, weil
-   * `maxDiffPixelRatio` groß genug war, es zu verschlucken — ein Netz, das
-   * Rauschen duldet, duldet auch echte Regressionen.
+   * WARUM: das Schrift-Modul `@nuxt/fonts` 1.x (kommt mit Nuxt UI 4.13) lädt
+   * bei eingeschalteten DevTools im Dev-Server das Zusatzteil `devframe`, und
+   * das braucht h3 v2. Der Katalog hält h3 über `overrides` auf v1 (Begründung
+   * in pnpm-workspace.yaml) — der Dev-Server bricht dann beim Bündeln ab
+   * („does not provide an export named 'H3'"). Production, CI und Bühne
+   * trifft es nicht.
    *
-   * WARUM HIER: `devtools` ist eine BUILD-Option, kein runtimeConfig — sie
-   * lässt sich nur beim Start entscheiden, nicht pro Request. Und warum
-   * env-gesteuert statt fest aus: beim täglichen Entwickeln sind die DevTools
-   * nützlich, der Testlauf ist der Sonderfall. E2E fährt gegen den DEV-Server
-   * (auch in CI), deshalb greift ein Dev-Schalter überhaupt.
+   * WIEDER AN, sobald `devframe` mit h3 v1 auskommt, `@nuxt/fonts` es nicht
+   * mehr mit den DevTools lädt, oder der h3-v2-Sprung als eigene Entscheidung
+   * kommt. Probe: `enabled: true` setzen, `pnpm --filter comments dev`
+   * starten, die Seite muss mit 200 laden.
+   *
+   * Nebenwirkung, gewollt: auch das DevTools-Abzeichen ist weg, das sonst in
+   * den Theme-Baselines landete (F9-Rest). `PW_E2E` in playwright.config.ts
+   * bleibt trotzdem gesetzt, falls die DevTools wieder angehen.
    */
-  devtools: { enabled: !process.env.PW_E2E },
+  devtools: { enabled: false },
 
   // Eigene Keys der App — werden mit den Core-Locales gemergt (gleicher code)
   i18n: {
