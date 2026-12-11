@@ -266,7 +266,7 @@ catalog:
   zod: ^4.6.7
   jiti: ^2.7.0
   nodemailer: ^10.6.1
-  ioredis: ^6.1.0
+  ioredis: ^6.1.1
   '@types/nodemailer': ^8.0.2
   # Das SDK PINNT die Stripe-API-Version selbst (wir setzen keine `apiVersion`):
   # 18 sprach `2025-08-27.basil`, 23 spricht `2026-10-28.endive` — ein Major-
