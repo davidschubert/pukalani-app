@@ -133,7 +133,7 @@ catalog:
   # In-Memory-Zip für das Brand-Kit-Bündel (BK1 K6, Konzept §2.17). Pur, ohne
   # Abhängigkeiten, läuft in Node und im Browser — gebraucht wird nur
   # `zipSync`/`strToU8` in `packages/brand/shared/brandKitZip.ts` (Server).
-  fflate: ^0.8.3
+  fflate: ^0.8.4
   # Web-SDK auf 29.2 (2026-11-10): sendet Response-Format 2.6.2, Server läuft
   # auf 2.7.1 (29.3 = erstes 2.7-Format, war beim Bump nur RC). Brüche über
   # die Stufen: 27 — `presences.*` nicht mehr generisch, `Theme` heißt
@@ -280,7 +280,7 @@ catalog:
   # Wer stripe importiert, deklariert es (apps/control tat es nicht — im
   # Worktree fand TypeScript dann die ALTE Kopie im Haupt-Checkout).
   stripe: ^23.2.0
-  '@playwright/test': ^1.65.1
+  '@playwright/test': ^1.65.2
   # MMDB-Leser für die City-Auflösung der Session-IPs (server/utils/geoCity.ts).
   # Bewusst `mmdb-lib` und nicht `maxmind`: reines JavaScript, keine nativen
   # Abhängigkeiten und kein eigenes Datei-Handling — wir laden den Puffer
@@ -293,4 +293,4 @@ catalog:
   # dynamischem Import beim Öffnen des Dialogs: die Liste selbst bleibt damit
   # drittanbieterfrei, Kachel-Abrufe passieren erst nach einem bewussten Klick.
   leaflet: ^1.9.4
-  '@types/leaflet': ^1.9.20
+  '@types/leaflet': ^1.9.23
