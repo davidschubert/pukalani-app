@@ -866,6 +866,7 @@ export default defineAppConfig({
       copyCheck: 'i-ph-check-circle',
       dark: 'i-ph-moon',
       drag: 'i-ph-dots-six-vertical',
+      edit: 'i-ph-pencil-simple',
       ellipsis: 'i-ph-dots-three',
       error: 'i-ph-x-circle',
       external: 'i-ph-arrow-up-right',
@@ -890,6 +891,7 @@ export default defineAppConfig({
       success: 'i-ph-check-circle',
       system: 'i-ph-monitor',
       tip: 'i-ph-lightbulb',
+      trash: 'i-ph-trash',
       upload: 'i-ph-upload',
       warning: 'i-ph-warning'
     }

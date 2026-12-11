@@ -22,6 +22,19 @@ function resolveBuildSha(): string {
 export default defineNuxtConfig({
   modules: ['@nuxt/ui', '@nuxt/image', '@pinia/nuxt', '@nuxtjs/i18n'],
 
+  // DER DEVTOOLS-REITER DES SCHRIFT-MODULS IST AUS (2026-12-11, PR 724).
+  // @nuxt/fonts 1.x (kommt mit Nuxt UI 4.13) lädt im Dev-Server mit
+  // eingeschalteten Nuxt-DevTools `devframe`, und das importiert h3-v2-APIs
+  // (`H3`, `defineHandler`). Der Katalog hält h3 über `overrides` auf v1
+  // (Begründung in pnpm-workspace.yaml) — ohne diesen Schalter bricht JEDER
+  // Dev-Server mit DevTools beim Bündeln ab („does not provide an export
+  // named 'H3'"), auch die E2E- und Bühnen-Server (marketing, control,
+  // platform, portfolio, branding setzen `devtools` nicht). Nur der Reiter
+  // des Moduls fehlt; die Nuxt-DevTools selbst und die Schriften bleiben.
+  // Steht im Core, damit keine App ihn vergessen kann. Wieder `true`, wenn
+  // devframe mit h3 v1 auskommt oder der h3-v2-Sprung entschieden ist.
+  fonts: { devtools: false },
+
   // Bild-Naht Schritt 2 (C14). Im Layer, damit JEDE App `<NuxtImg>` erbt —
   // dasselbe Muster wie @nuxt/fonts, das über @nuxt/ui mitkommt.
   //
