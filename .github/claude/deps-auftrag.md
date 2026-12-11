@@ -1,4 +1,4 @@
-# Auftrag: eine Abhängigkeit heben (Workflow `claude-deps.yml`)
+# Auftrag: eine Abhängigkeit heben (Workflow `ai-maintenance.yml`)
 
 Du arbeitest in einem Checkout von `main` dieses Repos. Der Auftrag kommt aus
 einem Issue, das jemand mit Schreibrecht ausdrücklich freigegeben hat. Der

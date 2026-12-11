@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { checkChanges, checkPackageJson, checkWorkspaceYaml } from '../../../scripts/deps-agent-scope.mjs'
 
 /**
- * Der Zaun des Abhängigkeits-Agenten (`.github/workflows/claude-deps.yml`):
+ * Der Zaun des Abhängigkeits-Agenten (`.github/workflows/ai-maintenance.yml`):
  * nur Versionen vorhandener Abhängigkeiten dürfen sich ändern. Ein Zaun, der
  * nie rot wird, ist keiner — je Regel steht hier ein Gegenbeispiel.
  */

@@ -1,5 +1,5 @@
 /**
- * Zaun für den Abhängigkeits-Agenten (`.github/workflows/claude-deps.yml`).
+ * Zaun für den Abhängigkeits-Agenten (`.github/workflows/ai-maintenance.yml`).
  *
  * Warum es das gibt: der Agent (Claude) arbeitet an einem Auftrag aus einem
  * Issue — Text, den ein Modell liest, ist eine Angriffsfläche. Was er ändert,
