@@ -133,7 +133,7 @@ catalog:
   # In-Memory-Zip für das Brand-Kit-Bündel (BK1 K6, Konzept §2.17). Pur, ohne
   # Abhängigkeiten, läuft in Node und im Browser — gebraucht wird nur
   # `zipSync`/`strToU8` in `packages/brand/shared/brandKitZip.ts` (Server).
-  fflate: ^0.8.3
+  fflate: ^0.8.4
   # Web-SDK auf 29.2 (2026-11-10): sendet Response-Format 2.6.2, Server läuft
   # auf 2.7.1 (29.3 = erstes 2.7-Format, war beim Bump nur RC). Brüche über
   # die Stufen: 27 — `presences.*` nicht mehr generisch, `Theme` heißt
