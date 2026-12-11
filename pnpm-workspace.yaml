@@ -272,7 +272,7 @@ catalog:
   zod: ^4.6.7
   jiti: ^2.7.0
   nodemailer: ^10.6.1
-  ioredis: ^6.1.0
+  ioredis: ^6.1.1
   '@types/nodemailer': ^8.0.2
   # Das SDK PINNT die Stripe-API-Version selbst (wir setzen keine `apiVersion`):
   # 18 sprach `2025-08-27.basil`, 23 spricht `2026-10-28.endive` — ein Major-
@@ -299,4 +299,4 @@ catalog:
   # dynamischem Import beim Öffnen des Dialogs: die Liste selbst bleibt damit
   # drittanbieterfrei, Kachel-Abrufe passieren erst nach einem bewussten Klick.
   leaflet: ^1.9.4
-  '@types/leaflet': ^1.9.20
+  '@types/leaflet': ^1.9.23
