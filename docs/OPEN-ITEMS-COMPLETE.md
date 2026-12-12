@@ -7389,6 +7389,15 @@ der geprüfte Weg überhaupt gegangen wurde.
 
 ### AW30 (c) — Klick-Beweis hinter der Anmeldung auf Production nach Appwrite 2.7.3 ✅ 2026-11-19
 
+**Nachtrag 2026-12-12 (Rest geklickt).** Auf `demo.pukalani.app` (Production,
+2.7.4) mit Davids angemeldeter Sitzung und seinem Ja: ein Probe-Kommentar
+(Zähler 6 → 7), eine Stimme (zählt auf 1), danach über das Menü gelöscht (die
+Zeile bleibt als „[gelöscht]" stehen, wie die älteren). Nicht geklickt bleibt
+der Speichern-Knopf im Profil (er ersetzt das echte Bild). **Gelernt:** der
+Klick-Beweis hinter der Anmeldung braucht kein Wegwerf-Konto, wenn der
+Betreiber im Browser schon angemeldet ist; erst die Sitzung ansehen.
+
+
 **Was.** Nach dem Upgrade vom 2026-11-18 war Production nur von außen
 geprüft. Am 2026-11-19 folgte der Teil hinter der Anmeldung, auf
 `demo.pukalani.app` mit dem Konto des Betreibers in seinem Browser. Passwort
