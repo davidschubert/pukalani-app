@@ -15,11 +15,15 @@ Protokoll-Zählers nach gut zwei Wochen angesehen — überall 0, die Schwelle b
 - **(a) Erledigt am 2026-12-07** (COMPLETE „KR1 — Sitzung 2“): Export,
   „Zur Sicherheit neu anmelden“, Rückkehr auf dieselbe Seite und die Karte
   „Aktivität“ auf Production gesehen.
-- **(d) Kleinigkeiten.** Der Zeitpunkt der Erledigung einer Meldung ist das
-  `$updatedAt` ihrer Zeile: ein späterer Schreibvorgang an einer erledigten
-  Meldung lässt die 90 Tage neu beginnen. Eine eigene Spalte machte es genau,
-  braucht aber eine Migration auf Production. Empfehlung: erst bauen, wenn
-  eine Route erledigte Meldungen beschreibt (heute hält der Fehler Daten nur
-  länger, nie kürzer). David hat am 2026-11-18 so entschieden: warten. Der Lösch-Lauf liest je Takt höchstens 2.000 gemeldete
-  Nachrichten. Die Schreib-Kette für `app_config` gilt je Prozess. Betreiber-Routen sind weiter an keinen Host
-  gebunden — das gehört zum Pukalani-Konto (PK1).
+- **(d) Spalte `resolvedAt` gebaut (2026-12-12), Production steht aus.**
+  David hat am 2026-12-12 „Jetzt bauen" gesagt. `moderation-006` legt
+  `reports.resolvedAt` (+ Index) an, `resolveReportsForTarget` setzt sie,
+  `reportEvidenceStateForTarget` und das Zähl-Skript lesen sie (alte Zeilen
+  ohne Wert: `$updatedAt`). **Production-Migration erledigt am 2026-12-12** (Projekte `account` und
+  `branding`, Probelauf + `--prod`, Spalte und Index angelegt). Offen: Merge.
+  Reihenfolge war: erst Migration, dann Merge (neuer Code ohne Spalte scheitert beim Erledigen mit 400):
+  `pnpm migrate --app <app> --env ~/.appwrite-secrets/migrations/<projekt>.env --only moderation-006 --dry-run`,
+  nach Davids Ja mit `--prod`. Gilt für jede Instanz mit `moderation`.
+  Bewusst so gelassen: der Lösch-Lauf liest je Takt höchstens 2.000
+  Nachrichten, die Schreib-Kette für `app_config` gilt je Prozess,
+  Betreiber-Routen sind an keinen Host gebunden (gehört zu PK1).

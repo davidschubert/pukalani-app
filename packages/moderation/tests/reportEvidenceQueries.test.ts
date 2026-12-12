@@ -15,7 +15,7 @@ import { openReportCountsForTargets, reportEvidenceStateForTarget } from '../ser
  */
 
 interface Q { method: string, attribute?: string, values?: unknown[] }
-interface Row { $id: string, communityId: string, targetType: string, targetId: string, status: string, $updatedAt: string }
+interface Row { $id: string, communityId: string, targetType: string, targetId: string, status: string, $updatedAt: string, resolvedAt?: string }
 
 let reports: Row[]
 let sent: Q[][]
@@ -25,6 +25,7 @@ function matches(row: Row, q: Q): boolean {
   switch (q.method) {
     case 'equal': return (q.values ?? []).includes(value)
     case 'notEqual': return !(q.values ?? []).includes(value)
+    case 'isNotNull': return !(value === null || value === undefined)
     case 'isNull': return value === null || value === undefined
     case 'or': return (q.values as unknown as Q[]).some(inner => matches(row, typeof inner === 'string' ? JSON.parse(inner) as Q : inner))
     default: return true
@@ -54,8 +55,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const row = (id: string, communityId: string, targetId: string, status: string, updated = '2026-11-01T00:00:00.000Z'): Row =>
-  ({ $id: id, communityId, targetType: 'message', targetId, status, $updatedAt: updated })
+const row = (id: string, communityId: string, targetId: string, status: string, updated = '2026-11-01T00:00:00.000Z', resolvedAt?: string): Row =>
+  ({ $id: id, communityId, targetType: 'message', targetId, status, $updatedAt: updated, ...(resolvedAt ? { resolvedAt } : {}) })
 
 describe('openReportCountsForTargets', () => {
   it('zählt je Ziel, nur offene, nur in der Community der Anfrage', async () => {
@@ -97,6 +98,24 @@ describe('reportEvidenceStateForTarget', () => {
     for (const queries of sent) {
       expect(queries).toContainEqual({ method: 'equal', attribute: 'communityId', values: ['t-a'] })
     }
+  })
+
+  it('BP1 d: ein späterer Schreibvorgang verschiebt die Erledigung nicht — resolvedAt zählt', async () => {
+    reports = [
+      // erledigt am 1.9., danach am 1.12. noch einmal beschrieben
+      row('r1', 't-a', 'm1', 'resolved', '2026-12-01T00:00:00.000Z', '2026-09-01T00:00:00.000Z'),
+    ]
+    const state = await reportEvidenceStateForTarget({ communityId: 't-a', targetType: 'message', targetId: 'm1' })
+    expect(state).toEqual({ open: 0, closed: 1, lastClosedAt: '2026-09-01T00:00:00.000Z' })
+  })
+
+  it('BP1 d: alte Zeilen ohne resolvedAt zählen mit $updatedAt, der spätere Zeitpunkt gewinnt', async () => {
+    reports = [
+      row('r1', 't-a', 'm1', 'resolved', '2026-08-01T00:00:00.000Z'),
+      row('r2', 't-a', 'm1', 'resolved', '2026-12-01T00:00:00.000Z', '2026-10-01T00:00:00.000Z'),
+    ]
+    const state = await reportEvidenceStateForTarget({ communityId: 't-a', targetType: 'message', targetId: 'm1' })
+    expect(state).toEqual({ open: 0, closed: 2, lastClosedAt: '2026-10-01T00:00:00.000Z' })
   })
 
   it('ohne Community (Einzelbetrieb) nur Zeilen ohne Community', async () => {
