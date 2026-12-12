@@ -19,6 +19,8 @@ export interface Report extends Models.Row {
   status: ReportStatus
   resolvedBy: string | null
   resolution: string | null
+  /** Zeitpunkt der Erledigung (moderation-006); fehlt bei älteren Zeilen — dann gilt `$updatedAt`. */
+  resolvedAt?: string | null
   /** Mandanten-Stempel der Datentür (moderation-003); '' = Silo/Einzelbetrieb.
    *  Die Vorgänger-Spalte `tenantId` ist mit moderation-004 gefallen — der Typ
    *  trug sie danach noch (Moderations-Audit Befund 5, 2026-08-01). */

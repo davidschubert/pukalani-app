@@ -38,11 +38,27 @@ function communityScope(communityId) {
 
 async function reportState(tablesDB, communityId, messageId) {
   const base = [Query.equal('targetType', 'message'), Query.equal('targetId', messageId), ...communityScope(communityId)]
-  const [open, closed] = await Promise.all([
-    tablesDB.listRows({ databaseId, tableId: 'reports', queries: [...base, Query.equal('status', 'open'), Query.limit(1)] }),
-    tablesDB.listRows({ databaseId, tableId: 'reports', queries: [...base, Query.notEqual('status', 'open'), Query.orderDesc('$updatedAt'), Query.limit(1)] }),
-  ])
-  return { open: open.total, closed: closed.total, lastClosedAt: closed.rows[0]?.$updatedAt ?? '' }
+  const openQ = tablesDB.listRows({ databaseId, tableId: 'reports', queries: [...base, Query.equal('status', 'open'), Query.limit(1)] })
+  try {
+    // Seit moderation-006: Spalte `resolvedAt`; ältere Zeilen zählen mit `$updatedAt`.
+    const [open, stamped, legacy] = await Promise.all([
+      openQ,
+      tablesDB.listRows({ databaseId, tableId: 'reports', queries: [...base, Query.notEqual('status', 'open'), Query.isNotNull('resolvedAt'), Query.orderDesc('resolvedAt'), Query.limit(1)] }),
+      tablesDB.listRows({ databaseId, tableId: 'reports', queries: [...base, Query.notEqual('status', 'open'), Query.isNull('resolvedAt'), Query.orderDesc('$updatedAt'), Query.limit(1)] }),
+    ])
+    const times = [stamped.rows[0]?.resolvedAt, legacy.rows[0]?.$updatedAt].filter(Boolean)
+    const lastClosedAt = times.reduce((x, y) => (Date.parse(y) > Date.parse(x) ? y : x), times[0] ?? '')
+    return { open: open.total, closed: stamped.total + legacy.total, lastClosedAt }
+  }
+  catch (error) {
+    // Spalte fehlt noch (Migration steht aus) ⇒ der alte Weg.
+    if (error?.code !== 400) throw error
+    const [open, closed] = await Promise.all([
+      openQ,
+      tablesDB.listRows({ databaseId, tableId: 'reports', queries: [...base, Query.notEqual('status', 'open'), Query.orderDesc('$updatedAt'), Query.limit(1)] }),
+    ])
+    return { open: open.total, closed: closed.total, lastClosedAt: closed.rows[0]?.$updatedAt ?? '' }
+  }
 }
 
 async function main() {
