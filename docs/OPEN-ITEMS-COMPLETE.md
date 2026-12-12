@@ -30,6 +30,24 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### LL1 (d) — Lange Läufe: Probe auf Production, Punkt geschlossen ✅ 2026-12-12
+
+Offen war nur noch der Beleg „ein Lauf über 60 s auf Production". Mit Davids
+Ja lief ein öffentlicher Brand-Check (`patagonia.com`, ohne Ranking-Haken) auf
+branding.supply: Anfrage `202` nach 0,13 s, dreimal Abfrage im Abstand von rund
+5 s (alle `200`), nach rund 10 s fertig, die Seite sprang aufs Ergebnis. Damit
+sind Lauf-Sperre, `202`, Abfrage und Ergebnis auf Production belegt. Ein Lauf
+über 60 s kam nicht zustande (früher 30 s, jetzt 10 s); ein Brand-Check wird
+dort nicht lang genug. David hat den Punkt so geschlossen; der Beleg „über
+60 s" bleibt lokal (65 bis 87 s, COMPLETE „LL1 (c)").
+
+**Gelernt:** Ein Beleg, der von der Dauer eines fremden Servers abhängt, lässt
+sich nicht bestellen. Wer ihn mit Geld erzwingen will, kauft Würfe; besser den
+Weg beweisen (Sperre, 202, Abfrage) und die Dauer dort zeigen, wo man sie
+steuern kann.
+
+---
+
 ### N25 — `esbuild`-Hinweis gelöst mit Nuxt UI 4.13.1 (AR1 e, PR 724) ✅ 2026-12-12
 
 **Was.** Der Hinweis GHSA-g7r4-m6w7-qqqr (`esbuild` 0.27 über `@nuxt/ui`
