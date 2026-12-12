@@ -30,6 +30,26 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### N25 — `esbuild`-Hinweis gelöst mit Nuxt UI 4.13.1 (AR1 e, PR 724) ✅ 2026-12-12
+
+**Was.** Der Hinweis GHSA-g7r4-m6w7-qqqr (`esbuild` 0.27 über `@nuxt/ui`
+4.12 → `@nuxt/fonts` 0.14 → `fontless` 0.2) ist weg: PR 724 hob `@nuxt/ui`
+auf 4.13.1 und Tiptap auf 3.35.2 (Issues 568 und 708). Seitdem steht im
+Lockfile nur noch `esbuild` 0.28.2 (`fontless` 1.4.0, `@nuxt/fonts` 1.2.2).
+
+**Wie.** Der erste Versuch (PR 647, 2026-11-30) scheiterte am Dev-Server:
+`@nuxt/fonts` 1.x lädt bei eingeschalteten Nuxt-DevTools `devframe`, das h3
+2 verlangt (`does not provide an export named 'H3'`). Statt den h3-1-Pin zu
+lockern, schaltet `fonts: { devtools: false }` in `packages/core/nuxt.config.ts`
+nur den Reiter des Moduls ab. Dazu `ui.icons.edit` und `ui.icons.trash` in
+der Core-`app.config.ts` (neue Vorgaben von 4.13, sonst `check:icons` rot).
+Der Reiter bleibt als Rest in AR1 (e).
+
+**Gelernt:** in PR 724 schaltete der erste Fix nur `apps/comments` ab — die
+CI fiel trotzdem, weil `e2e` auch `apps/marketing` startet und die Bühne
+control und platform. Ein Schalter gegen einen Fehler aus einem Core-Modul
+gehört in den Core, nicht in die App, die man zufällig zuerst startet.
+
 ### KR1 — Sitzung 2: Klick-Proben auf Production; PB1 erledigt, BP1 (a) und IN1 (a) geklickt ✅ 2026-12-07
 
 **Was.** Zweite Klick-Runde aus KR1 (2026-12-05 bis 2026-12-07). Die Session
