@@ -34,12 +34,17 @@ permissions: {}
 
 # Anthropic-Föderation (Workload Identity Federation). Diese Kennungen sind
 # KEINE Zugangsdaten; sie sagen nur, gegen welche Regel das kurzlebige
-# GitHub-OIDC-Token getauscht wird. Bis sie eingetragen sind, stoppt der Job
+# GitHub-OIDC-Token getauscht wird. Stünden hier Platzhalter, stoppte der Job
 # `gate` jeden Lauf vor dem Modell-Aufruf.
+# Regel `pukalani-ki-wartung` (Claude Console → Schlüssel → Workload-Identität,
+# angelegt 2026-12-12): nur Repo davidschubert/pukalani-app (auch per
+# numerischer Id), `ref` refs/heads/main, `workflow_ref` dieser Datei auf main,
+# Ereignisse `issues` und `workflow_dispatch`; nur Workspace „KI-Wartung".
 env:
-  ANTHROPIC_FEDERATION_RULE_ID: fdrl_CONFIGURE_BEFORE_ENABLE
-  ANTHROPIC_ORGANIZATION_ID: 00000000-0000-0000-0000-000000000000
-  ANTHROPIC_SERVICE_ACCOUNT_ID: svac_CONFIGURE_BEFORE_ENABLE
+  ANTHROPIC_FEDERATION_RULE_ID: fdrl_01XMHP2n7rCFjC1YQHphdnjN
+  ANTHROPIC_ORGANIZATION_ID: 5c791f09-5ed2-4745-8d2f-8001b1d622a6
+  ANTHROPIC_SERVICE_ACCOUNT_ID: svac_014XTeQWkQnU3cDbCHbT8wxd
+  ANTHROPIC_WORKSPACE_ID: wrkspc_01KAZPdpqdZsYQMzezf3dYva
 
 concurrency:
   group: ai-maintenance-${{ github.event.issue.number || inputs.issue }}
@@ -187,6 +192,7 @@ jobs:
           anthropic_federation_rule_id: ${{ env.ANTHROPIC_FEDERATION_RULE_ID }}
           anthropic_organization_id: ${{ env.ANTHROPIC_ORGANIZATION_ID }}
           anthropic_service_account_id: ${{ env.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          anthropic_workspace_id: ${{ env.ANTHROPIC_WORKSPACE_ID }}
           github_token: ${{ github.token }}
           prompt: |
             Lies .github/claude/deps-auftrag.md und arbeite den Auftrag genau danach ab.

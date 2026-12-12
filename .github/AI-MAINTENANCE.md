@@ -1,8 +1,9 @@
 # Pukalani App: KI-Wartungsautomatisierung
 
-Stand: 11. Dezember 2026. **Nicht produktiv aktiviert.** Solange die
-Anthropic-Föderation nicht eingetragen ist, stoppt der Job `gate` jeden Lauf
-vor dem Modell-Aufruf. Kein autonomer Merge und kein automatisches Deployment.
+Stand: 12. Dezember 2026. **Nicht produktiv aktiviert**, bis dieser Workflow
+auf `main` liegt und das Label `ai-implement-approved` existiert. Die
+Anthropic-Föderation ist eingerichtet (Schritt 2–3 erledigt). Kein autonomer
+Merge und kein automatisches Deployment.
 Auftrag: Issue #719.
 
 ## Umfang
@@ -41,7 +42,10 @@ Quelle wie `git+`/`file:`/`link:`, keine neue Datei. Test:
 
 1. **Nicht sofort mergen:** Zuerst Actions, Berechtigungen und diese Datei
    prüfen; ausschließlich dem `main`-Workflow vertrauen.
-2. In der [Claude Console](https://console.anthropic.com/) Workload Identity
+2. **Erledigt 2026-12-12** (Workspace „KI-Wartung", Dienstkonto und Regel
+   `pukalani-ki-wartung`, Ereignisse per CEL auf `issues` und
+   `workflow_dispatch` begrenzt, zusätzlich `repository_id` und
+   `repository_owner_id`). In der [Claude Console](https://console.anthropic.com/) Workload Identity
    Federation einrichten: Issuer `https://token.actions.githubusercontent.com`,
    Audience `https://api.anthropic.com` (Vorgabe der Action), eigenes
    Service-Konto mit eigenem Workspace und Ausgabenlimit. Die Regel nur für
@@ -51,9 +55,10 @@ Quelle wie `git+`/`file:`/`link:`, keine neue Datei. Test:
    - `workflow_ref` = `davidschubert/pukalani-app/.github/workflows/ai-maintenance.yml@refs/heads/main`
    - `sub` = `repo:davidschubert/pukalani-app:ref:refs/heads/main` (der Job
      hat bewusst keine Umgebung; mit Umgebung hieße der Claim anders)
-3. In `.github/workflows/ai-maintenance.yml` die drei Kennungen im Block
-   `env:` oben eintragen (Organisation, Service-Konto, Föderations-Regel) —
-   über einen eigenen PR. Sie sind keine Zugangsdaten; der Workflow braucht
+3. **Erledigt 2026-12-12:** die Kennungen stehen im Block `env:` oben in
+   `.github/workflows/ai-maintenance.yml` (Organisation, Service-Konto,
+   Föderations-Regel, Workspace). Offen: im Workspace „KI-Wartung" ein
+   Ausgabenlimit setzen und Guthaben aufladen. Sie sind keine Zugangsdaten; der Workflow braucht
    kein gespeichertes Secret.
 4. Bei GitHub (Settings → Actions → General) „Allow GitHub Actions to create
    and approve pull requests" einschalten — sonst scheitert der Draft-PR.
