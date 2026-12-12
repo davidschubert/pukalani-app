@@ -19,8 +19,9 @@ Protokoll-Zählers nach gut zwei Wochen angesehen — überall 0, die Schwelle b
   David hat am 2026-12-12 „Jetzt bauen" gesagt. `moderation-006` legt
   `reports.resolvedAt` (+ Index) an, `resolveReportsForTarget` setzt sie,
   `reportEvidenceStateForTarget` und das Zähl-Skript lesen sie (alte Zeilen
-  ohne Wert: `$updatedAt`). Offen: **erst Migration auf Production, dann
-  Merge** (neuer Code ohne Spalte scheitert beim Erledigen mit 400):
+  ohne Wert: `$updatedAt`). **Production-Migration erledigt am 2026-12-12** (Projekte `account` und
+  `branding`, Probelauf + `--prod`, Spalte und Index angelegt). Offen: Merge.
+  Reihenfolge war: erst Migration, dann Merge (neuer Code ohne Spalte scheitert beim Erledigen mit 400):
   `pnpm migrate --app <app> --env ~/.appwrite-secrets/migrations/<projekt>.env --only moderation-006 --dry-run`,
   nach Davids Ja mit `--prod`. Gilt für jede Instanz mit `moderation`.
   Bewusst so gelassen: der Lösch-Lauf liest je Takt höchstens 2.000
