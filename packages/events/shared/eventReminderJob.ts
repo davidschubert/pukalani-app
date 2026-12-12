@@ -45,9 +45,12 @@ export const EVENT_REMINDER_JOB_MODE: EventReminderJobMode = 'send'
  * und keinen Merker — er bleibt fällig, und geht die Community vor dem Beginn
  * wieder ans Netz, erinnert ein späterer Takt.
  *
+ * STAND: `'skip'` seit 2026-12-12 (Davids Ja, SE1 d). Die gezählte Prüfung
+ * der Zahlen im täglichen Blick liegt bei David.
+ *
  * Eine Konstante im Code statt eines Schalters, aus demselben Grund wie oben:
  * der Wechsel ist ein einmaliger, geprüfter Schritt.
  */
 export type EventReminderUnreachableMode = 'count' | 'skip'
 
-export const EVENT_REMINDER_UNREACHABLE_MODE: EventReminderUnreachableMode = 'count'
+export const EVENT_REMINDER_UNREACHABLE_MODE: EventReminderUnreachableMode = 'skip'
