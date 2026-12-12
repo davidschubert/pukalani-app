@@ -2547,6 +2547,12 @@ Antwort herbeiführen (`registerEndpoint` mit 409) und auf das Ereignis warten.
 
 Mit Davids Ja am 2026-12-03 gelöscht und danach zurückgelesen: auf dem Appwrite-Server alle `*.vorher*`-Kopien (11 Dateien, darunter `appwrite-backup.sh.vorher-bu1e`); auf dem Docker-Server `authorized_keys.vorher-ds1a`, die alten Hand-Abzüge von Juli und Oktober und zwei alte Compose-Sicherungen. Aktive Dateien und der Arbeitsordner des Backups blieben unberührt. Eine Kopie bleibt bis PA1 (b) stehen: die alte Fassung des Firewall-Skripts (gehört root).
 
+### PA1 (a) — Alte WordPress-Seiten: Lizenz-Frage entschieden, Seiten werden aufgegeben ✅ 2026-12-12
+
+David entschied am 2026-12-12: die drei alten WordPress-Seiten werden aufgegeben, die Bezahl-Lizenz wird nicht geklärt oder verlängert. Die Seiten bleiben auf dem Sicherheits-Stand des Kerns (6.4.15, Stand 2026-11-20); Plugins und Themes werden nicht gehoben. Am Server geändert wurde dabei nichts. Das spätere Stilllegen der drei Seiten ist eine eigene Entscheidung und braucht Davids Ja; die Einzelheiten stehen im privaten Audit-Ordner. PA1 ist damit ganz erledigt.
+
+**Gelernt:** Ein Update, das beim ersten Anlauf alle drei Seiten kaputt macht (500), und eine fehlende Lizenz sind zusammen ein guter Grund, erst zu fragen, ob die Seiten überhaupt noch gebraucht werden.
+
 ### PA1 (c)–(e) — Server-Audit: Zertifikate, Aufräum-Lauf, Cloudflare-Reste ✅ 2026-12-03
 
 Am 2026-12-03 selbst geprüft: (c) Die Zertifikate der Staging-Seiten haben sich von selbst erneuert, alle gültig bis Januar/Februar 2027. (d) Der nächtliche Lauf, der alte Protokolle wegräumt, läuft wieder: letzter Lauf 2026-12-03 00:00 UTC mit `success`, Systemzustand `running` statt `degraded`; kein Eingriff nötig. (e) Die drei weiteren Cloudflare-Adressen sind gelöscht (NXDOMAIN bei 1.1.1.1 und 8.8.8.8).
