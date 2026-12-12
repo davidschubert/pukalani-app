@@ -48,6 +48,11 @@ export interface UserSession {
   /** Ablaufzeitpunkt (ISO) */
   expire: string
   current: boolean
+  /**
+   * Nur bei einer Seiten-Sitzung (`provider: 'server'`): der Host der
+   * Community-Seite, soweit gemerkt (system-043). '' = unbekannt.
+   */
+  siteHost?: string
 }
 
 export interface UserSessionListResponse {
@@ -82,4 +87,6 @@ export interface SessionRow {
   factors: string[]
   expire: string
   current: boolean
+  /** Host der Community-Seite bei einer Seiten-Sitzung ('' oder fehlend = unbekannt). */
+  siteHost?: string
 }

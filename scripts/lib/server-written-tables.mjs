@@ -38,6 +38,8 @@ export const SERVER_WRITTEN_TABLES = [
   // deren ZEILEN aber ein Schreibrecht des Kontos bekamen. Ohne `constant`
   // (der Code nennt sie als Literal) und ohne `rights` (es gibt nichts zu nehmen).
   { table: 'notifications', layer: 'system' },
+  // Von Geburt an ohne Rechte (system-043, PK1-EIN): welche Seite eine Seiten-Sitzung ist.
+  { table: 'site_sessions', layer: 'system' },
   // Alt-Bestand: dort wird nichts mehr vergeben, nur noch gelesen und gelöscht.
   { table: 'community_handles', layer: 'system' },
   // Von Geburt an ohne Rechte (pages-007, LL1 d): die Lauf-Sperre der

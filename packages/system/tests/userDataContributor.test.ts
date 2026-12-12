@@ -226,3 +226,28 @@ describe('consent_records — Nachweise der Zustimmung (SEC-008)', () => {
     await expect(systemDeleteUserData(event, 'u1')).rejects.toThrow('Server Error')
   })
 })
+
+describe('site_sessions — welche Seite eine Seiten-Sitzung war (system-043)', () => {
+  beforeEach(() => {
+    tables.site_sessions = [row('s1', { userId: 'u1', host: 'meine-seite.de' }), row('s9', { userId: 'u9', host: 'fremd.de' })]
+  })
+
+  it('die Auskunft nennt Host und Zeitpunkt — nur die eigenen', async () => {
+    const result = await systemExportUserData(event, 'u1')
+    expect(result.siteSessions).toHaveLength(1)
+    expect(result.siteSessions[0]).toMatchObject({ host: 'meine-seite.de' })
+  })
+
+  it('die Kontolöschung entfernt die eigenen Zeilen und lässt fremde stehen', async () => {
+    await systemDeleteUserData(event, 'u1')
+    expect(deleted.filter(d => d.startsWith('site_sessions/'))).toEqual(['site_sessions/s1'])
+  })
+
+  it('fehlende Tabelle (Migration offen) ⇒ Erfolg; ein 500 ⇒ Abbruch', async () => {
+    errors.site_sessions = tableMissing()
+    await expect(systemDeleteUserData(event, 'u1')).resolves.toBeDefined()
+    await expect(systemExportUserData(event, 'u1')).resolves.toMatchObject({ siteSessions: [] })
+    errors.site_sessions = serverError()
+    await expect(systemDeleteUserData(event, 'u1')).rejects.toThrow('Server Error')
+  })
+})
