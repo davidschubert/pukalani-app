@@ -15,20 +15,12 @@ Kleinigkeiten (d).
 - **(a) KI-Prüfung als eigener Knopf — erledigt am 2026-12-06** (COMPLETE
   „KR1 — Sitzung 2“): erster Lauf mit echtem Modell auf Live, unter 40
   Sekunden, sieben Hinweise, der Artikel blieb unverändert.
-- **(b) Klick-Probe auf Live.** Seit 2026-12-06 ist der IKEA-Artikel
-  öffentlich (COMPLETE „BI5"). ERLEDIGT am 2026-12-06: das regelwidrige
-  Speichern (erwartet und gesehen: „Nicht gespeichert“, online unverändert).
-  Offen bleibt: einen veröffentlichten Artikel
-  regelwidrig ändern (erwartet: „nicht gespeichert", die Seite bleibt), einen
-  Hinweis von Hand anlegen, einmal „Vorschlag holen (KI)" klicken. Der Klick
-  auf den Vorschlags-Knopf ist auch lokal nicht geklickt, nur die Route
-  dahinter gefahren. Dazu seit N05: eine Marke mit einem unbelegten Zitat auf
-  „Veröffentlicht" stellen (erwartet: „Nicht gespeichert", der Punkt steht in
-  der Liste) — lokal geklickt, auf Live nicht.
-- **(c) Vorhandene Marken-Seiten.** Marken, die schon vor der neuen Prüfung
-  auf „veröffentlicht" standen, sind nicht nachgeprüft. Eine davon lässt sich
-  erst wieder als „veröffentlicht" speichern, wenn sie die Regeln erfüllt (als
-  Entwurf und „entfernt" geht immer). Vor dem Freischalten von Profil, Duell
-  und Ranking deshalb jede veröffentlichte Marke einmal öffnen und speichern.
-  Das Skript `seed-launch.mjs` schreibt Marken als Entwurf und prüft sie
-  seit dem 2026-11-17 vorher mit denselben Regeln (COMPLETE „N08").
+- **(b) Klick-Probe auf Live — fast erledigt, 2026-12-12** (COMPLETE „IN1 — Klick-Proben
+  auf Live“). Gesehen am IKEA-Artikel: Hinweis anlegen und „Vorschlag holen (KI)“
+  geben einen deutschen und englischen Text; nichts gespeichert, online unverändert.
+  Das regelwidrige Speichern ist seit 2026-12-06 gesehen. **Offen:** eine Marke mit
+  einem unbelegten Zitat auf „Veröffentlicht“ stellen. Lokal geklickt; auf Live steht
+  keine Marke auf „veröffentlicht“, ein Fehlgriff würde eine veröffentlichen.
+- **(c) Vorhandene Marken-Seiten — erledigt, 2026-12-12.** Auf Live stehen alle sechs
+  Marken auf „Entwurf“ (0 veröffentlicht): nichts nachzuprüfen. Vor dem Freischalten
+  von Profil, Duell und Ranking gilt die Prüfung ohnehin beim Veröffentlichen.

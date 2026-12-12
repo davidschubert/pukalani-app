@@ -30,6 +30,19 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### IN1 — Klick-Proben auf Live: Hinweis, KI-Vorschlag, Marken-Stand ✅ 2026-12-12
+
+Auf branding.supply im Chrome geklickt (angemeldet): am öffentlichen IKEA-Artikel
+einen Änderungshinweis angelegt und „Vorschlag holen (KI)“ geklickt (bezahlt,
+unter 1 Cent): der Vorschlag kam auf Deutsch und Englisch („Im Titel wurde
+„(Probe)“ ergänzt …“). Nichts gespeichert, die Seite danach neu geladen, der
+Artikel steht weiter als „Freigegeben“. Marken: alle sechs sind „Entwurf“, 0
+veröffentlicht, also nichts nachzuprüfen (c). Offen bleibt nur die Marken-Probe
+mit unbelegtem Zitat auf Live (siehe OPEN-ITEMS IN1).
+
+**Gelernt:** Der Vorschlags-Knopf braucht eine ungespeicherte ARTIKEL-Änderung, ein
+neuer Hinweis allein reicht nicht; der Aufruf dauert gut 10 Sekunden.
+
 ### N25 — `esbuild`-Hinweis gelöst mit Nuxt UI 4.13.1 (AR1 e, PR 724) ✅ 2026-12-12
 
 **Was.** Der Hinweis GHSA-g7r4-m6w7-qqqr (`esbuild` 0.27 über `@nuxt/ui`
