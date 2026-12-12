@@ -18,9 +18,16 @@ Kleinigkeiten (d).
 - **(b) Klick-Probe auf Live — fast erledigt, 2026-12-12** (COMPLETE „IN1 — Klick-Proben
   auf Live“). Gesehen am IKEA-Artikel: Hinweis anlegen und „Vorschlag holen (KI)“
   geben einen deutschen und englischen Text; nichts gespeichert, online unverändert.
-  Das regelwidrige Speichern ist seit 2026-12-06 gesehen. **Offen:** eine Marke mit
-  einem unbelegten Zitat auf „Veröffentlicht“ stellen. Lokal geklickt; auf Live steht
-  keine Marke auf „veröffentlicht“, ein Fehlgriff würde eine veröffentlichen.
+  Das regelwidrige Speichern ist seit 2026-12-06 gesehen. **Marken-Probe auf Live,
+  2026-12-12, Davids Ja:** The Barn mit einem Markenzeichen (Satz „Ein erfundenes
+  Zeichen ohne Beleg (Probe)“, Beleg Quelle 1, deren Zitat diesen Satz nicht enthält)
+  auf „Veröffentlicht“ gestellt: **gespeichert, NICHT abgelehnt** (Marke stand etwa eine
+  Minute auf „Veröffentlicht“). Sofort zurück: Zeichen entfernt, Zustand Entwurf,
+  danach 0 veröffentlicht. **Offen/zu klären:** gewollt (Prüfung vergleicht nur Zitate
+  mit ihren Quellen) oder Lücke (Sätze unter Zeichen und Historie ungeprüft, obwohl der
+  Hinweistext „Zitate, Herausgeber, Datum, Lizenz und die Sätze unter Zeichen und
+  Historie“ sagt)? Nächster Schritt: den Code der Marken-Prüfung lesen, lokal
+  nachstellen.
 - **(c) Vorhandene Marken-Seiten — erledigt, 2026-12-12.** Auf Live stehen alle sechs
   Marken auf „Entwurf“ (0 veröffentlicht): nichts nachzuprüfen. Vor dem Freischalten
   von Profil, Duell und Ranking gilt die Prüfung ohnehin beim Veröffentlichen.
