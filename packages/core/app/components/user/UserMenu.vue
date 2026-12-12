@@ -28,6 +28,24 @@ const links = computed(() => accountMenuLinks({
   accountUrl,
 }))
 
+/**
+ * Mitglieder-Seiten unter `/dashboard` (Nachrichten, Meine Beiträge): auf
+ * einer eigenen Domain führt „Verwalten" in den Kundenbereich, diese zwei
+ * bleiben hier. Der Core kennt die Layer nicht — der Eintrag erscheint nur,
+ * wenn der Router die Seite hat.
+ */
+const router = useRouter()
+const memberPages = computed<DropdownMenuItem[]>(() => {
+  if (!customDomainScope.value || !auth.user) return []
+  const pages = [
+    { to: '/dashboard/messages', label: t('ui.customDomain.messages'), icon: 'i-ph-envelope-simple' },
+    { to: '/dashboard/my-posts', label: t('ui.customDomain.myPosts'), icon: 'i-ph-note-pencil' },
+  ]
+  return pages
+    .filter(page => router.resolve(localePath(page.to)).matched.length > 0)
+    .map(page => ({ label: page.label, icon: page.icon, to: localePath(page.to) }) satisfies DropdownMenuItem)
+})
+
 const items = computed<DropdownMenuItem[]>(() => [
   {
     label: auth.user?.name || t('ui.account'),
@@ -45,6 +63,7 @@ const items = computed<DropdownMenuItem[]>(() => [
   ...(links.value.manage?.kind === 'external'
     ? [{ label: t('ui.customDomain.manage'), icon: 'i-ph-gauge', to: links.value.manage.href, external: true } satisfies DropdownMenuItem]
     : []),
+  ...memberPages.value,
   ...(links.value.accountHref
     ? [{
         label: t('ui.customDomain.account'),

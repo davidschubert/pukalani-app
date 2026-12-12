@@ -239,6 +239,8 @@
     },
     "adminArea": "Dashboard",
     "customDomain": {
+      "messages": "Messages",
+      "myPosts": "My posts",
       "manage": "Manage in your customer area",
       "account": "Account and security",
       "accountHint": "Settings, devices, export and deletion are in your customer area."

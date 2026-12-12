@@ -239,6 +239,8 @@
     },
     "adminArea": "Dashboard",
     "customDomain": {
+      "messages": "Nachrichten",
+      "myPosts": "Meine Beiträge",
       "manage": "Verwalten im Kundenbereich",
       "account": "Konto und Sicherheit",
       "accountHint": "Einstellungen, Geräte, Export und Löschen findest du im Kundenbereich."
