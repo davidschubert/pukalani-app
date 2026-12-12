@@ -2,7 +2,7 @@
 import type { TableColumn } from '@nuxt/ui'
 import type { SessionRow } from '../../shared/types/session'
 import { formatSessionLocation } from '../../shared/sessionLocation'
-import { sessionMethodIcon, sessionMethodLabel, visibleSessionFactors } from '../../shared/sessionMethod'
+import { sessionAuthLabel, sessionMethodIcon, sessionMethodLabel, visibleSessionFactors } from '../../shared/sessionMethod'
 
 const props = defineProps<{ sessions: SessionRow[] }>()
 
@@ -80,7 +80,7 @@ const dbIpUrl = 'https://db-ip.com'
         <div class="flex flex-col gap-1">
           <UBadge color="neutral" variant="subtle" size="sm" class="w-fit">
             <UIcon :name="sessionMethodIcon(row.original.provider)" class="size-3.5" />
-            {{ sessionMethodLabel(row.original.provider, t) }}
+            {{ sessionAuthLabel(row.original, t) }}
           </UBadge>
           <UBadge v-if="visibleSessionFactors(row.original.factors).length" color="info" variant="subtle" size="sm" class="w-fit" :title="t('account.sessions.factors')">
             <UIcon name="i-ph-shield-check" class="size-3.5" />

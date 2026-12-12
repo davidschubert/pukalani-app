@@ -88,6 +88,12 @@ const INSTANCE_SECRETS = 'instance_secrets'
  * (`listAllRowsIfTableExists`).
  */
 const CONSENT_RECORDS = 'consent_records'
+/**
+ * Welche Community-Seite eine Seiten-Sitzung war (system-043): Auskunft mit
+ * Host und Zeitpunkt, bei der Kontolöschung fallen die Zeilen mit dem Konto.
+ */
+const SITE_SESSIONS = 'site_sessions'
+type SiteSessionRow = Models.Row & { userId: string, host: string }
 type ConsentRow = Models.Row & { userId: string, kind: string, version: string, acceptedAt: string, way: string, source: string }
 
 interface SystemUserDataExport {
@@ -105,6 +111,8 @@ interface SystemUserDataExport {
   /** Der konto-weite Name (system-031, AH-7) — aktiv und früher. */
   accountHandles: Array<{ handle: string, status: string, changedAt: string, createdAt: string }>
   consents: Array<{ kind: string, version: string, acceptedAt: string, way: string, source: string }>
+  /** Seiten-Sitzungen: welcher Host, seit wann (system-043). */
+  siteSessions: Array<{ host: string, createdAt: string }>
 }
 
 /** Die `$id`s der Instanz-Schlüssel, die diese Person zuletzt gesetzt hat. */
@@ -173,6 +181,12 @@ export async function systemExportUserData(event: H3Event, userId: string): Prom
     CONSENT_RECORDS,
     [Query.equal('userId', userId)],
   )
+  const siteSessions = await listAllRowsIfTableExists<SiteSessionRow>(
+    tablesDB,
+    config.public.appwriteDatabaseId,
+    SITE_SESSIONS,
+    [Query.equal('userId', userId)],
+  )
 
   return {
     notifications: received.map(r => ({
@@ -218,6 +232,7 @@ export async function systemExportUserData(event: H3Event, userId: string): Prom
       way: r.way,
       source: r.source ?? '',
     })),
+    siteSessions: siteSessions.map(r => ({ host: r.host, createdAt: r.$createdAt })),
   }
 }
 
@@ -350,6 +365,14 @@ export async function systemDeleteUserData(event: H3Event, userId: string): Prom
   const consents = await listAllRowsIfTableExists<ConsentRow>(tablesDB, databaseId, CONSENT_RECORDS, [Query.equal('userId', userId)])
   for (const row of consents) {
     await tablesDB.deleteRow({ databaseId, tableId: CONSENT_RECORDS, rowId: row.$id })
+    deleted++
+  }
+
+  // Welche Seite eine Sitzung war (system-043): fällt mit dem Konto. Fehlende
+  // Tabelle (vor der Migration) heißt „nichts da", jeder andere Lesefehler bricht ab.
+  const siteSessions = await listAllRowsIfTableExists<SiteSessionRow>(tablesDB, databaseId, SITE_SESSIONS, [Query.equal('userId', userId)])
+  for (const row of siteSessions) {
+    await tablesDB.deleteRow({ databaseId, tableId: SITE_SESSIONS, rowId: row.$id })
     deleted++
   }
 

@@ -73,6 +73,8 @@ export const USER_DATA_TABLES: Record<string, Coverage> = {
   instance_secrets: both(SYSTEM),
   // Nachweise einer Zustimmung (system-041, SEC-008).
   consent_records: both(SYSTEM),
+  // Welche Seite eine Seiten-Sitzung ist (system-043, PK1-EIN).
+  site_sessions: both(SYSTEM),
   notifications: both(SYSTEM),
   app_config: NONE,
   // Lauf-Sperre für Skript-Läufe (system-040): Gegenstand ist ein Tabellenname, im Detail stehen nur Zahlen.
