@@ -520,9 +520,10 @@ Production: 99 s mit echter Migration; diesmal sind die Images vorgezogen und
       `/api/auth/me`, nur der Presence-Takt (10 Heartbeats, 19 Lese-Aufrufe).
       Die Live-Verbindung mit dem Token der Sitzung meldet `connected` mit
       Konto, Ping und Pong laufen.
-- [ ] Ein Kommentar und eine Stimme in einer Community — **nicht geklickt**:
-      das wäre ein öffentlicher Beitrag auf der Demo und braucht ein eigenes Ja
-      (OPEN-ITEMS „AW30" c)
+- [x] Ein Kommentar und eine Stimme in einer Community — 2026-12-12 auf
+      `demo.pukalani.app` (Production, 2.7.4) mit Davids angemeldeter
+      Sitzung: Kommentar erscheint (Zähler 6 → 7), Stimme zählt auf 1,
+      Löschen über das Menü lässt „[gelöscht]" stehen (Stimme bleibt sichtbar).
 - [x] Ein Profilbild hochladen (die neue Inhaltsprüfung des Buckets) —
       2026-11-19 über die Routen der Seite mit derselben Sitzung: Probe-Bild
       hoch (200, gespeichert als `avatar.png`), Abruf 200 `image/png`,
