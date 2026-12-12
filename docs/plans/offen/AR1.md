@@ -51,19 +51,16 @@ in `.claude/rules/tests.md` beschrieben.
     Testwerkzeug, nichts davon im Build. `js-beautify` 2.0.3 (2026-06-30) ist
     die neueste Ausgabe. **Wartet auf:** eine Ausgabe von `js-beautify` mit
     `glob` 14.
-  - `esbuild` 0.27 (niedrig, GHSA-g7r4-m6w7-qqqr): kommt über `@nuxt/ui`
-    4.12 → `@nuxt/fonts` 0.14.0 → `fontless` 0.2.1 (esbuild ^0.27; keine
-    neuere 0.x-Ausgabe von beiden). `@nuxt/ui` 4.13.1 (2026-11-23) verlangt
-    `@nuxt/fonts` ^1.2, und JEDES `@nuxt/fonts` 1.x hängt fest an
-    `devframe`, das in JEDER Ausgabe h3 ^2 verlangt. Unser `overrides.h3`
-    (^1.15.11, die Linie von Nuxt 4/Nitro 2) zwingt `devframe` auf h3 1 —
-    am 2026-11-30 (PR 647, zurückgenommen) startete darauf kein Dev-Server
-    mehr (`The requested module 'h3' does not provide an export named
-    'H3'`), der Prod-Build lief dagegen durch. Eine Ausnahme nur für
-    `devframe` hieße eine zweite h3-Hauptversion im Baum. **Wartet auf:** ein
-    `@nuxt/fonts`, das ohne h3 2 auskommt, oder den Wechsel auf die
-    h3-2-Linie mit Nuxt selbst. Gegenprobe beim nächsten Versuch: einen
-    Dev-Server starten, nicht nur bauen.
+  - **Schriften-Reiter der DevTools ist aus** (seit PR 724, 2026-12-11;
+    der `esbuild`-Hinweis ist damit erledigt, COMPLETE „N25"). `@nuxt/fonts`
+    1.x lädt bei eingeschalteten Nuxt-DevTools `devframe`, das h3 ^2
+    verlangt; unser `overrides.h3` (^1.15.11) bleibt. Deshalb steht in
+    `packages/core/nuxt.config.ts` `fonts: { devtools: false }` — nur der
+    Reiter des Moduls fehlt, Schriften und übrige DevTools laufen.
+    **Wartet auf:** ein `@nuxt/fonts`/`devframe`, das mit h3 1 auskommt,
+    oder den Wechsel auf die h3-2-Linie mit Nuxt selbst (nuxt/fonts#994).
+    Dann den Schalter entfernen. Gegenprobe: `pnpm --filter comments dev`
+    und `marketing` starten, `/` lädt ohne `export named 'H3'` im Log.
   - **Neu geprüft am 2026-12-02** (`npm view`, `pnpm why`, `pnpm audit`,
     alles nur lesend): KEIN Hinweis hat sich gelöst, nichts davon ist ohne
     fremde Hauptversion lösbar. `archiver` 8.0.0, `nitropack` 2.14.0,
