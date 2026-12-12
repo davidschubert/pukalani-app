@@ -151,7 +151,7 @@ Wegwerf-Konto bleibt im privaten Fenster angemeldet.
     *Sehen:* gespeichert, kein Fehler; Seitenquelltext einer Diskussion
     enthält `rel="canonical"` mit der Adresse ohne `/en`. Wortlaut kann
     abweichen.
-12. **Statistik mit eigener Zähl-Seite** ([KK1 b](KK1.md)) · als Owner einer
+12. ~~**Statistik mit eigener Zähl-Seite**~~ **erledigt 2026-12-12** (COMPLETE „KK1 (b)“) (KK1 b) · als Owner einer
     Community mit eigener Zähl-Seite: Kennung speichern, Zahlen-Seite öffnen.
     *Sehen:* Zahlen erscheinen und gehören der eigenen Adresse, keine fremden.
     Hast du keine solche Community, überspringen und notieren.
