@@ -20,8 +20,15 @@ in `.claude/rules/tests.md` beschrieben.
 - **(d) Kleinigkeiten — was bleibt, und warum nicht in einer Session.**
   - Auf dem Datenbank-Server liegen fünf Upgrade-Protokolle im Heimatordner
     (bewusst behalten) und vier Sicherheitskopien aus dem Backup-Paket
-    (`*.vorher-p11*`, gehören zu BU1 d). **Grund:** Production — Löschen
-    nur mit Davids Ja, zusammen mit BU1 d.
+    (`*.vorher-p11*`, gehören zu BU1 d). **Stand 2026-12-12:** auf dem
+    Appwrite-Server liegt keine `*.vorher*`-Datei mehr (nachgesehen). Auf dem
+    App-Server hat David das Löschen erlaubt: sieben Kopien
+    (`authorized_keys.vorher-*`, `app-release.sh.vorher-*`,
+    `app-watch-gate.sh.vorher-*`, `admin.pukalani.app.env.vorher-vt1b`) sind
+    weg, danach nachgemessen. Der Docker-Server ist sauber. Auf dem
+    Maui-Server liegen vier Reste (`dump.pm2.vorher-20261120`,
+    `staging.davidschubert.com.env.vorher-pa1f`, `.git/config.vorher-…`,
+    `.rechte-vorher-20261120.txt`); sie gehören nicht zu AR1 und bleiben.
   - Ein UptimeRobot-Monitor heißt vielleicht noch „studio…" (nur der Name,
     nicht nachgesehen). **Grund:** UptimeRobot hat nur Davids Anmeldung
     (`docs/runbooks/PRODUKTIONS-ALARM.md`, Klickliste); ein Blick dort
@@ -61,6 +68,10 @@ in `.claude/rules/tests.md` beschrieben.
     oder den Wechsel auf die h3-2-Linie mit Nuxt selbst (nuxt/fonts#994).
     Dann den Schalter entfernen. Gegenprobe: `pnpm --filter comments dev`
     und `marketing` starten, `/` lädt ohne `export named 'H3'` im Log.
+  - **Neu geprüft am 2026-12-12** (`npm view`, `pnpm audit`, nur lesend):
+    nichts hat sich gelöst. `archiver` 8.0.0, `nitropack` 2.14.0,
+    `@nuxt/content` 3.17.0 (zod ^3.25.76), `js-beautify` 2.0.3 (glob ^13.0.6),
+    `@nuxt/ui` 4.13.1 und `@nuxt/fonts` 1.2.2 sind weiter die neuesten.
   - **Neu geprüft am 2026-12-02** (`npm view`, `pnpm why`, `pnpm audit`,
     alles nur lesend): KEIN Hinweis hat sich gelöst, nichts davon ist ohne
     fremde Hauptversion lösbar. `archiver` 8.0.0, `nitropack` 2.14.0,
