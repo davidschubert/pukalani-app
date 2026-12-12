@@ -596,6 +596,16 @@ IN1 (c) — das Nachprüfen der veröffentlichten Marken ist ein Handgriff auf
 Production. SV1 (d) sonst — Alt-Tabellen löschen und Rückwege auf Production
 proben brauchen Davids Ja.
 
+### SV1 (d) — Profilbild-Recht bleibt ✅ 2026-12-12
+
+David (2026-12-12): Profilbilder behalten das Recht „ändern/löschen“ für das
+eigene Konto (`packages/core/server/api/storage/[bucket]/index.post.ts`). Ein
+Konto kann direkt bei Appwrite nur sein EIGENES Bild löschen, umbenennen oder
+dessen Rechte ändern, keine fremden Daten. Keine Migration, kein Code.
+
+**Gelernt:** Eine Ausnahme von „der Server schreibt“ ist gültig, wenn sie nur
+Eigenes trifft und ausdrücklich entschieden und aufgeschrieben ist.
+
 ### AL661 Alarm „gepackt" nach Nuxt 4.7 — der Blick prüfte einen Helfer unter 1 KB ✅ 2026-12-01
 
 **Was:** Der Tageslauf des Produktions-Wächters meldete am 2026-12-01 für
