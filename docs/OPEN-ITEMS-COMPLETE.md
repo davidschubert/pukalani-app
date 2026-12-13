@@ -550,6 +550,23 @@ sonst wird der tägliche Blick rot; die Arbeitsliste liefert der Prüfer selbst
 ---
 
 
+### KK1 (b) — Statistik an einer echten Community mit eigener Zähl-Seite geklickt ✅ 2026-12-12
+
+**Was:** Der letzte Rest von KK1. Gelesen (nichts gespeichert) auf Production an
+**Freelancer Supply** (`freelancer.supply`, Community mit eigener Domain):
+Dashboard → Analytics. Die eigene Script-ID (`pa-…`) ist eingetragen, der
+Schalter zeigt „Deine eigene Plausible-Site ist eingetragen“, das Script wird von
+`plausible.hawaii.studio` geladen. Die Zahlen-Seite zeigt 84 Besucher (30 Tage),
+142 Seitenaufrufe, 5 heute; die Top-Seiten (`/discussions`, ein Kurs, `/de/feed`)
+gehören dieser Community, keine fremden Zahlen. Die schon gespeicherte Kennung,
+die nie geprüft worden war, funktioniert also.
+**Nicht live probiert:** eine falsche oder fremde Kennung eintragen — sie hätte
+die funktionierende Kennung einer echten Community überschrieben. Das Ablehnen ist
+durch die Tests am echten Handler belegt (COMPLETE „N03“).
+**Gelernt:** Die Liste unter Konsole → Communities braucht einen Moment; ein erster
+Blick zeigte „Noch keine Communities“, obwohl acht eingetragen waren — nie aus der
+ersten Momentaufnahme schließen, es gäbe keine.
+
 ### KK1 (c), BP1 (b), IN1 (d), SV1 (d) — kleine Reste: halbes Ausblenden sichtbar, Protokoll-Zähler gemessen, Datei-Ablagen bewertet ✅ 2026-12-01
 
 **Was:** Die Teile aus vier Einzelheiten-Dateien, die nicht auf David warten.
