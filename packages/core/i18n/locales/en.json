@@ -85,7 +85,9 @@
     "botCheck": {
       "required": "Please confirm that you are not a robot.",
       "failed": "The robot check failed, please try again.",
-      "unavailable": "The robot check is unavailable right now, please try again in a few minutes."
+      "unavailable": "The robot check is unavailable right now, please try again in a few minutes.",
+      "widgetFailed": "The robot check failed (code {code}).",
+      "retry": "Check again"
     },
     "passwordPolicy": {
       "breached": "This password has shown up in known data breaches. Please choose a different one.",

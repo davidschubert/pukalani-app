@@ -85,7 +85,9 @@
     "botCheck": {
       "required": "Bitte die Roboter-Prüfung bestätigen.",
       "failed": "Die Roboter-Prüfung ist fehlgeschlagen. Bitte noch einmal versuchen.",
-      "unavailable": "Die Roboter-Prüfung ist gerade nicht erreichbar. Bitte in ein paar Minuten noch einmal versuchen."
+      "unavailable": "Die Roboter-Prüfung ist gerade nicht erreichbar. Bitte in ein paar Minuten noch einmal versuchen.",
+      "widgetFailed": "Die Roboter-Prüfung ist fehlgeschlagen (Code {code}).",
+      "retry": "Erneut prüfen"
     },
     "passwordPolicy": {
       "breached": "Dieses Passwort ist in bekannten Datenlecks aufgetaucht. Bitte wähle ein anderes.",
