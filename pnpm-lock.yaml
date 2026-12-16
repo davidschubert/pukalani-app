@@ -85,8 +85,8 @@ catalogs:
       specifier: ^32.5.0
       version: 32.5.0
     nodemailer:
-      specifier: ^10.6.1
-      version: 10.6.1
+      specifier: ^10.6.7
+      version: 10.6.7
     nuxt:
       specifier: ^4.7.1
       version: 4.7.1
@@ -230,7 +230,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(05d72b0a56259ac1075f0adc590b248d)
@@ -324,7 +324,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(ab780cff859ebc49d2cbf43f936deb9f)
@@ -445,7 +445,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(ab780cff859ebc49d2cbf43f936deb9f)
@@ -560,7 +560,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(c67b845a877de4e0ed364bcebab26890)
@@ -645,7 +645,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(ab780cff859ebc49d2cbf43f936deb9f)
@@ -718,7 +718,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(ab780cff859ebc49d2cbf43f936deb9f)
@@ -806,7 +806,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(ab780cff859ebc49d2cbf43f936deb9f)
@@ -927,7 +927,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(ab780cff859ebc49d2cbf43f936deb9f)
@@ -1018,7 +1018,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       nuxt:
         specifier: 'catalog:'
         version: 4.7.1(ab780cff859ebc49d2cbf43f936deb9f)
@@ -1412,7 +1412,7 @@ importers:
         version: 32.5.0
       nodemailer:
         specifier: 'catalog:'
-        version: 10.6.1
+        version: 10.6.7
       pinia:
         specifier: 'catalog:'
         version: 4.1.0(@vue/devtools-api@8.2.1)(typescript@6.0.3)(vue@3.5.47(typescript@6.0.3))
@@ -7025,8 +7025,8 @@ packages:
     resolution: {integrity: sha512-uSMWN9/XtWzxaE0d9ZNHe00Hda6028AXH3WRjTsK71neiPCSeL5nGSD9MXTQX/6Qx0k7Op1AyyinmIUw9fBzrg==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.1:
-    resolution: {integrity: sha512-d7kfFfS/tR4Aca+SBvRaQ+MXKNv7d2JiRe5TxaRcFT/kYMh4GGPnW9aKksTIEvyEbA7d/7HYWE4YPDEHxzJj/g==}
+  nodemailer@10.6.7:
+    resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
     engines: {node: '>=20.0.0'}
 
   nopt@10.0.1:
@@ -17665,7 +17665,7 @@ snapshots:
 
   node-releases@2.0.66: {}
 
-  nodemailer@10.6.1: {}
+  nodemailer@10.6.7: {}
 
   nopt@10.0.1:
     dependencies:
