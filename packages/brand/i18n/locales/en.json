@@ -1240,6 +1240,7 @@
       },
       "ready": {
         "needs": "{advisor} needs this first: {needs}",
+        "goTo": "Go to “{step}”",
         "need": {
           "startcardAbout": "what you do (from the start card)",
           "startcardAudience": "who you are for (from the start card)",
