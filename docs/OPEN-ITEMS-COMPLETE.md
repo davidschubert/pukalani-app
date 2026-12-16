@@ -30,6 +30,24 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### LL1 (d) — Lange Läufe: Probe auf Production, Punkt geschlossen ✅ 2026-12-12
+
+Offen war nur noch der Beleg „ein Lauf über 60 s auf Production". Mit Davids
+Ja lief ein öffentlicher Brand-Check (`patagonia.com`, ohne Ranking-Haken) auf
+branding.supply: Anfrage `202` nach 0,13 s, dreimal Abfrage im Abstand von rund
+5 s (alle `200`), nach rund 10 s fertig, die Seite sprang aufs Ergebnis. Damit
+sind Lauf-Sperre, `202`, Abfrage und Ergebnis auf Production belegt. Ein Lauf
+über 60 s kam nicht zustande (früher 30 s, jetzt 10 s); ein Brand-Check wird
+dort nicht lang genug. David hat den Punkt so geschlossen; der Beleg „über
+60 s" bleibt lokal (65 bis 87 s, COMPLETE „LL1 (c)").
+
+**Gelernt:** Ein Beleg, der von der Dauer eines fremden Servers abhängt, lässt
+sich nicht bestellen. Wer ihn mit Geld erzwingen will, kauft Würfe; besser den
+Weg beweisen (Sperre, 202, Abfrage) und die Dauer dort zeigen, wo man sie
+steuern kann.
+
+---
+
 ### N25 — `esbuild`-Hinweis gelöst mit Nuxt UI 4.13.1 (AR1 e, PR 724) ✅ 2026-12-12
 
 **Was.** Der Hinweis GHSA-g7r4-m6w7-qqqr (`esbuild` 0.27 über `@nuxt/ui`
@@ -2556,6 +2574,12 @@ Antwort herbeiführen (`registerEndpoint` mit 409) und auf das Ereignis warten.
 ### BU1 (d) / DS1 (c) — alte Kopien auf den Servern gelöscht ✅ 2026-12-03
 
 Mit Davids Ja am 2026-12-03 gelöscht und danach zurückgelesen: auf dem Appwrite-Server alle `*.vorher*`-Kopien (11 Dateien, darunter `appwrite-backup.sh.vorher-bu1e`); auf dem Docker-Server `authorized_keys.vorher-ds1a`, die alten Hand-Abzüge von Juli und Oktober und zwei alte Compose-Sicherungen. Aktive Dateien und der Arbeitsordner des Backups blieben unberührt. Eine Kopie bleibt bis PA1 (b) stehen: die alte Fassung des Firewall-Skripts (gehört root).
+
+### PA1 (a) — Alte WordPress-Seiten: Lizenz-Frage entschieden, Seiten werden aufgegeben ✅ 2026-12-12
+
+David entschied am 2026-12-12: die drei alten WordPress-Seiten werden aufgegeben, die Bezahl-Lizenz wird nicht geklärt oder verlängert. Die Seiten bleiben auf dem Sicherheits-Stand des Kerns (6.4.15, Stand 2026-11-20); Plugins und Themes werden nicht gehoben. Am Server geändert wurde dabei nichts. Das spätere Stilllegen der drei Seiten ist eine eigene Entscheidung und braucht Davids Ja; die Einzelheiten stehen im privaten Audit-Ordner. PA1 ist damit ganz erledigt.
+
+**Gelernt:** Ein Update, das beim ersten Anlauf alle drei Seiten kaputt macht (500), und eine fehlende Lizenz sind zusammen ein guter Grund, erst zu fragen, ob die Seiten überhaupt noch gebraucht werden.
 
 ### PA1 (c)–(e) — Server-Audit: Zertifikate, Aufräum-Lauf, Cloudflare-Reste ✅ 2026-12-03
 
@@ -7418,6 +7442,15 @@ und die Zeile sagte das nicht. Eine Zähl-Zeile nennt deshalb auch, WIE OFT
 der geprüfte Weg überhaupt gegangen wurde.
 
 ### AW30 (c) — Klick-Beweis hinter der Anmeldung auf Production nach Appwrite 2.7.3 ✅ 2026-11-19
+
+**Nachtrag 2026-12-12 (Rest geklickt).** Auf `demo.pukalani.app` (Production,
+2.7.4) mit Davids angemeldeter Sitzung und seinem Ja: ein Probe-Kommentar
+(Zähler 6 → 7), eine Stimme (zählt auf 1), danach über das Menü gelöscht (die
+Zeile bleibt als „[gelöscht]" stehen, wie die älteren). Nicht geklickt bleibt
+der Speichern-Knopf im Profil (er ersetzt das echte Bild). **Gelernt:** der
+Klick-Beweis hinter der Anmeldung braucht kein Wegwerf-Konto, wenn der
+Betreiber im Browser schon angemeldet ist; erst die Sitzung ansehen.
+
 
 **Was.** Nach dem Upgrade vom 2026-11-18 war Production nur von außen
 geprüft. Am 2026-11-19 folgte der Teil hinter der Anmeldung, auf
