@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { Query } from 'node-appwrite'
+import { softFail } from '../../../core/server/utils/softFail'
 import { renderBrandContextSystemPrompt } from '../../shared/brandContext'
 import {
   type BrandPressSummarySection,
@@ -92,29 +93,31 @@ export async function brandKitContactTemplates(
 ): Promise<BrandKitContactTemplate[]> {
   const templates: BrandKitContactTemplate[] = []
 
-  try {
-    const { users } = createAdminClient(event)
-    const user = await users.get({ userId: context.userId })
-    const email = (user.email ?? '').trim()
-    const name = (user.name ?? '').trim()
-    if (email || name) {
-      templates.push({
-        id: 'account',
-        name,
-        // Die Rolle ist eine ANNAHME und wird als solche vorgeschlagen, nicht
-        // behauptet: der Mensch bestätigt sie, bevor sie öffentlich reist.
-        role: locale.toLowerCase().startsWith('de') ? 'Inhaber/in' : 'Owner',
-        email,
-      })
-    }
-  }
-  catch {
-    // Konto nicht lesbar ⇒ keine Vorlage. Kein Log: das ist ein Zustand.
+  /*
+   * FAIL-SOFT, ABER GEZÄHLT (Q13): ein Fehler lässt die Vorlage weg, kommt
+   * aber als `soft_fail` ins Protokoll. 404 (Konto/Zeile gibt es nicht) bleibt
+   * still, eine fehlende TABELLE nicht.
+   */
+  const { users, tablesDB, databaseId } = { ...createAdminClient(event), ...brandDb(event) }
+
+  const user = await users
+    .get({ userId: context.userId })
+    .catch(softFail('brand:utils/brandKitWorkshop:users.get', null))
+  const accountEmail = (user?.email ?? '').trim()
+  const accountName = (user?.name ?? '').trim()
+  if (user && (accountEmail || accountName)) {
+    templates.push({
+      id: 'account',
+      name: accountName,
+      // Die Rolle ist eine ANNAHME und wird als solche vorgeschlagen, nicht
+      // behauptet: der Mensch bestätigt sie, bevor sie öffentlich reist.
+      role: locale.toLowerCase().startsWith('de') ? 'Inhaber/in' : 'Owner',
+      email: accountEmail,
+    })
   }
 
-  try {
-    const { tablesDB, databaseId } = brandDb(event)
-    const res = await tablesDB.listRows<BrandIntroRequestRow>({
+  const res = await tablesDB
+    .listRows<BrandIntroRequestRow>({
       databaseId,
       tableId: BRAND_INTRO_REQUESTS_TABLE,
       queries: [
@@ -124,16 +127,13 @@ export async function brandKitContactTemplates(
         Query.limit(1),
       ],
     })
-    const row = res.rows[0]
-    const email = (row?.email || row?.emailLower || '').trim()
-    const name = (row?.name ?? '').trim()
-    if (row && (email || name)) {
-      // KEINE TELEFONNUMMER (§2.4): `row.phone` wird bewusst nicht gelesen.
-      templates.push({ id: 'intro', name, role: (row.company ?? '').trim(), email })
-    }
-  }
-  catch {
-    // Keine Anfrage, keine Tabelle, kranke Appwrite ⇒ keine Vorlage.
+    .catch(softFail('brand:utils/brandKitWorkshop:introRequests.list', null))
+  const row = res?.rows[0]
+  const email = (row?.email || row?.emailLower || '').trim()
+  const name = (row?.name ?? '').trim()
+  if (row && (email || name)) {
+    // KEINE TELEFONNUMMER (§2.4): `row.phone` wird bewusst nicht gelesen.
+    templates.push({ id: 'intro', name, role: (row.company ?? '').trim(), email })
   }
 
   return templates

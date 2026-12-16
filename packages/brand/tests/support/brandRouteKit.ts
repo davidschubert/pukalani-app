@@ -450,7 +450,13 @@ export async function callBrandRoute(
   vi.stubGlobal('useRateLimitStore', () => ({ prefix: 'rl:', store: { hit: async () => ({ count: 1, resetInMs: 1000 }), refund: async () => {} } }))
   vi.stubGlobal('createAdminClient', () => {
     db.open()
-    return { tablesDB: db.tablesDB, storage: db.storage }
+    // `users.get` gehört zur Naht: ohne diese Zeile fiel die Werkstatt still auf
+    // "keine Vorlage" zurück (leerer `catch`), und kein Test sah es.
+    return {
+      tablesDB: db.tablesDB,
+      storage: db.storage,
+      users: { get: async () => ({ name: 'Probe', email: 'probe@example.test' }) },
+    }
   })
   // Die Wachen — ECHT.
   vi.stubGlobal('requireBrandAccess', brandAccess.requireBrandAccess)
