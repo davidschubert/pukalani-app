@@ -228,6 +228,16 @@ describe('Verwaltungs-Seiten und Ausnahmen der Umleitung', () => {
     }
   })
 
+  it('Mitglieder-Bereich (Nachrichten, Meine Beiträge) ist keine Verwaltung', () => {
+    for (const path of ['/dashboard/messages', '/de/dashboard/messages?c=x', '/EN/Dashboard/My-Posts', '/dashboard/my-posts']) {
+      expect(isManagementPagePath(path), path).toBe(false)
+    }
+    // Nachbarn bleiben Verwaltung.
+    for (const path of ['/dashboard/message-reports', '/dashboard/messages-admin', '/dashboard/my-postsx', '/dashboard/posts']) {
+      expect(isManagementPagePath(path), path).toBe(true)
+    }
+  })
+
   it('Konto-Seiten des Kundenbereichs, mit Sprach-Präfix und Groß/klein', () => {
     for (const path of ['/settings', '/de/settings/notifications', '/profile', '/Profile/activity', '/communities', '/start/done', '/DE/Settings']) {
       expect(isAccountAreaPagePath(path), path).toBe(true)

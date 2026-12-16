@@ -15,6 +15,13 @@ import type { TurnstileApi } from '../../../shared/types/turnstile'
  * `appearance: 'interaction-only'`: die allermeisten Menschen sehen nichts —
  * das Feld erscheint nur, wenn Cloudflare tatsächlich eine Interaktion will.
  *
+ * FEHLER SICHTBAR MACHEN (TS3, 2026-12-16): scheitert die Prüfung (z. B. 600010,
+ * Cloudflare hält den Aufruf für bot-artig), stand der Absende-Knopf früher
+ * nur stumm grau. Jetzt steht unter dem Widget der Code und „Erneut prüfen“
+ * — das holt einen neuen Versuch, ohne dass das Formular seine Eingaben
+ * verliert. Der Code steht dabei, damit eine Meldung ihn nennen kann
+ * (110200 = Hostname fehlt am Widget, TS2; 600010 = Urteil über den Aufruf).
+ *
  * Ein Token gilt EINMAL. Nach jedem Request (Erfolg wie Fehler) ruft das
  * Formular `reset()` über die Template-Ref, sonst schickt der nächste Versuch
  * einen verbrauchten Token und scheitert garantiert.
@@ -32,10 +39,20 @@ if (import.meta.server) {
   const event = useRequestEvent()
   if (event) event.context.pageCacheBlocked = true
 }
-const { locale } = useI18n()
+const { locale, t } = useI18n()
 const siteKey = computed(() => config.public.turnstileSiteKey ?? '')
 const container = ref<HTMLElement | null>(null)
 let widgetId: string | undefined
+
+/**
+ * Letzter Fehlercode von Cloudflare: null = kein Fehler, '' = Fehler ohne Code. Nur Ziffern und
+ * Buchstaben, höchstens zwölf Zeichen — der Wert kommt aus fremdem Skript.
+ */
+const errorCode = ref<string | null>(null)
+function showError(code: unknown) {
+  const clean = String(code ?? '').replace(/[^0-9a-z]/gi, '').slice(0, 12)
+  errorCode.value = clean
+}
 
 const SCRIPT_URL = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit'
 
@@ -96,14 +113,23 @@ onMounted(async () => {
     language: locale.value === 'de' ? 'de' : 'en',
     appearance: 'interaction-only',
     size: 'flexible',
-    callback: token => emit('update:modelValue', token),
+    callback: (token) => {
+      errorCode.value = null
+      emit('update:modelValue', token)
+    },
     'expired-callback': () => emit('update:modelValue', ''),
-    'error-callback': () => emit('update:modelValue', ''),
+    // Nichts zurückgeben: dann zeigt Turnstile auch seine eigene Fehlerfläche
+    // (mit „Problembehebung“) und versucht es selbst erneut (`retry: auto`).
+    'error-callback': (code) => {
+      emit('update:modelValue', '')
+      showError(code)
+    },
   })
 })
 
 /** Neuen Token anfordern — nach JEDEM Request, weil ein Token nur einmal gilt. */
 function reset() {
+  errorCode.value = null
   emit('update:modelValue', '')
   const w = window as TurnstileWindow
   if (widgetId && w.turnstile) w.turnstile.reset(widgetId)
@@ -119,5 +145,18 @@ defineExpose({ reset })
 </script>
 
 <template>
-  <div v-if="siteKey" ref="container" data-turnstile />
+  <div v-if="siteKey">
+    <div ref="container" data-turnstile />
+    <p v-if="errorCode !== null" role="alert" class="mt-2 text-sm text-error">
+      {{ errorCode ? t('auth.botCheck.widgetFailed', { code: errorCode }) : t('auth.botCheck.failed') }}
+      <UButton
+        type="button"
+        variant="link"
+        size="sm"
+        class="p-0 align-baseline"
+        :label="t('auth.botCheck.retry')"
+        @click="reset"
+      />
+    </p>
+  </div>
 </template>

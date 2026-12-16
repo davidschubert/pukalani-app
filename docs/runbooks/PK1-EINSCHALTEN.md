@@ -130,11 +130,11 @@ eigenen Domain im Modus `write` keine angemeldete Live-Verbindung, Neues
 käme dort erst beim Neuladen (Davids K4 verlangt „auch dort live"). portfolio
 und branding haben keine eigenen Community-Domains und dürfen früher.
 
-**Bewusst hingenommen bis zu einem Mitglieder-Bereich außerhalb des
-Dashboards:** unter einer eigenen Domain führen auch „Nachrichten" und „Meine
-Beiträge" (beide unter `/dashboard`) zur Pukalani-Adresse der Community, wo
-sich das Mitglied einmal neu anmeldet. Heute betrifft das nur die eine eigene
-Domain des Betreibers; offen als Punkt unter PK1-EIN.
+**Mitglieder-Bereich unter eigener Domain (PK1-EIN, 2026-12-12):** „Nachrichten"
+und „Meine Beiträge" (`/dashboard/messages`, `/dashboard/my-posts`) bleiben auf
+der eigenen Domain (`MEMBER_AREA_PAGES` in `core/shared/customDomainScope.ts`);
+alles andere unter `/dashboard` führt weiter zur Pukalani-Adresse. Das Konto-Menü
+zeigt beide Links dort selbst.
 
 1. - [ ] **platform** auf `write`, neu laden, prüfen (`.siteCard.mode:
    write`, `cards: true` und — seit E1d — `liveRelay: true`; fehlt
