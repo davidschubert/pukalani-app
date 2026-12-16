@@ -33,3 +33,12 @@ export function sessionMethodLabel(value: string, t: (key: string) => string): s
   if ((SESSION_METHODS as readonly string[]).includes(value)) return t(`account.sessions.method.${value}`)
   return value ? value.charAt(0).toUpperCase() + value.slice(1) : '—'
 }
+
+/**
+ * Anmelde-Weg einer ganzen Sitzung: bei einer Seiten-Sitzung mit gemerktem
+ * Host „Community-Seite: <host>" (system-043), sonst wie `sessionMethodLabel`.
+ */
+export function sessionAuthLabel(session: { provider: string, siteHost?: string }, t: (key: string) => string): string {
+  const label = sessionMethodLabel(session.provider, t)
+  return session.provider === SITE_SESSION_PROVIDER && session.siteHost ? `${label}: ${session.siteHost}` : label
+}
