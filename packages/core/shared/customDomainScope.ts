@@ -141,7 +141,23 @@ function matchesPagePrefix(clean: string, page: string): boolean {
  * mit oder ohne Sprach-Präfix.
  */
 export function isManagementPagePath(path: string): boolean {
-  return matchesPagePrefix(withoutLocale(path), '/dashboard')
+  const clean = withoutLocale(path)
+  if (isMemberAreaPagePath(clean)) return false
+  return matchesPagePrefix(clean, '/dashboard')
+}
+
+/**
+ * MITGLIEDER-BEREICH (PK1-EIN): Seiten, die jedes Mitglied braucht und die
+ * trotzdem unter `/dashboard/**` liegen — private Nachrichten und „Meine
+ * Beiträge". Sie verwalten nichts: nur `dashboard.access` (gehört auch dem
+ * Betrachter) und die eigene Zeile. Darum bleiben sie auf der eigenen Domain
+ * stehen, statt zur Pukalani-Adresse umgeleitet zu werden. Neue Seite hier
+ * ⇒ sie darf KEINE Verwalten-Fähigkeit verlangen (`CUSTOM_DOMAIN_CAPABILITIES`).
+ */
+export const MEMBER_AREA_PAGES = ['/dashboard/messages', '/dashboard/my-posts'] as const
+
+function isMemberAreaPagePath(clean: string): boolean {
+  return MEMBER_AREA_PAGES.some(page => matchesPagePrefix(clean, page))
 }
 
 /**
