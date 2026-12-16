@@ -33,6 +33,9 @@ in `.claude/rules/tests.md` beschrieben.
     nicht nachgesehen). **Grund:** UptimeRobot hat nur Davids Anmeldung
     (`docs/runbooks/PRODUKTIONS-ALARM.md`, Klickliste); ein Blick dort
     genügt, Umbenennen ändert nichts am Alarm.
+    **Erledigt am 2026-12-12:** nachgesehen (13 Monitore); keiner heißt mehr
+    „studio…" als Altname, `pukalani.studio` ist die echte Studio-Domain.
+    Teil (d) ist damit ganz erledigt.
 - **(e) Abhängigkeiten: was nach den Update-Runden offen bleibt** (zuletzt
   gemessen am 2026-12-02; davor 2026-11-30 gegen 15:30 UTC mit `pnpm audit`, dem Lockfile,
   `npm view` und Docker Hub; die Runden stehen in der
