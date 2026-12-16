@@ -1,5 +1,5 @@
 import type { H3Event } from 'h3'
-import { Query } from 'node-appwrite'
+import { Query, type Models } from 'node-appwrite'
 import { createAdminClient } from '../lib/appwrite'
 import { logEvent } from './logEvent'
 
@@ -55,7 +55,7 @@ export async function siteSessionHosts(event: H3Event, userId: string, liveSessi
   try {
     const { tablesDB } = createAdminClient(event)
     const tableId = SITE_SESSIONS_TABLE
-    const { rows } = await tablesDB.listRows<{ userId: string, host: string }>({
+    const { rows } = await tablesDB.listRows<Models.Row & { userId: string, host: string }>({
       databaseId: databaseId(event),
       tableId,
       queries: [Query.equal('userId', userId), Query.limit(LIST_LIMIT)],
