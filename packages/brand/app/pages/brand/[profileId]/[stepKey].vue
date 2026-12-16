@@ -1152,7 +1152,9 @@ const {
 const pendingNoteLink = computed<{ to: string, label: string } | null>(() => {
   const card = pendingCard.value
   if (!card?.note) return null
-  const missing = readinessOf(card.slot).missing
+  const readiness = readinessOf(card.slot)
+  if (readiness.ready) return null
+  const missing = readiness.missing
   let target: BrandStepKey | undefined
   if (missing.includes('tone_words')) target = slotById('d.toneWords')?.stepId
   else if (missing.includes('source_slots')) {
