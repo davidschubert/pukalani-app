@@ -48,6 +48,23 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 **Gelernt:** Eine Migration, die der neue Code voraussetzt, läuft VOR dem
 Merge — hier ging die Spalte zuerst, der alte Code lief unbeschadet weiter.
 
+### TS3 — Registrieren im privaten Fenster: Bot-Prüfung lief wieder, Test-Konto angelegt ✅ 2026-12-16
+
+Am 2026-12-05 zeigte `account.pukalani.app/de/register` im privaten
+Chrome-Fenster „Überprüfung fehlgeschlagen“, der Fehlercode unter
+„Problembehebung“ war **600010** (Cloudflare stuft den Browser als bot-artig
+ein). Geprüft: Einbindung (`TurnstileWidget.vue`), Site-Key und
+Schutz-Kopfzeilen sind auf account, branding.supply und pukalani.studio
+gleich; die Skript-Regel erlaubt `https://challenges.cloudflare.com`, Rahmen
+sind nicht eingeschränkt. Am 2026-12-16 ging die Prüfung im privaten Fenster
+auf branding.supply und danach auf account unsichtbar durch, David hat das
+Test-Konto angelegt. Nichts geändert, weder im Code noch bei Cloudflare.
+
+**Gelernt:** 600010 ist ein Urteil von Cloudflare über den einzelnen Aufruf,
+kein Einstellungs- oder Code-Fehler (der sähe aus wie 110200, TS2). Erst neu
+laden und auf einer zweiten Seite mit demselben Schlüssel gegenprüfen, bevor
+man an Einbindung oder Widget dreht.
+
 ### LL1 (d) — Lange Läufe: Probe auf Production, Punkt geschlossen ✅ 2026-12-12
 
 Offen war nur noch der Beleg „ein Lauf über 60 s auf Production". Mit Davids
@@ -64,7 +81,33 @@ sich nicht bestellen. Wer ihn mit Geld erzwingen will, kauft Würfe; besser den
 Weg beweisen (Sperre, 202, Abfrage) und die Dauer dort zeigen, wo man sie
 steuern kann.
 
----
+### IN1 — Klick-Proben auf Live: Hinweis, KI-Vorschlag, Marken-Stand ✅ 2026-12-12
+
+Auf branding.supply im Chrome geklickt (angemeldet): am öffentlichen IKEA-Artikel
+einen Änderungshinweis angelegt und „Vorschlag holen (KI)“ geklickt (bezahlt,
+unter 1 Cent): der Vorschlag kam auf Deutsch und Englisch („Im Titel wurde
+„(Probe)“ ergänzt …“). Nichts gespeichert, die Seite danach neu geladen, der
+Artikel steht weiter als „Freigegeben“. Marken: alle sechs sind „Entwurf“, 0
+veröffentlicht, also nichts nachzuprüfen (c). Marken-Probe auf Live (Davids Ja): ein erfundenes Zeichen
+ohne passenden Beleg ließ sich als „Veröffentlicht“ speichern, danach sofort auf
+Entwurf zurückgesetzt (0 veröffentlicht).
+
+**Klärung 2026-12-16 (Code gelesen, nichts geändert; Leitstand: „so gewollt, mit
+bekannter Grenze“):** Die Marken-Prüfung (`insightsBrandPublicationGate`) ist
+„dieselbe Prüfung wie bei Artikeln“ (Davids Entscheidung vom 2026-11-16). Sie
+ruft jede Quelle ab und prüft, ob das ZITAT dort steht, filtert Sätze unter
+Zeichen und Historie auf Herabsetzung und Namen anderer Marken, und das Schema
+verlangt für jedes Zeichen einen Beleg-Zeiger auf eine vorhandene Quelle.
+**Bekannte Grenze:** `mark.text` (und bei Artikeln die Sätze im Text) wird NICHT
+gegen den Inhalt der Quelle geprüft — ein erfundener Satz unter einem Zeichen,
+dessen Beleg-Zitat echt ist, geht durch. Eine strengere Prüfung („deckt die
+Quelle diesen Satz?“, KI-gestützt) wäre ein eigenes Paket mit Kosten je Speichern
+und einem Lauf im Hintergrund (60-s-Frist, `lange-laeufe.md`) und kommt nur auf
+Davids Wunsch. IN1 ist damit vollständig geschlossen.
+
+**Gelernt:** Eine Probe, die auf Live veröffentlichen KANN, vorher lokal nachstellen — die Erwartung „wird abgelehnt“ stimmte nicht. Der Vorschlags-Knopf braucht eine ungespeicherte ARTIKEL-Änderung, ein
+neuer Hinweis allein reicht nicht; der Aufruf dauert gut 10 Sekunden.
+
 
 ### N25 — `esbuild`-Hinweis gelöst mit Nuxt UI 4.13.1 (AR1 e, PR 724) ✅ 2026-12-12
 
