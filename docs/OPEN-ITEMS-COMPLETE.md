@@ -30,6 +30,24 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### BP1 (d) — Zeitpunkt der Erledigung als eigene Spalte `reports.resolvedAt` ✅ 2026-12-16
+
+- Davids Ja zum Bauen am 2026-12-12. Migration `moderation-006` (Spalte
+  `resolvedAt` + Index) lief am 2026-12-12 auf Production in den Projekten
+  `account` und `branding` (Probelauf, dann `--prod`), VOR dem Merge von
+  PR 734; Live-Build am 2026-12-16 `4c748a69` enthält den Merge.
+- `resolveReportsForTarget` setzt `resolvedAt`; `reportEvidenceStateForTarget`
+  und das Zähl-Skript lesen es (alte Zeilen ohne Wert: `$updatedAt`, der
+  spätere Zeitpunkt gewinnt). Ein späterer Schreibvorgang verlängert die 90
+  Tage nicht mehr.
+- Bewusst so gelassen: 2.000 Nachrichten je Takt, Schreib-Kette je Prozess,
+  Betreiber-Routen ohne Host-Bindung (PK1).
+- Nicht gesehen: eine echte Erledigung auf Production mit gesetztem
+  `resolvedAt`.
+
+**Gelernt:** Eine Migration, die der neue Code voraussetzt, läuft VOR dem
+Merge — hier ging die Spalte zuerst, der alte Code lief unbeschadet weiter.
+
 ### TS3 — Registrieren im privaten Fenster: Bot-Prüfung lief wieder, Test-Konto angelegt ✅ 2026-12-16
 
 Am 2026-12-05 zeigte `account.pukalani.app/de/register` im privaten
