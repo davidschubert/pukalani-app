@@ -2,7 +2,7 @@
 import type { Map as LeafletMap } from 'leaflet'
 import type { SessionRow } from '../../shared/types/session'
 import { formatSessionLocation } from '../../shared/sessionLocation'
-import { sessionMethodIcon, sessionMethodLabel, visibleSessionFactors } from '../../shared/sessionMethod'
+import { sessionAuthLabel, sessionMethodIcon, sessionMethodLabel, visibleSessionFactors } from '../../shared/sessionMethod'
 
 /**
  * Alles, was zu EINER Sitzung bekannt ist — inklusive Karte.
@@ -211,7 +211,7 @@ const dbIpUrl = 'https://db-ip.com'
             <dt class="text-xs text-dimmed">{{ t('account.sessions.auth') }}</dt>
             <dd class="flex flex-wrap items-center gap-1.5">
               <UIcon :name="sessionMethodIcon(session.provider)" class="size-4 shrink-0 text-muted" />
-              <span class="truncate">{{ sessionMethodLabel(session.provider, t) }}</span>
+              <span class="truncate">{{ sessionAuthLabel(session, t) }}</span>
             </dd>
           </div>
           <div v-if="visibleSessionFactors(session.factors).length" class="min-w-0">
