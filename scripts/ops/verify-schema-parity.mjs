@@ -159,6 +159,8 @@ const SYSTEM_TABLES = [
   // system-040 (Lauf-Sperre für Skript-Läufe) und system-041 (Nachweise der Zustimmung, SEC-008)
   'system_runs',
   'consent_records',
+  // system-043 (welche Seite eine Seiten-Sitzung ist, PK1-EIN)
+  'site_sessions',
   'community_navigation',
   'community_redirects',
   'community_seo',
