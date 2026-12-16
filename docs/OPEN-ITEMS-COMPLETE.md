@@ -39,7 +39,20 @@ unter 1 Cent): der Vorschlag kam auf Deutsch und Englisch („Im Titel wurde
 Artikel steht weiter als „Freigegeben“. Marken: alle sechs sind „Entwurf“, 0
 veröffentlicht, also nichts nachzuprüfen (c). Marken-Probe auf Live (Davids Ja): ein erfundenes Zeichen
 ohne passenden Beleg ließ sich als „Veröffentlicht“ speichern, danach sofort auf
-Entwurf zurückgesetzt (0 veröffentlicht). Die Klärung steht in OPEN-ITEMS IN1.
+Entwurf zurückgesetzt (0 veröffentlicht).
+
+**Klärung 2026-12-16 (Code gelesen, nichts geändert; Leitstand: „so gewollt, mit
+bekannter Grenze“):** Die Marken-Prüfung (`insightsBrandPublicationGate`) ist
+„dieselbe Prüfung wie bei Artikeln“ (Davids Entscheidung vom 2026-11-16). Sie
+ruft jede Quelle ab und prüft, ob das ZITAT dort steht, filtert Sätze unter
+Zeichen und Historie auf Herabsetzung und Namen anderer Marken, und das Schema
+verlangt für jedes Zeichen einen Beleg-Zeiger auf eine vorhandene Quelle.
+**Bekannte Grenze:** `mark.text` (und bei Artikeln die Sätze im Text) wird NICHT
+gegen den Inhalt der Quelle geprüft — ein erfundener Satz unter einem Zeichen,
+dessen Beleg-Zitat echt ist, geht durch. Eine strengere Prüfung („deckt die
+Quelle diesen Satz?“, KI-gestützt) wäre ein eigenes Paket mit Kosten je Speichern
+und einem Lauf im Hintergrund (60-s-Frist, `lange-laeufe.md`) und kommt nur auf
+Davids Wunsch. IN1 ist damit vollständig geschlossen.
 
 **Gelernt:** Eine Probe, die auf Live veröffentlichen KANN, vorher lokal nachstellen — die Erwartung „wird abgelehnt“ stimmte nicht. Der Vorschlags-Knopf braucht eine ungespeicherte ARTIKEL-Änderung, ein
 neuer Hinweis allein reicht nicht; der Aufruf dauert gut 10 Sekunden.
