@@ -30,6 +30,23 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### TS3 — Registrieren im privaten Fenster: Bot-Prüfung lief wieder, Test-Konto angelegt ✅ 2026-12-16
+
+Am 2026-12-05 zeigte `account.pukalani.app/de/register` im privaten
+Chrome-Fenster „Überprüfung fehlgeschlagen“, der Fehlercode unter
+„Problembehebung“ war **600010** (Cloudflare stuft den Browser als bot-artig
+ein). Geprüft: Einbindung (`TurnstileWidget.vue`), Site-Key und
+Schutz-Kopfzeilen sind auf account, branding.supply und pukalani.studio
+gleich; die Skript-Regel erlaubt `https://challenges.cloudflare.com`, Rahmen
+sind nicht eingeschränkt. Am 2026-12-16 ging die Prüfung im privaten Fenster
+auf branding.supply und danach auf account unsichtbar durch, David hat das
+Test-Konto angelegt. Nichts geändert, weder im Code noch bei Cloudflare.
+
+**Gelernt:** 600010 ist ein Urteil von Cloudflare über den einzelnen Aufruf,
+kein Einstellungs- oder Code-Fehler (der sähe aus wie 110200, TS2). Erst neu
+laden und auf einer zweiten Seite mit demselben Schlüssel gegenprüfen, bevor
+man an Einbindung oder Widget dreht.
+
 ### LL1 (d) — Lange Läufe: Probe auf Production, Punkt geschlossen ✅ 2026-12-12
 
 Offen war nur noch der Beleg „ein Lauf über 60 s auf Production". Mit Davids
