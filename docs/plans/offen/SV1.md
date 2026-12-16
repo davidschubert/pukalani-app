@@ -35,9 +35,7 @@ als Production.
   ohne Vermerk wird gefragt. Die sechs unbenutzten Alt-Tabellen im Projekt
   `portfolio` sind verschlossen, aber noch da (der Migrations-Runner fährt
   ihre Layer dort nicht; löschen wäre ein eigener Schritt mit Davids Ja).
-  Anwesenheit und Datei-Ablagen sind seit dem 2026-12-01 bewertet (COMPLETE
-  „KK1 (c), BP1 (b), IN1 (d), SV1 (d)"): offen ist nur die Frage, ob die
-  Profilbilder ihr Recht „ändern/löschen" für das eigene Konto behalten — das
-  braucht Davids Entscheidung und für schon hochgeladene Bilder eine Migration
-  auf Production. Die Rückwege der Rechte-Migrationen liegen
+  Anwesenheit und Datei-Ablagen sind bewertet; Davids Entscheidung vom
+  2026-12-12: die Profilbilder behalten ihr Recht „ändern/löschen“ für das
+  eigene Konto (COMPLETE „SV1 (d) — Profilbild-Recht bleibt“). Die Rückwege der Rechte-Migrationen liegen
   unter `packages/<layer>/scripts/rollback/` und sind nur lokal geprobt.
