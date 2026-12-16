@@ -19,10 +19,12 @@ import {
   type BrandSlotStateFacts,
   type BrandStepKey,
   type BrandTeamKind,
+  dependencyClosure,
   isBrandDesignStep,
   partKeyFor,
   questionKeyFor,
   slotLabelKeyFor,
+  slotById,
   slotIsConfirmable,
   slotsForStep,
 } from '../../../../shared/slotRegistry'
@@ -1141,6 +1143,30 @@ const {
  * „Übernehmen" für ein Feld, das niemand bestätigen kann (`d.pairs`), wäre ein
  * Knopf ohne Wirkung (Audit A4).
  */
+/**
+ * Der WEG zur fehlenden Antwort (BW1): der Hinweis „George braucht erst …"
+ * nennt Felder aus ANDEREN Kapiteln — ohne diesen Link blieb dem Menschen nur,
+ * die Kapitel selbst abzusuchen. Ziel: das erste Kapitel (ausser diesem), das
+ * einen Quell-Slot des Feldes trägt; bei „Ton-Wörter" das Kapitel Stimme.
+ */
+const pendingNoteLink = computed<{ to: string, label: string } | null>(() => {
+  const card = pendingCard.value
+  if (!card?.note) return null
+  const missing = readinessOf(card.slot).missing
+  let target: BrandStepKey | undefined
+  if (missing.includes('tone_words')) target = slotById('d.toneWords')?.stepId
+  else if (missing.includes('source_slots')) {
+    target = dependencyClosure(card.slot.id)
+      .map(id => slotById(id)?.stepId)
+      .find((id): id is BrandStepKey => id !== undefined && id !== stepKey.value)
+  }
+  if (!target || target === stepKey.value) return null
+  return {
+    to: localePath(`/brand/${profileId.value}/${target}`),
+    label: t('brand.workspace.ready.goTo', { step: t(`brand.steps.${target}`) }),
+  }
+})
+
 const pendingCard = computed<BrandSlotCard | null>(() => {
   const active = activeSlot.value
   // „In Korrektur" zählt als offen (Befund F) — dieselbe Rechnung wie in
@@ -1731,6 +1757,7 @@ useBrandTitle(() => (store.profile?.title || t('brand.brands.card.untitled')))
                 :field="pendingCard.slot"
                 :controls="pendingCard.controls"
                 :note="pendingCard.note"
+                :note-link="pendingNoteLink"
                 :label="slotLabel(pendingCard.slot)"
                 :voice-name="voice.name"
                 :editing="editingSlotId === pendingCard.slot.id"

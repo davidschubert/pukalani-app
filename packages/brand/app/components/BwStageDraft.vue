@@ -24,6 +24,8 @@ const props = defineProps<{
   controls: BrandSlotControls
   /** Der Satz des Bereitschafts-Gates — nur, wenn er auch gezeigt wird. */
   note: string | null
+  /** Der Weg zum Kapitel, in dem die fehlende Antwort steht (BW1). */
+  noteLink?: { to: string, label: string } | null
   label: string
   /** Der Name der Stimme dieses Kapitels (George, in Schicht 2 Frida). */
   voiceName: string
@@ -164,7 +166,10 @@ const value = computed(() => store.slotValue(props.field.id))
 
     <!-- ZU WENIG IST ZU WENIG: statt eines Knopfes, der in ein 409
          läuft, steht hier ruhig, was fehlt. -->
-    <p v-if="props.note" class="bw-pending mt-2">{{ props.note }}</p>
+    <p v-if="props.note" class="bw-pending mt-2">
+      {{ props.note }}
+      <NuxtLink v-if="props.noteLink" :to="props.noteLink.to" class="underline">{{ props.noteLink.label }}</NuxtLink>
+    </p>
     <!-- NOCH GAR NICHTS DA (Befund 9): der Bestätigen-Knopf ist
          abgeschaltet — bis hierher sah man ihm das kaum an, und ein
          Klick tat nichts, ohne es zu sagen. Jetzt steht der Grund

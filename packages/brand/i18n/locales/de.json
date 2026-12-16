@@ -1240,6 +1240,7 @@
       },
       "ready": {
         "needs": "{advisor} braucht dafür erst: {needs}",
+        "goTo": "Zu „{step}“",
         "need": {
           "startcardAbout": "was du machst (aus dem Startbogen)",
           "startcardAudience": "für wen du da bist (aus dem Startbogen)",

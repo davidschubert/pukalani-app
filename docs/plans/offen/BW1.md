@@ -17,9 +17,11 @@ Testläufe, Befunde) steht in COMPLETE („Verlauf aus OPEN-ITEMS ausgelagert
 - **Seiten:** Porträts T1/T2 als Foto extern, das Beispiel-Branding „Kailua
   Coffee Co." als echte Seite, Funnel-Kennzahlen (CTA/Warteliste als
   `brand_events`), OG-Bilder je Seite.
-- **Aus dem Komplett-Test:** Rückfragen zeigen auf Felder fertiger Kapitel
-  ohne Weg dorthin; die Frage `d.voiceSamples` setzt eine Auswahl voraus,
-  die es nicht gibt (Davids Zuschnitt).
+- **Aus dem Komplett-Test:** Der Hinweis „George braucht dafür erst …" führt
+  jetzt per Link ins Kapitel mit der fehlenden Antwort (erledigt). Offen bleibt
+  `d.voiceSamples`: Der Entwurf erzeugt schon drei Sätze als Karten; geklärt
+  werden muss, ob die Frage „Welcher dieser Sätze …" dazu passt (Davids
+  Zuschnitt, Weg A gewählt 2026-12-16).
 - **Später, bewusst:** Mobil-Feinschliff als eigene Runde (Davids
   Entscheidung 2026-09-03: primär eine Desktop-Anwendung).
 - **Unklar, prüfen** (die alte Zeile nannte sie offen, spätere Stände
