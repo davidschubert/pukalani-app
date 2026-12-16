@@ -30,6 +30,22 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### LL1 (d) — Lange Läufe: Probe auf Production, Punkt geschlossen ✅ 2026-12-12
+
+Offen war nur noch der Beleg „ein Lauf über 60 s auf Production". Mit Davids
+Ja lief ein öffentlicher Brand-Check (`patagonia.com`, ohne Ranking-Haken) auf
+branding.supply: Anfrage `202` nach 0,13 s, dreimal Abfrage im Abstand von rund
+5 s (alle `200`), nach rund 10 s fertig, die Seite sprang aufs Ergebnis. Damit
+sind Lauf-Sperre, `202`, Abfrage und Ergebnis auf Production belegt. Ein Lauf
+über 60 s kam nicht zustande (früher 30 s, jetzt 10 s); ein Brand-Check wird
+dort nicht lang genug. David hat den Punkt so geschlossen; der Beleg „über
+60 s" bleibt lokal (65 bis 87 s, COMPLETE „LL1 (c)").
+
+**Gelernt:** Ein Beleg, der von der Dauer eines fremden Servers abhängt, lässt
+sich nicht bestellen. Wer ihn mit Geld erzwingen will, kauft Würfe; besser den
+Weg beweisen (Sperre, 202, Abfrage) und die Dauer dort zeigen, wo man sie
+steuern kann.
+
 ### IN1 — Klick-Proben auf Live: Hinweis, KI-Vorschlag, Marken-Stand ✅ 2026-12-12
 
 Auf branding.supply im Chrome geklickt (angemeldet): am öffentlichen IKEA-Artikel
@@ -56,6 +72,7 @@ Davids Wunsch. IN1 ist damit vollständig geschlossen.
 
 **Gelernt:** Eine Probe, die auf Live veröffentlichen KANN, vorher lokal nachstellen — die Erwartung „wird abgelehnt“ stimmte nicht. Der Vorschlags-Knopf braucht eine ungespeicherte ARTIKEL-Änderung, ein
 neuer Hinweis allein reicht nicht; der Aufruf dauert gut 10 Sekunden.
+
 
 ### N25 — `esbuild`-Hinweis gelöst mit Nuxt UI 4.13.1 (AR1 e, PR 724) ✅ 2026-12-12
 
@@ -622,6 +639,16 @@ Entscheidung vom 2026-11-18, der Rest sind Beschreibungen bzw. gehört zu PK1.
 IN1 (c) — das Nachprüfen der veröffentlichten Marken ist ein Handgriff auf
 Production. SV1 (d) sonst — Alt-Tabellen löschen und Rückwege auf Production
 proben brauchen Davids Ja.
+
+### SV1 (d) — Profilbild-Recht bleibt ✅ 2026-12-12
+
+David (2026-12-12): Profilbilder behalten das Recht „ändern/löschen“ für das
+eigene Konto (`packages/core/server/api/storage/[bucket]/index.post.ts`). Ein
+Konto kann direkt bei Appwrite nur sein EIGENES Bild löschen, umbenennen oder
+dessen Rechte ändern, keine fremden Daten. Keine Migration, kein Code.
+
+**Gelernt:** Eine Ausnahme von „der Server schreibt“ ist gültig, wenn sie nur
+Eigenes trifft und ausdrücklich entschieden und aufgeschrieben ist.
 
 ### AL661 Alarm „gepackt" nach Nuxt 4.7 — der Blick prüfte einen Helfer unter 1 KB ✅ 2026-12-01
 
