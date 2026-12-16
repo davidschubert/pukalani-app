@@ -7,6 +7,7 @@ import { logEvent } from './logEvent'
 import { readRequestSession, type SessionCookieCard } from './requestSession'
 import { forgetRequestSession } from './sessionAccount'
 import { siteCardSettings } from './siteCard'
+import { rememberSiteSession } from './siteSessions'
 import { softFail } from './softFail'
 import { normalizeHost } from './tenantResolver'
 import { SITE_SESSION_PROVIDER } from '../../shared/sessionMethod'
@@ -261,6 +262,9 @@ export async function establishSiteSession(event: H3Event, grant: HandoffGrant, 
         })
     }
   }
+
+  // Welche Seite das ist, weiß Appwrite nicht — für die Sitzungsliste merken.
+  await rememberSiteSession(event, source.userId, created.$id, normalizeHost(getHeader(event, 'host')))
 
   // Die neue Sitzung gilt nicht länger als die Quelle: Ablauf der Karte =
   // der früheste aus neuer Sitzung, Quell-Sitzung und Quell-Karte.
