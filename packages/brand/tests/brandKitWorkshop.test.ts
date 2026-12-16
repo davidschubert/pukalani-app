@@ -103,6 +103,29 @@ describe('K5 — die Kontakt-Vorlagen (§2.20 Nr. 3)', () => {
     expect(await brandKitContactTemplates(EVENT, contextWith({}), 'de')).toEqual([])
   })
 
+  it('zählt einen echten Ausfall als `soft_fail`, ein fehlendes Konto (404) nicht', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    // Die Bremse von `softFail` (eine Zeile je Minute und Stelle) hat der
+    // Test davor schon ausgelöst — die Uhr springt darüber hinaus.
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(Date.now() + 10 * 60_000)
+    try {
+      usersGet.mockRejectedValue(Object.assign(new Error('x'), { code: 404 }))
+      listRows.mockRejectedValue(Object.assign(new Error('boom'), { code: 500 }))
+      expect(await brandKitContactTemplates(EVENT, contextWith({}), 'de')).toEqual([])
+      const lines = warn.mock.calls.map(call => String(call[0]))
+      expect(lines).toHaveLength(1)
+      expect(lines[0]).toContain('"event":"soft_fail"')
+      expect(lines[0]).toContain('brand:utils/brandKitWorkshop:introRequests.list')
+      // Die Meldung des Fehlers steht nie im Protokoll.
+      expect(lines[0]).not.toContain('boom')
+    }
+    finally {
+      vi.useRealTimers()
+      warn.mockRestore()
+    }
+  })
+
   it('macht aus einer Vorlage denselben TEXT-Wert wie aus einer Eingabe von Hand', () => {
     // Der Schreiber ist derselbe (`formatBrandPressContact`, in der Komponente
     // aufgerufen) — im Wert steht kein Verweis auf ein Konto, nur der Text.
