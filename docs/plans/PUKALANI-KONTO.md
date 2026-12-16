@@ -529,6 +529,9 @@ Das Konzept der ersten Etappe (E1 samt E0) steht in
 [PUKALANI-KONTO-E1.md](PUKALANI-KONTO-E1.md).
 Das Konzept der zweiten (E2, zentrale Anmeldung) steht in
 [PUKALANI-KONTO-E2.md](PUKALANI-KONTO-E2.md).
+Dienste, deren Code außerhalb dieses Repos liegt (zuerst Gesundheit &
+Fitness), hängen sich auf demselben Weg wie in E4 an:
+[EIGENE-REPOS.md](EIGENE-REPOS.md) (ER1, Davids Entscheidung 2026-12-12).
 
 E1 und E2 gehören fachlich zusammen, werden aber getrennt ausgerollt: E1 ändert
 nur, **was im Cookie liegt** — die Formulare bleiben, wo sie sind. Erst E2

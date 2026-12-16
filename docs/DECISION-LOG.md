@@ -7,6 +7,31 @@ die kleinen, verstreuten Beschlüsse.
 
 ---
 
+## 2026-12-12 — Neue Projekte dürfen ein eigenes Repo bekommen; angemeldet wird über das Pukalani-Konto (ER1)
+
+**Anlass:** David will ein Gesundheits- und Fitness-Projekt bauen, das auf
+core aufsetzt (Anmeldung, Konto, Dashboard), aber ein eigenes Appwrite-Projekt
+und ein eigenes Repo hat, damit `pukalani-app` nicht mit jedem Projekt
+wächst (2026-12-10). Ein zweites Projekt dieser Art ist geplant.
+
+**Davids Entscheidung** (2026-12-12), gestellt als drei Fragen mit Empfehlung
+„eigene Konten, Pukalani-Anmeldung später": zweites Projekt mit Login „ja,
+schon konkret geplant"; Nutzer „auch andere / Kunden"; zuerst „an der
+Plattform". Damit gilt: **die Anmeldung läuft über das Pukalani-Konto**, kein
+eigener Konten-Stamm je Projekt. Das Projekt ist ein verbundener Dienst nach
+PK1 (Weg a, Etappe E4), nur mit Code außerhalb dieses Repos. Neben Code und
+Deployment ist das Repo eine dritte, eigene Trennung.
+
+**Verworfen:** Projekt als Layer im Pool (Gesundheitsdaten neben den
+Plattform-Daten, kein eigenes Repo); eigene Konten je Projekt als Dauerlösung
+(passt nicht zu zwei Projekten mit fremden Nutzern).
+
+**Folge:** Plan [EIGENE-REPOS.md](plans/EIGENE-REPOS.md) mit drei Bausteinen
+(core als Paket, verbundener Dienst außerhalb des Repos, das Projekt selbst);
+offener Punkt ER1.
+
+---
+
 ## 2026-11-30 — Die Bühne ist Pflicht: sie hält Zusammenführen und Ausliefern auf (BT1 c)
 
 **Anlass:** Am 2026-11-17 blieb der Lauf „Bühne (Kundenpfad)" bewusst ein
