@@ -158,7 +158,7 @@ Wegwerf-Konto bleibt im privaten Fenster angemeldet.
 
 ## Block D — als Betreiber (du, `admin.pukalani.app`) · ≈ 15 Min
 
-13. **Personen-Liste exportieren, neu anmelden** ([BP1 a](BP1.md)) · Dashboard →
+13. **Personen-Liste exportieren, neu anmelden** (BP1 a) · Dashboard →
     „Personen" → Liste exportieren (Datei kommt). Mehr als zehn Minuten
     warten (in der Zeit Probe 14, 15), dann noch einmal exportieren.
     *Sehen:* „Zur Sicherheit neu anmelden"; nach der Anmeldung geht es auf

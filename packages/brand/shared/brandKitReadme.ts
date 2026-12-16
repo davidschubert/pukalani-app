@@ -58,6 +58,16 @@ const WHAT: Readonly<Record<BrandKitFileId, { de: string, en: string }>> = {
   },
 }
 
+/**
+ * Der Markenname ist Nutzereingabe und steht in einer Überschrift: Zeichen,
+ * die Markdown deuten würde (Link, Bild, Hervorhebung, Code, HTML), bekommen
+ * einen Rückstrich. Eine Überschrift kann ohnehin nicht entstehen (der Titel
+ * steht hinter `# `), aber ein Link im Namen soll Text bleiben.
+ */
+export function escapeBrandKitReadmeInline(value: string): string {
+  return value.replace(/[\\`*_{}[\]<>()#+!|~]/g, '\\$&')
+}
+
 /** Warum eine Datei fehlt — in Worten, nicht als Code. */
 function reasonText(reason: string | undefined, locale: string): string {
   if (reason === 'design_missing') {
@@ -77,7 +87,7 @@ function reasonText(reason: string | undefined, locale: string): string {
 export function renderBrandKitReadme(manifest: BrandKitReadmeManifest, locale: string): string {
   const de = isDe(locale)
   const stand = /^(\d{4}-\d{2}-\d{2})/.exec(manifest.stand.trim())?.[1] ?? ''
-  const title = manifest.title.replace(/\s+/g, ' ').trim() || 'Brand'
+  const title = escapeBrandKitReadmeInline(manifest.title.replace(/\s+/g, ' ').trim()) || 'Brand'
   const there = manifest.files.filter(file => file.available)
   const missing = manifest.files.filter(file => !file.available)
 
