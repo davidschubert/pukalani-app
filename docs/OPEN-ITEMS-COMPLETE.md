@@ -30,6 +30,41 @@ nicht auf Anhieb funktionierte, steht am Ende des Eintrags eine Zeile
 
 ---
 
+### TS3 — Registrieren im privaten Fenster: Bot-Prüfung lief wieder, Test-Konto angelegt ✅ 2026-12-16
+
+Am 2026-12-05 zeigte `account.pukalani.app/de/register` im privaten
+Chrome-Fenster „Überprüfung fehlgeschlagen“, der Fehlercode unter
+„Problembehebung“ war **600010** (Cloudflare stuft den Browser als bot-artig
+ein). Geprüft: Einbindung (`TurnstileWidget.vue`), Site-Key und
+Schutz-Kopfzeilen sind auf account, branding.supply und pukalani.studio
+gleich; die Skript-Regel erlaubt `https://challenges.cloudflare.com`, Rahmen
+sind nicht eingeschränkt. Am 2026-12-16 ging die Prüfung im privaten Fenster
+auf branding.supply und danach auf account unsichtbar durch, David hat das
+Test-Konto angelegt. Nichts geändert, weder im Code noch bei Cloudflare.
+
+**Gelernt:** 600010 ist ein Urteil von Cloudflare über den einzelnen Aufruf,
+kein Einstellungs- oder Code-Fehler (der sähe aus wie 110200, TS2). Erst neu
+laden und auf einer zweiten Seite mit demselben Schlüssel gegenprüfen, bevor
+man an Einbindung oder Widget dreht.
+
+### LL1 (d) — Lange Läufe: Probe auf Production, Punkt geschlossen ✅ 2026-12-12
+
+Offen war nur noch der Beleg „ein Lauf über 60 s auf Production". Mit Davids
+Ja lief ein öffentlicher Brand-Check (`patagonia.com`, ohne Ranking-Haken) auf
+branding.supply: Anfrage `202` nach 0,13 s, dreimal Abfrage im Abstand von rund
+5 s (alle `200`), nach rund 10 s fertig, die Seite sprang aufs Ergebnis. Damit
+sind Lauf-Sperre, `202`, Abfrage und Ergebnis auf Production belegt. Ein Lauf
+über 60 s kam nicht zustande (früher 30 s, jetzt 10 s); ein Brand-Check wird
+dort nicht lang genug. David hat den Punkt so geschlossen; der Beleg „über
+60 s" bleibt lokal (65 bis 87 s, COMPLETE „LL1 (c)").
+
+**Gelernt:** Ein Beleg, der von der Dauer eines fremden Servers abhängt, lässt
+sich nicht bestellen. Wer ihn mit Geld erzwingen will, kauft Würfe; besser den
+Weg beweisen (Sperre, 202, Abfrage) und die Dauer dort zeigen, wo man sie
+steuern kann.
+
+---
+
 ### N25 — `esbuild`-Hinweis gelöst mit Nuxt UI 4.13.1 (AR1 e, PR 724) ✅ 2026-12-12
 
 **Was.** Der Hinweis GHSA-g7r4-m6w7-qqqr (`esbuild` 0.27 über `@nuxt/ui`
@@ -595,6 +630,16 @@ Entscheidung vom 2026-11-18, der Rest sind Beschreibungen bzw. gehört zu PK1.
 IN1 (c) — das Nachprüfen der veröffentlichten Marken ist ein Handgriff auf
 Production. SV1 (d) sonst — Alt-Tabellen löschen und Rückwege auf Production
 proben brauchen Davids Ja.
+
+### SV1 (d) — Profilbild-Recht bleibt ✅ 2026-12-12
+
+David (2026-12-12): Profilbilder behalten das Recht „ändern/löschen“ für das
+eigene Konto (`packages/core/server/api/storage/[bucket]/index.post.ts`). Ein
+Konto kann direkt bei Appwrite nur sein EIGENES Bild löschen, umbenennen oder
+dessen Rechte ändern, keine fremden Daten. Keine Migration, kein Code.
+
+**Gelernt:** Eine Ausnahme von „der Server schreibt“ ist gültig, wenn sie nur
+Eigenes trifft und ausdrücklich entschieden und aufgeschrieben ist.
 
 ### AL661 Alarm „gepackt" nach Nuxt 4.7 — der Blick prüfte einen Helfer unter 1 KB ✅ 2026-12-01
 

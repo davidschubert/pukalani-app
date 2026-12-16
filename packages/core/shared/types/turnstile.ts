@@ -29,7 +29,8 @@ export interface TurnstileRenderOptions {
   size?: 'normal' | 'flexible' | 'compact'
   callback?: (token: string) => void
   'expired-callback'?: () => void
-  'error-callback'?: () => void
+  /** Bekommt den Fehlercode (z. B. `600010`); ein wahrer Rückgabewert hieße „selbst behandelt“. */
+  'error-callback'?: (errorCode: string) => void
 }
 
 /** Das, was `api.js` als `window.turnstile` bereitstellt (Ausschnitt). */
