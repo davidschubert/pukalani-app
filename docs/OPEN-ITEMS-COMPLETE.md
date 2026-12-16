@@ -2561,6 +2561,12 @@ Antwort herbeiführen (`registerEndpoint` mit 409) und auf das Ereignis warten.
 
 Mit Davids Ja am 2026-12-03 gelöscht und danach zurückgelesen: auf dem Appwrite-Server alle `*.vorher*`-Kopien (11 Dateien, darunter `appwrite-backup.sh.vorher-bu1e`); auf dem Docker-Server `authorized_keys.vorher-ds1a`, die alten Hand-Abzüge von Juli und Oktober und zwei alte Compose-Sicherungen. Aktive Dateien und der Arbeitsordner des Backups blieben unberührt. Eine Kopie bleibt bis PA1 (b) stehen: die alte Fassung des Firewall-Skripts (gehört root).
 
+### PA1 (a) — Alte WordPress-Seiten: Lizenz-Frage entschieden, Seiten werden aufgegeben ✅ 2026-12-12
+
+David entschied am 2026-12-12: die drei alten WordPress-Seiten werden aufgegeben, die Bezahl-Lizenz wird nicht geklärt oder verlängert. Die Seiten bleiben auf dem Sicherheits-Stand des Kerns (6.4.15, Stand 2026-11-20); Plugins und Themes werden nicht gehoben. Am Server geändert wurde dabei nichts. Das spätere Stilllegen der drei Seiten ist eine eigene Entscheidung und braucht Davids Ja; die Einzelheiten stehen im privaten Audit-Ordner. PA1 ist damit ganz erledigt.
+
+**Gelernt:** Ein Update, das beim ersten Anlauf alle drei Seiten kaputt macht (500), und eine fehlende Lizenz sind zusammen ein guter Grund, erst zu fragen, ob die Seiten überhaupt noch gebraucht werden.
+
 ### PA1 (c)–(e) — Server-Audit: Zertifikate, Aufräum-Lauf, Cloudflare-Reste ✅ 2026-12-03
 
 Am 2026-12-03 selbst geprüft: (c) Die Zertifikate der Staging-Seiten haben sich von selbst erneuert, alle gültig bis Januar/Februar 2027. (d) Der nächtliche Lauf, der alte Protokolle wegräumt, läuft wieder: letzter Lauf 2026-12-03 00:00 UTC mit `success`, Systemzustand `running` statt `degraded`; kein Eingriff nötig. (e) Die drei weiteren Cloudflare-Adressen sind gelöscht (NXDOMAIN bei 1.1.1.1 und 8.8.8.8).
@@ -7422,6 +7428,15 @@ und die Zeile sagte das nicht. Eine Zähl-Zeile nennt deshalb auch, WIE OFT
 der geprüfte Weg überhaupt gegangen wurde.
 
 ### AW30 (c) — Klick-Beweis hinter der Anmeldung auf Production nach Appwrite 2.7.3 ✅ 2026-11-19
+
+**Nachtrag 2026-12-12 (Rest geklickt).** Auf `demo.pukalani.app` (Production,
+2.7.4) mit Davids angemeldeter Sitzung und seinem Ja: ein Probe-Kommentar
+(Zähler 6 → 7), eine Stimme (zählt auf 1), danach über das Menü gelöscht (die
+Zeile bleibt als „[gelöscht]" stehen, wie die älteren). Nicht geklickt bleibt
+der Speichern-Knopf im Profil (er ersetzt das echte Bild). **Gelernt:** der
+Klick-Beweis hinter der Anmeldung braucht kein Wegwerf-Konto, wenn der
+Betreiber im Browser schon angemeldet ist; erst die Sitzung ansehen.
+
 
 **Was.** Nach dem Upgrade vom 2026-11-18 war Production nur von außen
 geprüft. Am 2026-11-19 folgte der Teil hinter der Anmeldung, auf
