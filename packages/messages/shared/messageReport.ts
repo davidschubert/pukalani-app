@@ -116,9 +116,9 @@ export type MessageReportReason = (typeof MESSAGE_REPORT_REASONS)[number]
  * Der Stand der Meldungen zu EINER Nachricht in IHRER Community, wie ihn der
  * moderation-Vertrag `reportEvidenceStateForTarget` liefert.
  *
- * KEINE SPALTE FÜR „ERLEDIGT AM" (bewusst keine Migration): der Zeitpunkt der
- * Erledigung ist das `$updatedAt` der erledigten Meldungs-Zeile —
- * `resolveReportsForTarget` ist der letzte, der sie schreibt.
+ * ZEITPUNKT DER ERLEDIGUNG (BP1 d, moderation-006): die Spalte
+ * `reports.resolvedAt`, gesetzt von `resolveReportsForTarget`. Zeilen aus der
+ * Zeit davor tragen keine — für sie gilt weiter ihr `$updatedAt`.
  */
 export interface ReportEvidenceReports {
   /** Offene Meldungen (`status = 'open'`). */

@@ -77,6 +77,10 @@ export async function resolveReportsForTarget(
     console.warn(`[moderation] resolve ${targetType}/${targetId}: ${open.total} offene Meldungen, Fenster ${REPORTS_WINDOW} — Rest bleibt open`)
   }
 
+  // BP1 (d): der Zeitpunkt der Erledigung steht in einer eigenen Spalte
+  // (moderation-006) — ein späterer Schreibvorgang an der Zeile verschiebt ihn nicht.
+  const resolvedAt = new Date().toISOString()
+
   // Parallel in Chunks statt strikt sequentiell — bei vielen Meldungen pro
   // Target sonst unnötig langsam; Chunk-Größe begrenzt die Last auf Appwrite.
   const CHUNK = 10
@@ -86,7 +90,7 @@ export async function resolveReportsForTarget(
         databaseId,
         tableId: REPORTS_TABLE,
         rowId: row.$id,
-        data: { status: 'resolved', resolvedBy, resolution },
+        data: { status: 'resolved', resolvedBy, resolution, resolvedAt },
       }),
     ))
   }
@@ -230,10 +234,10 @@ function communityScope(communityId: string): string[] {
  * deshalb ausdrücklich (die `communityId` des Targets), und gefragt wird NUR
  * dort — keine Abfrage über Community-Grenzen.
  *
- * Der Zeitpunkt der Erledigung ist das `$updatedAt` der erledigten Zeile
- * (eine eigene Spalte gibt es nicht; `resolveReportsForTarget` schreibt sie
- * zuletzt). Zwei Abfragen mit `limit(1)`: `total` zählt exakt, ohne Zeilen zu
- * übertragen.
+ * Der Zeitpunkt der Erledigung ist die Spalte `resolvedAt` (moderation-006,
+ * BP1 d). Zeilen aus der Zeit davor tragen keine; für sie gilt weiter ihr
+ * `$updatedAt`. Drei Abfragen mit `limit(1)`: `total` zählt exakt, ohne Zeilen
+ * zu übertragen; der spätere der beiden Zeitpunkte gewinnt.
  */
 export async function reportEvidenceStateForTarget(input: {
   communityId: string
@@ -248,7 +252,7 @@ export async function reportEvidenceStateForTarget(input: {
     Query.equal('targetId', input.targetId),
     ...communityScope(input.communityId),
   ]
-  const [open, closed] = await Promise.all([
+  const [open, stamped, legacy] = await Promise.all([
     tablesDB.listRows<Report>({
       databaseId,
       tableId: REPORTS_TABLE,
@@ -257,10 +261,17 @@ export async function reportEvidenceStateForTarget(input: {
     tablesDB.listRows<Report>({
       databaseId,
       tableId: REPORTS_TABLE,
-      queries: [...base, Query.notEqual('status', 'open'), Query.orderDesc('$updatedAt'), Query.limit(1)],
+      queries: [...base, Query.notEqual('status', 'open'), Query.isNotNull('resolvedAt'), Query.orderDesc('resolvedAt'), Query.limit(1)],
+    }),
+    tablesDB.listRows<Report>({
+      databaseId,
+      tableId: REPORTS_TABLE,
+      queries: [...base, Query.notEqual('status', 'open'), Query.isNull('resolvedAt'), Query.orderDesc('$updatedAt'), Query.limit(1)],
     }),
   ])
-  return { open: open.total, closed: closed.total, lastClosedAt: closed.rows[0]?.$updatedAt ?? '' }
+  const times = [stamped.rows[0]?.resolvedAt, legacy.rows[0]?.$updatedAt].filter((t): t is string => !!t)
+  const lastClosedAt = times.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a), times[0] ?? '')
+  return { open: open.total, closed: stamped.total + legacy.total, lastClosedAt }
 }
 
 /**

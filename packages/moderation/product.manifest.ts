@@ -6,8 +6,8 @@ export default {
   kind: 'foundation',
   hasMigrations: true,
   userData: true,
-  // Schema-Probe (OPS-008): moderation-003 legt reports.communityId an; 004 löscht nur tenantId (nicht ablesbar).
-  schema: { latest: '005', probe: { migration: '003', table: 'reports', column: 'communityId' } },
+  // Schema-Probe (OPS-008): moderation-006 legt reports.resolvedAt an (003: communityId); 004 löscht nur tenantId (nicht ablesbar).
+  schema: { latest: '006', probe: { migration: '006', table: 'reports', column: 'resolvedAt' } },
   apiPrefixes: ['/api/reports'],
   title: { en: 'Moderation', de: 'Moderation' },
   description: {
