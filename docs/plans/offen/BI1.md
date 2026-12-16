@@ -6,7 +6,9 @@
 > [OPEN-ITEMS-COMPLETE.md](../../OPEN-ITEMS-COMPLETE.md) und diese Datei wird gelöscht.
 
 **BI1 — Brand Insights: offene Reste.** Der Verlauf (I0 bis I6 Stufe 1, K7)
-steht in COMPLETE. Offen:
+steht in COMPLETE. Der Video-Entwurf und das Fundstück vom 2026-11-09 wurden am 2026-12-12
+mit Davids Ja im Dashboard gelöscht (Beitrag „Design-Prinzipien…", Fundstück
+„5 Design Principles in Context: Stripe"). Offen:
 
 - **Davids Blick:** die Redaktion auf branding.supply einmal durchklicken;
   die vier Entwürfe redigieren; Brand-Checks für Nike, Apple, Anthropic und
