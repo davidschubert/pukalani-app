@@ -75,11 +75,11 @@ describe('Kopplungen', () => {
     expect(BRAND_PROFILE_TRASH_DAYS).toBe(BRAND_CHECK_ERASURE_RETENTION_DAYS)
   })
 
-  it('der Layer gibt `off` vor; branding.supply zählt nur', () => {
+  it('der Layer gibt `off` vor; branding.supply löscht (apply, Davids Ja zur Zahl 0)', () => {
     const layer = readFileSync(join(here, '..', 'app', 'app.config.ts'), 'utf8')
     const app = readFileSync(join(here, '..', '..', '..', 'apps', 'branding', 'app', 'app.config.ts'), 'utf8')
     expect(layer).toContain(`profileTrash: 'off' as RowRetentionMode,`)
-    expect(app).toContain(`profileTrash: 'count',`)
+    expect(app).toContain(`profileTrash: 'apply',`)
   })
 
   it('der Takt trägt die Kennung des Laufs, und ops/timed-jobs.conf kennt sie', () => {
