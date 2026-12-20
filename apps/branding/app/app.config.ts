@@ -301,12 +301,13 @@ export default defineAppConfig({
        */
       introRequestRetention: 'apply',
       /**
-       * DER PAPIERKORB DER MARKEN (WH1): 'count' — der Lauf zählt nur
-       * (`retention.run`, `job: brand-profile-trash`). 'apply' erst mit
-       * Davids Ja zur gezählten Zahl; frühestens 90 Tage nach dem ersten
-       * „Marke löschen" kann überhaupt etwas fällig sein.
+       * DER PAPIERKORB DER MARKEN (WH1): 'apply' seit Davids Ja zur
+       * gezählten Zahl (Hand-Lauf auf Production: 0 fällige Marken). Stündlich
+       * löscht der Lauf Marken endgültig, die 90 Tage im Papierkorb liegen
+       * (`retention.run`, `job: brand-profile-trash`). Rückweg: 'count'
+       * (zählt nur) oder 'off'; Gelöschtes kommt damit nicht wieder.
        */
-      profileTrash: 'count',
+      profileTrash: 'apply',
       /**
        * DIE DREI RECHTSWÖRTER IM FUSS SIND SEIT BS1 R1 ECHTE LINKS
        * (2026-09-07). Bis dahin standen sie hier bewusst leer — der
