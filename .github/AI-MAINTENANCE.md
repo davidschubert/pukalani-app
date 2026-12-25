@@ -1,9 +1,9 @@
 # Pukalani App: KI-Wartungsautomatisierung
 
-Stand: 12. Dezember 2026. **Nicht produktiv aktiviert**, bis dieser Workflow
-auf `main` liegt und das Label `ai-implement-approved` existiert. Die
-Anthropic-Föderation ist eingerichtet (Schritt 2–3 erledigt). Kein autonomer
-Merge und kein automatisches Deployment.
+Stand: 25. Dezember 2026. Workflow auf `main`, Label angelegt, Föderation
+eingetragen. **Noch kein Lauf mit Modell-Aufruf:** es fehlen Guthaben und
+Ausgabenlimit (Schritt 3). Kein autonomer Merge und kein automatisches
+Deployment.
 Auftrag: Issue #719.
 
 ## Umfang
@@ -62,18 +62,22 @@ Quelle wie `git+`/`file:`/`link:`, keine neue Datei. Test:
    kein gespeichertes Secret.
 4. Bei GitHub (Settings → Actions → General) „Allow GitHub Actions to create
    and approve pull requests" einschalten — sonst scheitert der Draft-PR.
-5. Das Label `ai-implement-approved` anlegen. **Erst nach** Schritt 2 und 3
+   **Erledigt.** Dort steht auch die Liste der erlaubten Actions. Sie nennt
+   seit 2026-12-25 genau zwei fremde Commits: `anthropics/claude-code-action`
+   und `oven-sh/setup-bun` (nutzt die Claude-Action intern). **Wer die
+   Claude-Action hebt, zieht beide Einträge nach**, den zweiten aus deren
+   `action.yml` — sonst endet der Lauf mit `startup_failure`, ohne Job und
+   ohne Protokoll.
+5. **Erledigt 2026-12-16.** Das Label `ai-implement-approved` anlegen. **Erst nach** Schritt 2 und 3
    und nach dem Merge dieses Workflows.
 6. [Codex Code Review](https://developers.openai.com/codex/cloud/code-review)
    mit dem Repository verbinden und automatisches PR-Review einschalten.
    Prüfen, ob Codex auch Draft-PRs prüft; sonst den PR zur Prüfung auf
    „Ready for review" stellen. Zuerst an einem unverfänglichen PR testen.
-7. **Erster Funktionstest mit #707:** Das Label vergeben. #707 ist durch
-   #718 schon umgesetzt (gemergt), das Issue nur noch wegen eines Handgriffs
-   offen. **Erwartet:** `gate` grün mit „… schon ein gemergter Pull Request
-   umgesetzt: #718", alle weiteren Jobs übersprungen — kein Modell-Aufruf,
-   kein PR. Das prüft die Sperren. Für einen Durchlauf bis zum Draft-PR ein
-   neues, kleines Abhängigkeits-Issue nehmen.
+7. **Erledigt 2026-12-25: Funktionstest der Sperren mit #707**, von Hand
+   gestartet. Das Issue ist geschlossen und durch #718 umgesetzt: `gate` grün,
+   alle weiteren Jobs übersprungen, kein Modell-Aufruf, kein PR. Für einen
+   Durchlauf bis zum Draft-PR ein neues, kleines Abhängigkeits-Issue nehmen.
 8. Bei einem echten Lauf kontrollieren: Lauf ohne Geheimnisse im Protokoll,
    Draft-PR, CI-Gates (der PR muss dafür einmal geschlossen und wieder
    geöffnet werden — PRs aus dem Workflow-Token starten keine Workflows),
