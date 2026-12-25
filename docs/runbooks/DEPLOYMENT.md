@@ -360,6 +360,13 @@ pm2 startet jede App mit `/usr/bin/node`.
 **Protokoll.** 2026-11-19: erstes Heben nach diesem Weg, 24.22.1 → 24.22.3
 (Paket über Ploi, `pm2 update` 17:57 UTC, danach jeder Prozess auf 24.22.3
 und alle Hosts `ok`; der Runner am selben Tag).
+2026-12-25: 24.22.3 → 24.23.0 → 24.24.0 (Sicherheits-Release), zweimal
+derselbe Weg, das Paket diesmal mit `apt-get` und `sudo` über `ssh -t`;
+`pm2 update` gegen 04:20 und 13:12 UTC, danach jeder Prozess und der
+pm2-Dienst auf 24.24.0 und alle Hosts `ok`, der Runner am selben Tag. Zwischen
+dem Merge der `.nvmrc` (2026-12-16) und Schritt 2 lagen neun Tage, und so lange
+stand der Tages-Wächter auf Rot (Issue #771): Schritt 2 gehört an denselben Tag
+wie der Merge.
 
 Ein Sprung auf eine neue LINIE (24 → 26) ist dasselbe mit einem Schritt
 davor: die Paketquelle auf dem Server zeigt auf eine Linie
